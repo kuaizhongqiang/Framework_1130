@@ -1,0 +1,27 @@
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: static-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 判据唯一维护点是 .github/scripts/check.mjs；本文件只负责调用，不抄检查命令。
+      - name: Static gate
+        run: node .github/scripts/check.mjs --ci

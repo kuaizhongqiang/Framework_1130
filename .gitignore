@@ -1,0 +1,8 @@
+# GitHub 文本通道白名单。Unity 资产留在 Plastic，不进 git。
+/*
+!/.gitignore
+!/.gitattributes
+!/AGENTS.md
+!/CLAUDE.md
+!/.agents/
+!/.github/

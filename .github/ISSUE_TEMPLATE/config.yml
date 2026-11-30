@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 工程手册 AGENTS.md
+    url: https://github.com/kuaizhongqiang/Framework_1130/blob/main/AGENTS.md
+    about: 先读纪律、架构速览、提交规则与验收口径
+  - name: 场景技能索引 .agents
+    url: https://github.com/kuaizhongqiang/Framework_1130/blob/main/.agents/README.md
+    about: 提交、编码、MCP、Plastic 的具体操作按场景选一份
