@@ -3,27 +3,21 @@
 读者：要做提交的 agent
 类型：技能（SOP 执行版）
 权威：纪律在 `../AGENTS.md` §4；本文件只写顺序、命令与判据
-状态：2026-11-30 改为双通道（首次 Plastic `cs:2` / GitHub `8408f7c`）
+状态：2026-11-30 双通道 + GitHub PR-only（首次 `cs:2` / `8408f7c`）
 依赖：`cm`、`git`、`ignore.conf`、`.gitignore`、`../AGENTS.md` §4
 
-## 1 什么时候用
+适用：任何改动。先判通道：Unity 资产 / 包 / 工程设置 → Plastic；手册 / 技能 / 模板 → GitHub。
 
-任何一次改动。先判通道：Unity 资产 / 包 / 工程设置 → Plastic；手册 / 技能 / 模板 → GitHub。
-
-## 2 通道分工（不许混）
+## 1 通道分工（不许混）
 
 | 通道 | 管什么 | 编号 |
 |---|---|---|
 | Plastic | `Assets/` `Packages/` `ProjectSettings/` `ignore.conf` | `cs:N` |
-| GitHub | `AGENTS.md` `CLAUDE.md` `.agents/` `.github/` | `sha` |
+| GitHub | `AGENTS.md` `CLAUDE.md` `.agents/` `.github/` | `sha`（经 PR 合并） |
 
-根 `.gitignore` 是白名单：`/*` 全忽略，只放行上述文本路径。`.git` `.gitignore` `.gitattributes` `.plan` 与上述文本路径已在 Plastic `ignore.conf` 排除。
+顺序：Plastic（有 Unity 改动）→ GitHub 分支 + PR + 合并 → 回读。`.gitignore` 白名单只放行文本路径；`.git` `.gitignore` `.gitattributes` `.plan` 已在 `ignore.conf` 排除。纯文本也只走 PR；纯 Unity 改动在分支上 `git commit --allow-empty` 后走 PR。两边说明写内容与 `cs:N`；中文只走 UTF-8 无 BOM 文件，禁 `-m "中文"`。
 
-## 3 顺序
-
-Plastic（有 Unity 改动）→ GitHub（有文本改动）→ 两边回读。纯文本改动只提 GitHub；纯 Unity 改动也要有一次 GitHub 提交留痕（`git commit --allow-empty -F <说明>`），否则版本不同步。
-
-## 4 Plastic（Unity 侧）
+## 2 Plastic（Unity 侧）
 
 ```powershell
 cm co <已纳管文件>                         # 改之前
@@ -32,36 +26,35 @@ cm checkin --all --commentsfile=.plan/msg-plastic.txt "Assets" "Packages" "Proje
 cm log cs:N --xml=.plan/log-csN.xml --encoding=utf-8
 ```
 
-判据：`cm status --all --xml` 无 `Type=PR`；回读 `DstCmPath` 条目数 = 新增文件 + 新增目录；`.meta` 与 `.cs` / 资产配对；新增目录的 `<目录>.meta` 在父路径下，提交清单要手动带上。
+判据：`cm status --all --xml` 无 `Type=PR`；`DstCmPath` 条目数 = 新增文件 + 新增目录；`.meta` 配对；新增目录的 `<目录>.meta` 在父路径下，提交清单手动带上。
 
-## 5 GitHub（文本侧）
+## 3 GitHub（文本侧，只走 PR）
 
 ```powershell
+git switch -c <type>/<slug>
 git status --short
 git add <显式路径>                         # 禁 -A / git add .
 git commit -F .plan/msg-git.txt
-git push origin main
+git push -u origin <branch>
+gh pr create --base main --head <branch> --title <标题> --body-file .plan/pr.md
+gh pr checks --watch
+gh pr merge --rebase --delete-branch
+git switch main && git pull --ff-only
 git log -1 --format=%B
 ```
 
-判据：`git status --short` 只出现白名单路径；`git ls-files` 不含 `Assets/` `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`；`git log -1 --format=%B` 读回中文正确。
+判据：`git status --short` 仅白名单路径；`git ls-files` 无 `Assets/` `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`；PR 已合并且 `main` 无直接推送；`git log -1 --format=%B` 读回正确。
 
-## 6 提交说明
-
-两边都写本次内容与通道影响；GitHub 说明必须带 `cs:N`（纯 Unity 改动带空提交的 `cs:N`）；无关联 issue 写「首次建档 / 无」。中文只走 UTF-8 无 BOM 文件，禁 `-m "中文"`。
-
-## 7 不许做
+## 4 不许做
 
 - `git add -A` / `git add .` / `git commit -a` / `cm add .` / `cm co .`
-- `git push --force`、删远端分支、改写已推送历史
+- 直接 `git push origin main`、网页直接改 `main`、`gh pr merge --admin`；force push、删远端分支、改写已推送历史
 - `cm undo`（未备份且未证明等价）、`cm merge --forced` / `--override`
-- 把 Unity 资产、`Library/` `Temp/` `Logs/` `obj/` `*.csproj` `*.sln` `.plastic/` 提交到 git
-- 只提一个通道就宣称完成（纯 Unity 改动也要 GitHub 空提交留痕）
-- 仓库公开状态下推送含敏感路径的内容；可见性以 `gh repo view --json visibility` 为准
+- 把 Unity 资产与 `Library/` `Temp/` `Logs/` `obj/` `*.csproj` `*.sln` `.plastic/` 提交到 git；只提一个通道不算完成
 
-## 8 已知坑
+## 5 已知坑
 
 - Plastic 外部改动未 `cm co` 不会进 checkin；提交后必须 `cm log` 回读。
 - Windows git 可能提示 LF→CRLF；`.gitattributes` 已设 `eol=lf`，不要手改换行。
-- 门禁判据只在 `.github/scripts/check.mjs`，workflow 只调用一次，不要抄检查命令进 YAML。
-- 本机 ACP=936；提交说明与控制台中文以字节为准，见 `02-encoding-safety.md`。
+- 门禁判据只在 `.github/scripts/check.mjs`；PR 合并前等 `gh pr checks --watch` 通过，失败先修分支，不要 `--admin`。
+- ACP=936；中文以字节为准，见 `02-encoding-safety.md`。

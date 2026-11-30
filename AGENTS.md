@@ -107,17 +107,18 @@
 14. **不跑 `dotnet build`**：Unity 编译校验走编辑器或批处理 `Tuanjie.exe -batchmode`，且批处理只在编辑器已关闭时用。
 15. **无 emoji**：代码、日志、文档、提交说明不出现 emoji；日志用 ASCII 标签 `[OK]` `[WARN]` `[FAIL]`；正文箭头 `→` 属排版符号可用。
 16. **先自查再问人**：能从代码、资产、GUID、MCP 读到的，一律自己查证并给证据；只有产品口径、范围取舍、优先级、外部依赖四类可以问负责人，提问须写明已查范围。
+17. **GitHub 只走 PR + merge**：禁止直接 `git push origin main`，也禁止在网页直接提交 `main`；所有 GitHub 改动先 `git switch -c <type>/<slug>` → 提交 → 推送分支 → `gh pr create` → CI 通过 → `gh pr merge`（rebase 或 squash）→ 本地切回 `main` 并 `git pull --ff-only`。管理员不得绕过；确需绕过时先由负责人修改本纪律。
 
 ## 4 提交与版本控制纪律
 
 本工程是**双通道工作区**：Plastic 管 Unity 工程（`Assets/` `Packages/` `ProjectSettings/` `ignore.conf`），GitHub 管文本（`AGENTS.md` `CLAUDE.md` `.agents/` `.github/`）。两端根目录相同，`.git` 与 GitHub 文本路径已在 Plastic `ignore.conf` 排除；`Assets/` 等 Unity 路径已在根 `.gitignore` 白名单外。
 
-- 顺序：**先 Plastic（有 Unity 改动）→ 再 GitHub（有文本改动）→ 两边回读**。纯文本改动只提 GitHub；纯 Unity 改动也要在 GitHub 留一次提交（`git commit --allow-empty -F <说明>`）同步版本。
+- 顺序：**先 Plastic（有 Unity 改动）→ 再 GitHub（分支 + PR + 合并）→ 两边回读**。纯文本改动也只走 PR；纯 Unity 改动也要在 GitHub 分支上留一次空提交（`git commit --allow-empty -F <说明>`）并走 PR 同步版本。
 - Plastic：`cm co <已纳管文件>`（改之前）→ `cm add <显式路径>`（新文件）→ `cm checkin --all --commentsfile=<UTF-8 无 BOM 文件> <显式路径...>` → `cm log cs:N --xml --encoding=utf-8` 回读。
-- GitHub：`git status --short` → `git add <显式路径>` → `git commit -F <说明>` → `git push origin main` → `git log -1 --format=%B` 回读。
-- 提交说明：写清本次内容；GitHub 说明必须带 `cs:N`（纯 Unity 改动时带空提交的 `cs:N`）；中文只走 UTF-8 无 BOM 文件，禁 `-m "中文"`。
-- 判据：Plastic `cm status --all --xml` 无 `Type=PR`，回读 `DstCmPath` 与 `.meta` 配对；Git `git status --short` 只出现白名单路径，`git ls-files` 不含 `Assets/` `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`。
-- **禁** `git add -A` / `git add .` / `git commit -a` / `cm add .` / `cm co .`；禁 force push、删远端分支、改写已推送历史；禁 `cm undo`（未备份且未证明等价）。
+- GitHub：`git switch -c <type>/<slug>` → `git status --short` → `git add <显式路径>` → `git commit -F <说明>` → `git push -u origin <branch>` → `gh pr create --base main --head <branch>` → CI 通过 → `gh pr merge --rebase --delete-branch` → `git switch main && git pull --ff-only` → `git log -1 --format=%B` 回读。**禁止直接 push `main`。**
+- 提交说明：写清本次内容；GitHub 说明必须带 `cs:N`（纯 Unity 改动时带空提交的 `cs:N`）；PR 标题与提交标题一致；中文只走 UTF-8 无 BOM 文件，禁 `-m "中文"`。
+- 判据：Plastic `cm status --all --xml` 无 `Type=PR`，回读 `DstCmPath` 与 `.meta` 配对；Git `git status --short` 只出现白名单路径，`git ls-files` 不含 `Assets/` `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`；PR 已合并且 `main` 历史无直接推送。
+- **禁** `git add -A` / `git add .` / `git commit -a` / `cm add .` / `cm co .`；禁直接 push `main`、force push、删远端分支、改写已推送历史；禁 `cm undo`（未备份且未证明等价）。
 - 公开状态以 `gh repo view kuaizhongqiang/Framework_1130 --json visibility` 为准；推送前确认仓库可见性与内容敏感度。
 - 通道分工的落地细节见 `.agents/skills/01-repo-channels.md` 与 `.agents/notes/git-plastic-split.md`。
 
@@ -139,11 +140,17 @@ cm add <显式路径>
 cm checkin --commentsfile=<UTF-8 说明文件>
 cm log cs:N --xml --encoding=utf-8
 
-# GitHub 文本通道
+# GitHub 文本通道（只走 PR，禁止直接 push main）
+git switch -c <type>/<slug>
 git status --short
 git add <显式路径>
 git commit -F <UTF-8 说明文件>
-git push origin main
+git push -u origin <branch>
+gh pr create --base main --head <branch> --title <标题> --body-file <PR 说明文件>
+gh pr checks --watch
+gh pr merge --rebase --delete-branch
+git switch main
+git pull --ff-only
 git log -1 --format=%B
 
 # 静态门禁（不依赖 Unity；CI 同款）
@@ -178,7 +185,7 @@ node .github/scripts/check.mjs
 | 项 | 最低判据 |
 |---|---|
 | 编译 | 批处理日志无 `: error CS` 且 exit code 0；或 MCP `read_console` 无 `error` |
-| 提交 | Plastic：`cm status --all --xml` 无 `Type=PR`，`cm log` 回读可见本次文件与配对 `.meta`；GitHub：`git status --short` 仅白名单路径，`git log -1 --format=%B` 读回正确 |
+| 提交 | Plastic：`cm status --all --xml` 无 `Type=PR`，`cm log` 回读可见本次文件与配对 `.meta`；GitHub：分支 + PR 合并，`git log -1 --format=%B` 读回正确，`main` 无直接推送 |
 | 文档 | 新增/改动类有类头与成员 `/// <summary>`；新增代码目录有 `README.md`；本文件纪律变更同批回写 |
 | 静态门禁 | `node .github/scripts/check.mjs` 输出 `[OK] gate: passed` 且 exit code 0 |
 | 范围 | 改动只含被要求的文件；生成目录、工程生成文件不在提交内 |

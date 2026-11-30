@@ -47,3 +47,9 @@
 - 项目根同时是 Plastic 工作区根与 git 仓库根；两个元数据目录互不纳管。
 - 修改 `ignore.conf` / `.gitignore` 后立即重跑 `cm status --all` 与 `git status --short` 复核。
 - 可见性以 `gh repo view kuaizhongqiang/Framework_1130 --json visibility` 为准，不以对话记忆为准。
+
+## 5 GitHub PR 口径
+
+- 禁止直接 push `main`；一律「分支 → 提交 → push 分支 → PR → CI 通过 → 合并」。
+- 合并后删除源分支，本地 `main` 用 `git pull --ff-only` 同步。
+- 纯 Unity 改动也用分支空提交走 PR，不用直推 `main` 同步版本。

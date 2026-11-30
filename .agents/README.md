@@ -21,7 +21,7 @@
 
 | 你要做的事 | 读这份 |
 |---|---|
-| 提交任何改动、双仓库顺序、回读复核 | `skills/01-repo-channels.md` |
+| 提交任何改动、双仓库顺序（GitHub 只走 PR）、回读复核 | `skills/01-repo-channels.md` |
 | 写 `.ps1` / 写中文提交说明 / 控制台中文乱码 | `skills/02-encoding-safety.md` |
 | 在编辑器里改资产、刷脚本、读编译错误 | `skills/03-unity-mcp.md` |
 | `cm status` 说不清、私有项清不掉、改忽略规则 | `skills/04-plastic-workspace.md` |

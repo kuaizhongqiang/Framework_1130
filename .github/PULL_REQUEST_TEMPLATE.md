@@ -18,6 +18,8 @@ Closes #
 
 ## 检查项
 
+- [ ] 本次通过分支 + PR 合并，未直接 push `main`；合并后删除源分支
+- [ ] PR 目标分支为 `main`，标题与提交标题一致，说明含 `cs:N`
 - [ ] 已读 `AGENTS.md`，本次改动未越过开发红线
 - [ ] 编译校验通过：批处理日志无 `: error CS`，或 MCP `read_console` 无 error
 - [ ] 新增 / 改动类有类头与成员 `/// <summary>`；新增代码目录有 `README.md`
