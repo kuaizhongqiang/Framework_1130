@@ -16,7 +16,7 @@
 | 引擎 | 团结引擎 `2022.3.62t16`（Tuanjie `1.10.4`） |
 | 编辑器 | `D:\Unity\2022.3.62t16\Editor\Tuanjie.exe`（**不是** `Unity.exe`） |
 | 渲染管线 | URP `14.2.0-t1`（团结专用版本号） |
-| 版本控制 | Plastic：`Framework_1130@tj_kuaiprojcet@cloud.cn`，分支 `/main`；建立时 head `cs:1`。GitHub 远程仓库 `kuaizhongqiang/Framework_1130`（private，文本通道）已建立；本机尚无 git / svn 工作副本，启用 git 通道前先按 §4 定分工 |
+| 版本控制 | 双通道：Plastic `Framework_1130@tj_kuaiprojcet@cloud.cn` 的 `/main`（head `cs:2`）管 Unity 工程；GitHub `kuaizhongqiang/Framework_1130` 的 `main`（首提交 `8408f7c`）管文本。无 svn |
 | 需求真源 | `Assets/Framework/Docs/raw-requirement.md`（只读） |
 | MCP | `com.coplaydev.unity-mcp` 已写入 `Packages/manifest.json`；桥连上后可用 `mcp__unity__*` |
 | 场景格式 | 团结引擎场景扩展名是 `.scene`（不是 Unity 的 `.unity`），见 `Assets/Scenes/SampleScene.scene` |
@@ -37,7 +37,7 @@
 | 模块分层、依赖方向、单例/交互/数据模型、常用命令 | 本文件 §2.1 与 §5 |
 | 某场景该读哪份技能 | `.agents/README.md` |
 | 单个类的职责与成员 | 类头 `/// <summary>` 与成员注释（本工程未强制逐文件 `.md`） |
-| 提交历史与变更集内容 | `cm log`、`cm log cs:N --xml --encoding=utf-8` |
+| 提交历史与变更集内容 | Plastic：`cm log cs:N --xml --encoding=utf-8`；GitHub：`git log` |
 | 协作模板、issue / PR 模板、CI 静态门禁 | `.github/README.md` |
 | 还没做的事 / 待拍板 | 暂由负责人直接管理；本工程尚未建立 issue 台账，不要在文档里自建 `TODO.md` 之类 |
 
@@ -110,13 +110,16 @@
 
 ## 4 提交与版本控制纪律
 
-本地当前只有 Plastic 一个工作副本，`Assets/` `Packages/` `ProjectSettings/` `ignore.conf` 以及本文件、`CLAUDE.md`、`.agents/` 都归它管。GitHub 远程仓库 `kuaizhongqiang/Framework_1130`（private）已建立，但本机**尚未 `git init` / 推送**；未完成通道分工前，不要自行初始化 git，也不要把 Unity 资产推上 GitHub。
+本工程是**双通道工作区**：Plastic 管 Unity 工程（`Assets/` `Packages/` `ProjectSettings/` `ignore.conf`），GitHub 管文本（`AGENTS.md` `CLAUDE.md` `.agents/` `.github/`）。两端根目录相同，`.git` 与 GitHub 文本路径已在 Plastic `ignore.conf` 排除；`Assets/` 等 Unity 路径已在根 `.gitignore` 白名单外。
 
-- 顺序：`cm co <已纳管文件>`（改之前）→ `cm add <显式路径>`（新文件）→ `cm checkin --commentsfile=<UTF-8 无 BOM 文件>` → `cm log cs:N --xml --encoding=utf-8` 回读。
-- 提交判据：`cm status --all --xml` 中无 `Type=PR`；回读的 `DstCmPath` 条目数 = 新增文件数 + 新增目录数，`.meta` 命中数配对。
-- `cm status --all` 里 `私有` = 未纳管，不是报错；先查 `ignore.conf`（工作区与机器级两处），不要把「已排除」当「已添加」。
-- **禁 `cm undo`**，除非先复制备份并证明与基线哈希等价（它会把磁盘内容回退到基线）；禁 `cm merge --forced` / `--override`；禁 `cm add .` / `cm co .`。
-- 启用 GitHub 文本通道时：先更新本节与 `.agents/skills/01-repo-channels.md`，明确「Unity 资产留 Plastic；`AGENTS.md` `CLAUDE.md` `.agents/` `.github/` 与文档走 GitHub」；`git init` 前先把 `.git` `.gitignore` `.gitattributes` 加入 Plastic `ignore.conf`，禁止 `git add -A`。SVN 未建立前不要预建。
+- 顺序：**先 Plastic（有 Unity 改动）→ 再 GitHub（有文本改动）→ 两边回读**。纯文本改动只提 GitHub；纯 Unity 改动也要在 GitHub 留一次提交（`git commit --allow-empty -F <说明>`）同步版本。
+- Plastic：`cm co <已纳管文件>`（改之前）→ `cm add <显式路径>`（新文件）→ `cm checkin --all --commentsfile=<UTF-8 无 BOM 文件> <显式路径...>` → `cm log cs:N --xml --encoding=utf-8` 回读。
+- GitHub：`git status --short` → `git add <显式路径>` → `git commit -F <说明>` → `git push origin main` → `git log -1 --format=%B` 回读。
+- 提交说明：写清本次内容；GitHub 说明必须带 `cs:N`（纯 Unity 改动时带空提交的 `cs:N`）；中文只走 UTF-8 无 BOM 文件，禁 `-m "中文"`。
+- 判据：Plastic `cm status --all --xml` 无 `Type=PR`，回读 `DstCmPath` 与 `.meta` 配对；Git `git status --short` 只出现白名单路径，`git ls-files` 不含 `Assets/` `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`。
+- **禁** `git add -A` / `git add .` / `git commit -a` / `cm add .` / `cm co .`；禁 force push、删远端分支、改写已推送历史；禁 `cm undo`（未备份且未证明等价）。
+- 公开状态以 `gh repo view kuaizhongqiang/Framework_1130 --json visibility` 为准；推送前确认仓库可见性与内容敏感度。
+- 通道分工的落地细节见 `.agents/skills/01-repo-channels.md` 与 `.agents/notes/git-plastic-split.md`。
 
 ## 5 命令速查
 
@@ -135,6 +138,13 @@ cm co <显式路径>
 cm add <显式路径>
 cm checkin --commentsfile=<UTF-8 说明文件>
 cm log cs:N --xml --encoding=utf-8
+
+# GitHub 文本通道
+git status --short
+git add <显式路径>
+git commit -F <UTF-8 说明文件>
+git push origin main
+git log -1 --format=%B
 
 # 静态门禁（不依赖 Unity；CI 同款）
 node .github/scripts/check.mjs
@@ -168,7 +178,7 @@ node .github/scripts/check.mjs
 | 项 | 最低判据 |
 |---|---|
 | 编译 | 批处理日志无 `: error CS` 且 exit code 0；或 MCP `read_console` 无 `error` |
-| 提交 | `cm status --all --xml` 无 `Type=PR`；`cm log` 回读可见本次文件与配对 `.meta` |
+| 提交 | Plastic：`cm status --all --xml` 无 `Type=PR`，`cm log` 回读可见本次文件与配对 `.meta`；GitHub：`git status --short` 仅白名单路径，`git log -1 --format=%B` 读回正确 |
 | 文档 | 新增/改动类有类头与成员 `/// <summary>`；新增代码目录有 `README.md`；本文件纪律变更同批回写 |
 | 静态门禁 | `node .github/scripts/check.mjs` 输出 `[OK] gate: passed` 且 exit code 0 |
 | 范围 | 改动只含被要求的文件；生成目录、工程生成文件不在提交内 |

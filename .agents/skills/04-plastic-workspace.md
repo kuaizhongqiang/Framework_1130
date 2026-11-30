@@ -43,7 +43,7 @@ foreach ($c in $x.StatusOutput.Changes.Change) {
 
 - 语法：`#` 注释、`/path` 锚定工作区根、`**/` 任意层、`*.ext`、`^...$` 正则；**大小写敏感**，变体要分别列。
 - 本工程 `ignore.conf` 已含 `Build` / `build` / `Builds` / `builds`（任意深度、无前导斜杠）与 `*.csproj` / `*.sln` / `Library` 等模板规则。
-- `.agents/` `AGENTS.md` `CLAUDE.md` 当前**纳入 Plastic**（唯一通道），不要把它们加入忽略；`Assets/Framework/Docs/` 也应在 Plastic 内，当前若显示「私有」需 `cm add`。
+- `.agents/` `AGENTS.md` `CLAUDE.md` `.github/` 归 **GitHub 文本通道**，已在 `ignore.conf` 排除；不要把它们加回 Plastic。`Assets/Framework/Docs/` 留在 Plastic。
 - 改完立即生效（不用重启编辑器），但要重跑 `cm status --all` 复算计数。
 
 ## 6 提交与回读

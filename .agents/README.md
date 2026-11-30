@@ -21,7 +21,7 @@
 
 | 你要做的事 | 读这份 |
 |---|---|
-| 提交任何改动、回读复核、未来接多通道 | `skills/01-repo-channels.md` |
+| 提交任何改动、双仓库顺序、回读复核 | `skills/01-repo-channels.md` |
 | 写 `.ps1` / 写中文提交说明 / 控制台中文乱码 | `skills/02-encoding-safety.md` |
 | 在编辑器里改资产、刷脚本、读编译错误 | `skills/03-unity-mcp.md` |
 | `cm status` 说不清、私有项清不掉、改忽略规则 | `skills/04-plastic-workspace.md` |
@@ -34,6 +34,7 @@
 |---|---|
 | 写 `.ps1`、跑 PowerShell 一行命令、判断编码 | `notes/powershell-encoding.md` |
 | 解析 `cm` 输出、核对提交内容、看「私有/已排除」 | `notes/plastic-cli.md` |
+| 确认 GitHub / Plastic 各管什么、白名单与排除规则 | `notes/git-plastic-split.md` |
 
 ## 4 边界与写法
 
@@ -42,4 +43,4 @@
 - 新增技能必须同时在上表加一行（否则等于不存在）。
 - 笔记只写可核对的事实，带命令 / 路径；推测与未验证内容标「未实测」。
 - 与 `../AGENTS.md` 冲突 → 以 `AGENTS.md` 为准，立即修正本目录并同批提交。
-- 本目录纳入 Plastic（当前唯一通道），**不要**把它加入 `ignore.conf`。
+- 本目录归 **GitHub 文本通道**；Plastic `ignore.conf` 已排除 `/.agents` `/.github` `/AGENTS.md` `/CLAUDE.md`，不要把它们加回 Plastic。
