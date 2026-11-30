@@ -48,7 +48,7 @@ git log -1 --format=%B
 ## 4 不许做
 
 - `git add -A` / `git add .` / `git commit -a` / `cm add .` / `cm co .`
-- 直接 `git push origin main`、网页直接改 `main`、`gh pr merge --admin`；force push、删远端分支、改写已推送历史
+- 直接 `git push origin main`、网页直接改 `main`、`gh pr merge --admin`；force push、删除非本次合并的远端分支、改写已推送历史
 - `cm undo`（未备份且未证明等价）、`cm merge --forced` / `--override`
 - 把 Unity 资产与 `Library/` `Temp/` `Logs/` `obj/` `*.csproj` `*.sln` `.plastic/` 提交到 git；只提一个通道不算完成
 
@@ -57,4 +57,4 @@ git log -1 --format=%B
 - Plastic 外部改动未 `cm co` 不会进 checkin；提交后必须 `cm log` 回读。
 - Windows git 可能提示 LF→CRLF；`.gitattributes` 已设 `eol=lf`，不要手改换行。
 - 门禁判据只在 `.github/scripts/check.mjs`；PR 合并前等 `gh pr checks --watch` 通过，失败先修分支，不要 `--admin`。
-- ACP=936；中文以字节为准，见 `02-encoding-safety.md`。
+- ACP=936；中文以字节为准，见 `02-encoding-safety.md`；`main` 已启用分支保护（必需 PR + `static-gate`，合并后自动删源分支）。

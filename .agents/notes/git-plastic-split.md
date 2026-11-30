@@ -55,3 +55,4 @@
 - 禁止直接 push `main`；一律「分支 → 提交 → push 分支 → PR → CI 通过 → 合并」。
 - 合并后删除源分支，本地 `main` 用 `git pull --ff-only` 同步。
 - 纯 Unity 改动也用分支空提交走 PR，不用直推 `main` 同步版本。
+- `main` 已启用分支保护：必需 PR + `static-gate`；仓库已开启合并后自动删除源分支。
