@@ -30,6 +30,12 @@
 
 `Commen`（目录 / asmdef）与 `Common`（命名空间）不一致是既有契约；新增脚本按命名空间 `Framework.Common` 写，不要改目录名来「修正」。
 
-## 7 更多坑
+## 7 双通道行尾冲突（先 Plastic 后 GitHub 的坑）
+
+实测（2026-11-30）：`core.autocrlf=true` 下若**先 Plastic 提交再 GitHub PR merge**，merge 会把工作区文件 checkout 成 LF，Plastic 随即看到 174 个「已更改」（CRLF→LF），不得不补一个行尾同步 changeset（`cs:5`），且该 changeset 无对应 GitHub commit，破坏成对追溯。
+
+规避口径：**先 GitHub PR 合并 → 再 Plastic 提交**（`AGENTS.md` §4 / `repo.md` §3 / `DECISION.md` D-20261130-06）。Plastic 签入的就是 merge 后的 LF 字节，无二次 CH。GitHub 先提交时 `cs:N` 写占位，Plastic 后在 PR 备注回填。
+
+## 8 更多坑
 
 跨项目已记录坑（50+ 条，含编码 / 版本控制 / Unity / WebGL-AA / 桥 / 事件数据配置 / 流程八类）见 `Research/04-已知坑与未决项.md`；其中「最可能命中本工程」的排序见该文 §8 与 §9.9，原文摘录见 `Research/Excerpts/04-已知坑与未决项.md` E-PIT-NN。

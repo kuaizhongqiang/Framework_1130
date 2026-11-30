@@ -37,3 +37,9 @@
 - 口径：本工程是纯框架设计项目、无大资产；Plastic 与 GitHub **都管同一批工程文件**（`Assets/` `Packages/` `ProjectSettings/` + 文本 + 许可证）。取消「GitHub 只管文本」与「纯 Unity 改动留空提交」的旧口径；生成目录与 VCS 元数据（`.git/` `.plastic/` `Library/` `Temp/` 等）仍不进任何通道。
 - 出处：用户已明确指令（2026-11-30）；根 `.gitignore` 白名单当日更新（含 `!/Assets/` `!/Packages/` `!/ProjectSettings/` `!/CODEBUDDY.md` `!/ignore.conf`）；`AGENTS.md` §0/§4、`repo.md` §1~§3 同批回写。
 - 影响：偏差 `Review/01` D-10（`CODEBUDDY.md` 不在白名单）消解；D-02 剩余部分（`web/` `tools/` `contracts/` 未放行）仍待 Q-07 裁决。提交时两侧提真实文件（含成对 `.meta`），`git add -An` dry-run 实测 136 项；GitHub 说明仍带 `cs:N` 成对追溯。
+
+## D-20261130-06 提交顺序改为先 GitHub 再 Plastic
+
+- 口径：双通道提交顺序由「先 Plastic → 后 GitHub」改为 **「先 GitHub PR 合并 → 再 Plastic 显式路径提交 → 两边回读」**。
+- 出处：用户已明确指令（2026-11-30）；本轮实测：先 Plastic（`cs:4`）后 GitHub（PR #5 merge）时，`core.autocrlf=true` 在 merge 阶段把工作区改成 LF，Plastic 随即看到 174 个「已更改」，不得不补 `cs:5` 做行尾同步；`AGENTS.md` §4、`repo.md` §3、`skills/01-repo-channels.md` 同批回写。
+- 影响：Plastic 在 GitHub 合并后签入同一份 LF 字节，不再产生二次 CH；GitHub 先提交时 `cs:N` 用占位，Plastic 提交后在 PR 备注回填实际号，保证成对追溯。历史 `cs:4`/`cs:5` 与本轮 PR #5 是先旧顺序后补同步的既成事实，不回改。

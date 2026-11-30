@@ -69,4 +69,4 @@
 - `Excerpts/01-框架代际.md` 待用户换模型补；补齐后 `Research/01` 的证据链才可回原文。
 - P0 四项裁决后，文档 agent 的「待裁决」标注需同批去除或改写。
 - 新增 md 的 `.meta` 待 Unity / MCP 触发生成，本轮未手写。
-- 本轮产物未提交；提交按 `AGENTS.md` §4 先 Plastic、再 GitHub PR，两端回读。
+- 本轮产物已提交（Plastic `cs:4`/`cs:5`、GitHub PR #5 merged）；当时按先 Plastic 后 GitHub 的旧顺序，实测触发行尾二次变更，现行口径已改为先 GitHub 再 Plastic（`DECISION.md` D-20261130-06、`pitfalls.md` §7）。

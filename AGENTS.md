@@ -62,7 +62,7 @@
 
 ## 4 提交纪律
 
-本工程是纯框架设计项目、无大资产，双通道同库：Plastic 与 GitHub 都管同一批工程文件（`Assets/` `Packages/` `ProjectSettings/` + 文本），`.git/` 与 `.plastic/` 各归各的 VCS，生成目录两边都不进。**同批提交、先 Plastic 后 GitHub、两边回读，不再用空提交**；GitHub 说明必须带 `cs:N` 成对追溯。完整 SOP、忽略链与编码细则见 `Docs/repo.md`；判据见 `Docs/acceptance.md`。
+本工程是纯框架设计项目、无大资产，双通道同库：Plastic 与 GitHub 都管同一批工程文件（`Assets/` `Packages/` `ProjectSettings/` + 文本），`.git/` 与 `.plastic/` 各归各的 VCS，生成目录两边都不进。**顺序：先 GitHub（分支 + PR + merge）→ 再 Plastic（显式路径）→ 两边回读**，不再用空提交；GitHub 说明必须带 `cs:N` 成对追溯。先 GitHub 的原因：`core.autocrlf=true` 在 merge 时把工作区规范成 LF，Plastic 随后签入同一份 LF 字节，避免 Plastic 先提交后再被 Git 改出一批「已更改」。完整 SOP、忽略链与编码细则见 `Docs/repo.md`；判据见 `Docs/acceptance.md`。
 
 ## 5 命令速查
 

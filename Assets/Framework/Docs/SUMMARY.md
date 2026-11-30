@@ -35,7 +35,7 @@
 | D-04 `AssemblyData` 签名带不出错误列表 | 保留四方法原签名，另增带 `ValidationReport` 的详细校验（待裁决）。 |
 | exp-history 未产出摘录 01 | 回读文件清单发现缺件，换模型补，不把缺件当完成。 |
 | 新增 md 无 `.meta` | 文档先落盘、不手写，待 Unity / MCP `refresh_unity` 触发生成。 |
-| 本轮产物未提交 | 按 `AGENTS.md` §4 先 Plastic（显式路径 + `.meta` 配对）、再 GitHub 分支 + PR，两端回读。 |
+| 本轮产物已提交 | 按当时口径先 Plastic（`cs:4`/`cs:5`）后 GitHub（PR #5 合并）；现行口径已改为先 GitHub 再 Plastic（`DECISION.md` D-20261130-06）。 |
 
 ## 3 八条可抄做法
 
@@ -69,5 +69,5 @@
 1. **P0 四项裁决**（`Review/01` D-01~D-04）→ 回写 `raw-requirement.md`，属纪律的同步回写 `AGENTS.md`。
 2. **补 `Excerpts/01-框架代际.md`**（exp-history 未产出，由用户换模型补）。
 3. **`.meta` 生成**：`Excerpts/` `Research/` `design/` `Review/` 下新增 md 由 Unity / MCP `refresh_unity` 触发生成，不手写。
-4. **提交**：按 `AGENTS.md` §4 先 Plastic（显式路径 + `.meta` 配对）→ GitHub 分支 + PR + merge → 两端回读；本轮尚未提交。
+4. **提交**：本轮已按当时口径完成（Plastic `cs:4`/`cs:5`，GitHub PR #5 merged）；现行 `AGENTS.md` §4 顺序为**先 GitHub → 再 Plastic**（`DECISION.md` D-20261130-06），下次按此执行。
 5. **按需求阶段实现**：公共约束 → G1/G2 本地部分 → web 骨架 → G3 → 样例与总验收（`raw-requirement.md` §实现阶段）。

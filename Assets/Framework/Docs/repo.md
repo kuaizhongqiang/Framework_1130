@@ -64,12 +64,12 @@
 
 ## 3 提交 SOP
 
-**顺序固定：先 Plastic（有工程改动）→ 再 GitHub（分支 + PR + 合并）→ 两边回读。** 两侧都提交同一批工程文件，**不再有空提交**（2026-11-30 口径变更，`AGENTS.md` §4）。
+**顺序固定：先 GitHub（分支 + PR + 合并）→ 再 Plastic（显式路径）→ 两边回读。** 两侧都提交同一批工程文件，**不再有空提交**。2026-11-30 由「先 Plastic 后 GitHub」改为本顺序：实测 `core.autocrlf=true` 在 `gh pr merge --rebase` 时把工作区文件 checkout 成 LF，若 Plastic 先提交（CRLF），随后 GitHub 合并会改出 174 个「已更改」，必须补一个行尾同步 changeset（`cs:5`）；改成 GitHub 先提交后，Plastic 签入的就是同一份 LF 字节，无二次 CH（`AGENTS.md` §4）。
 
-1. **Plastic（工程改动，先）**：改已纳管文件前先 `cm co <显式路径>` → 新增文件逐项 `cm add <显式路径>` → `cm checkin --commentsfile=<UTF-8 说明文件> <显式路径...>` → `cm log cs:N --xml --encoding=utf-8` 回读。禁 `cm add .` / `cm co .`。
-2. **GitHub（同库，次）**：`git switch -c <type>/<slug>` → `git status --short` → `git add <显式路径>`（含 `.cs` / `.asmdef` / `.scene` / `.asset` 与配对 `.meta`）→ `git commit -F <说明>` → `git push -u origin <branch>` → `gh pr create --base main --head <branch>` → CI（必需 `static-gate`）通过 → `gh pr merge --rebase --delete-branch` → `git switch main` → `git pull --ff-only` → `git log -1 --format=%B` 回读。
+1. **GitHub（同库，先）**：`git switch -c <type>/<slug>` → `git status --short` → `git add <显式路径>`（含 `.cs` / `.asmdef` / `.scene` / `.asset` 与配对 `.meta`）→ `git commit -F <说明>` → `git push -u origin <branch>` → `gh pr create --base main --head <branch>` → CI（必需 `static-gate`）通过 → `gh pr merge --rebase --delete-branch` → `git switch main` → `git pull --ff-only` → `git log -1 --format=%B` 回读。
+2. **Plastic（工程改动，次）**：PR 合并后工作区已是最终字节；改已纳管文件前先 `cm co <显式路径>` → 新增文件逐项 `cm add <显式路径>` → `cm checkin --commentsfile=<UTF-8 说明文件> <显式路径...>` → `cm log cs:N --xml --encoding=utf-8` 回读。禁 `cm add .` / `cm co .`。
 3. **禁止**：直接 `git push origin main`、网页直接提交 `main`、force push、删除非本次合并的远端分支、改写已推送历史；`git add -A` / `git add .` / `git commit -a`、`cm undo`。`main` 已启用分支保护（必需 PR、必需 `static-gate`、禁 force push / 删除，管理员同样受限），仓库已开启合并后自动删除源分支（红线 17、`AGENTS.md` §4）。
-4. **GitHub 提交说明必须带 `cs:N`**（与 Plastic 成对追溯）；PR 标题与提交标题一致。编号互相追溯为「Plastic changeset ↔ GitHub commit / PR」两两对应（无 SVN revision）。
+4. **GitHub 提交说明必须带 `cs:N`**（与 Plastic 成对追溯）；PR 标题与提交标题一致。编号互相追溯为「Plastic changeset ↔ GitHub commit / PR」两两对应（无 SVN revision）。因新顺序下 GitHub 先提交、`cs:N` 尚未生成，提交说明先写占位、Plastic 提交后在 PR 备注回填实际 `cs:N`，保证可追溯。
 5. 判据：Plastic `cm status --all --xml` 无 `Type=PR`，回读 `DstCmPath` 与 `.meta` 配对；GitHub PR 已合并且 `main` 历史无直接推送；`node .github/scripts/check.mjs` 输出 `[OK] gate: passed`。
 
 命令原文见 `AGENTS.md` §5 命令速查；通道细节见 §1 所列两个 `.agents/` 文件。
