@@ -16,7 +16,7 @@
 | 引擎 | 团结引擎 `2022.3.62t16`（Tuanjie `1.10.4`） |
 | 编辑器 | `D:\Unity\2022.3.62t16\Editor\Tuanjie.exe`（**不是** `Unity.exe`） |
 | 渲染管线 | URP `14.2.0-t1`（团结专用版本号） |
-| 版本控制 | 双通道：Plastic `Framework_1130@tj_kuaiprojcet@cloud.cn` 的 `/main`（head `cs:2`）管 Unity 工程；GitHub `kuaizhongqiang/Framework_1130` 的 `main`（首提交 `8408f7c`）管文本。无 svn |
+| 版本控制 | 双通道：Plastic `Framework_1130@tj_kuaiprojcet@cloud.cn` 的 `/main`（head `cs:3`）管 Unity 工程；GitHub `kuaizhongqiang/Framework_1130` 的 `main`（首提交 `8408f7c`）管文本与许可证。无 svn |
 | 需求真源 | `Assets/Framework/Docs/raw-requirement.md`（只读） |
 | MCP | `com.coplaydev.unity-mcp` 已写入 `Packages/manifest.json`；桥连上后可用 `mcp__unity__*` |
 | 场景格式 | 团结引擎场景扩展名是 `.scene`（不是 Unity 的 `.unity`），见 `Assets/Scenes/SampleScene.scene` |
@@ -112,7 +112,7 @@
 
 ## 4 提交与版本控制纪律
 
-本工程是**双通道工作区**：Plastic 管 Unity 工程（`Assets/` `Packages/` `ProjectSettings/` `ignore.conf`），GitHub 管文本（`AGENTS.md` `CLAUDE.md` `.agents/` `.github/`）。两端根目录相同，`.git` 与 GitHub 文本路径已在 Plastic `ignore.conf` 排除；`Assets/` 等 Unity 路径已在根 `.gitignore` 白名单外。
+本工程是**双通道工作区**：Plastic 管 Unity 工程（`Assets/` `Packages/` `ProjectSettings/` `ignore.conf`），GitHub 管文本与许可证（`AGENTS.md` `CLAUDE.md` `LICENSE` `.agents/` `.github/`）。两端根目录相同，`.git` 与 GitHub 文本路径已在 Plastic `ignore.conf` 排除；`Assets/` 等 Unity 路径已在根 `.gitignore` 白名单外。
 
 - 顺序：**先 Plastic（有 Unity 改动）→ 再 GitHub（分支 + PR + 合并）→ 两边回读**。纯文本改动也只走 PR；纯 Unity 改动也要在 GitHub 分支上留一次空提交（`git commit --allow-empty -F <说明>`）并走 PR 同步版本。
 - Plastic：`cm co <已纳管文件>`（改之前）→ `cm add <显式路径>`（新文件）→ `cm checkin --all --commentsfile=<UTF-8 无 BOM 文件> <显式路径...>` → `cm log cs:N --xml --encoding=utf-8` 回读。
