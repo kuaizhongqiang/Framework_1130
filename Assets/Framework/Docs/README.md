@@ -76,7 +76,7 @@
 | `RECORD.md` | PR merge + tag + commit log | 一次逻辑变更一次 PR；说明写 `cs:N`（纯 Unity 变更用 `--allow-empty` 同步版本） |
 | 已拍板口径 | issue + label `decision`（closed） | 编号 `D-YYYYMMDD-NN`；本文 `DECISION.md` 只登记**工程级固定口径**，逐条决策以 GitHub issue 为准 |
 
-⚠️ 本工程尚未建立 GitHub issue / milestone 台账（`AGENTS.md` §8）。上述映射是**约定**，落地前按未决处理，先问负责人；不要因「有映射」就自行建 issue 冒充已拍板。
+[注意] 本工程尚未建立 GitHub issue / milestone 台账（`AGENTS.md` §8）。上述映射是**约定**，落地前按未决处理，先问负责人；不要因「有映射」就自行建 issue 冒充已拍板。
 
 `worklog.md` 不建：本工程无 `tools/worklog.mjs` 工时工具链，不编造生成物。博物馆的 `ui-mockups/`、`reports/` 与 `design/01~13` 是其业务专属，本工程不照搬。
 

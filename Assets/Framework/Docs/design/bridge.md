@@ -10,7 +10,7 @@
 
 - 覆盖 G3-01~G3-13：三通道、信封、严格解析、契约源、handler 注册表、语义范式、握手补发、降级、可观测、命令分级、与 G1/G2 联动、web 骨架、出包发布。
 - 不做：业务消息（`room.*` 一类）、Unity 内业务 UI、第四代编辑器 / EXE 运维桥、Agent / MCP 服务（需求 G3 范围）。
-- ⚠️ D-03 双主未裁决：本文为人类可读真源，`contracts/bridge.json` 为机器可读真源；门禁必须逐条比对 type / 方向 / kind / 载荷字段，任一不符即红。
+- [注意] D-03 双主未裁决：本文为人类可读真源，`contracts/bridge.json` 为机器可读真源；门禁必须逐条比对 type / 方向 / kind / 载荷字段，任一不符即红。
 
 ## 2 传输三通道（G3-01）
 
@@ -32,8 +32,8 @@
 | 入口方法名 | `OnBridgeMessage` | 同上；唯一入口，不新增 SendMessage 目标方法（G3 完成定义） |
 | 页面宿主名 | `window.__frameworkBridge` | 同上；兼容转发不覆盖别人已定义的同名对象 |
 
-⚠️ 需求 `Q-10` 标 [待确认]，以上为默认值；改名须同步 `AGENTS.md` 红线（G3-02 要求补）、本文三处与 `contracts/bridge.json`。
-⚠️ D-06：`AGENTS.md` 尚未有桥红线，G3-13 要求补；本会话不改 `AGENTS.md`，登记为待办。
+[注意] 需求 `Q-10` 标 [待确认]，以上为默认值；改名须同步 `AGENTS.md` 红线（G3-02 要求补）、本文三处与 `contracts/bridge.json`。
+[注意] D-06：`AGENTS.md` 尚未有桥红线，G3-13 要求补；本会话不改 `AGENTS.md`，登记为待办。
 
 ## 4 信封与严格解析（G3-03）
 
@@ -42,7 +42,7 @@
 ```
 
 - 字段：`v`（int，两端对称，**给了必须等于 1**）、`type`（string，白名单）、`id`（可选，带 `id` 的命令必须有 `command.result`）、`payload`（object）。
-- ⚠️ D-09：需求选「`v` 两端对称 + 不符即丢」；参考 Museum 是「上行允许缺 `v`，给了必须 = 1」的刻意不对称（`../Research/03` §1.2 / E-BRIDGE-05）。这是更严的设计选择，理由待负责人补；实现时按需求默认值从严，降级影响记入 `contracts/bridge.json` 条目。
+- [注意] D-09：需求选「`v` 两端对称 + 不符即丢」；参考 Museum 是「上行允许缺 `v`，给了必须 = 1」的刻意不对称（`../Research/03` §1.2 / E-BRIDGE-05）。这是更严的设计选择，理由待负责人补；实现时按需求默认值从严，降级影响记入 `contracts/bridge.json` 条目。
 - `JsonUtility` 分不出「缺字段」与「默认值 false」：对布尔等关键字段做原文存在性检查（E-BRIDGE-07）。
 - 八类畸形消息必须整条丢弃并计数，不做「尽量解析」：非 JSON / 缺 `type` / `v` 不符 / 缺必填字段 / 字段类型错 / 未知 `type` / 载荷非对象 / 空字符串。
 
@@ -62,7 +62,7 @@
 
 - 下行按 `type` 保留「最新期望状态」，≥50ms 节流 + 同值去重；上行连续量禁止在 `Update` 每帧发（频率上限写进契约条目）。
 - 方向由显式表判定，不靠字符串前缀猜（G3-04；E-BRIDGE-08）。
-- ⚠️ D-08：`bridge.hello` 在需求种子表标「双向」；本文按「`type + dir` 二元组做契约键」处理，方向表里登记两条（详见 `contracts/bridge.json`），handler 注册也按方向分。若负责人改「拆成 `.hello.ack`」则三处同批。
+- [注意] D-08：`bridge.hello` 在需求种子表标「双向」；本文按「`type + dir` 二元组做契约键」处理，方向表里登记两条（详见 `contracts/bridge.json`），handler 注册也按方向分。若负责人改「拆成 `.hello.ack`」则三处同批。
 
 ## 6 种子消息表（框架通用语义，名称 [待确认 Q-10]）
 
@@ -113,7 +113,7 @@
 
 - Unity 启动链完成且 manifest 已加载 → 发 `boot.ready`；web 在其后补发所有当前期望值；attach 前下行丢弃并计入 `unattached`。
 - 两端统计：`BridgeTransportStats { sent, dropped, unattached, malformed, unknown }`，经 `state.snapshot.bridge` 查询；日志用 `Log` 且结构化 `[Bridge] type=... dir=... { ... }`。
-- ⚠️ 本工程 G1-11 要求 `TaskEnteredEvent` / `TaskCompletedEvent` 可见于桥（G3-11）：事件 → 桥由白名单映射表导出，业务代码不直接调 `BridgeEmit`。
+- [注意] 本工程 G1-11 要求 `TaskEnteredEvent` / `TaskCompletedEvent` 可见于桥（G3-11）：事件 → 桥由白名单映射表导出，业务代码不直接调 `BridgeEmit`。
 
 ## 11 降级矩阵（G3-08，每行须有用例）
 
@@ -135,7 +135,7 @@
 
 ## 13 WebGL 出包与发布（G3-13，G3 前置）
 
-- `BuildTools/` 出包入口（⚠️ D-06：引用应为 `AGENTS.md` §3.9 / §6.5，非 §2.1）；压缩设 `Disabled`，除非服务端配 `Content-Encoding`。
+- `BuildTools/` 出包入口（[注意] D-06：引用应为 `AGENTS.md` §3.9 / §6.5，非 §2.1）；压缩设 `Disabled`，除非服务端配 `Content-Encoding`。
 - 发布脚本写 `buildStamp`（四件产物一起算）、校验两侧 `schemaVersion`；纯 http 下 AA / `UnityWebRequest` 判据顺序：先排浏览器缓存 → 再排路径 → 再确认产物真换 → 最后才怀疑引擎。
 - 桥 / 契约红线补进 `AGENTS.md`（本会话不改，登记待办）。
 - Q-02 默认本期出最小 WebGL 样例包；否则 S3-2 无法端到端验证。
