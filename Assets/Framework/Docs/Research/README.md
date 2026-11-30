@@ -41,4 +41,4 @@
 
 ## 提交说明
 
-本次只产出报告，**未提交**。提交按 `AGENTS.md` §4：Unity 工程路径先 Plastic（`cm add` 显式路径 + `.meta` 配对），文本通道走 GitHub 分支 + PR；两端回读。
+本报告已随 2026-11-30 首批提交（Plastic `cs:4`/`cs:5`，GitHub PR #5 已合并）。现行提交口径见 `AGENTS.md` §4 与 `../repo.md` §3：**先 GitHub PR 合并 → 再 Plastic 显式路径提交**，两侧都提交同一批工程文件；`cs:N` 成对追溯见 `../DECISION.md` D-20261130-06。
