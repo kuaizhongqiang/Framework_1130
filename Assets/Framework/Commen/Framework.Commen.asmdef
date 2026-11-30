@@ -1,0 +1,6 @@
+{
+	"name": "Framework.Commen",
+	"references": [
+		"Framework.ServeBase"
+	]
+}

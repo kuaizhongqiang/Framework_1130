@@ -1,9 +1,15 @@
-# GitHub 文本通道白名单。Unity 资产留在 Plastic，不进 git。
+# GitHub 通道白名单：框架设计工程，无大资产，Unity 工程文件与文本同库提交。
+# 只忽略生成物与 VCS 元数据；Assets/ Packages/ ProjectSettings/ 随 PR 提交到 GitHub。
 /*
 !/.gitignore
 !/.gitattributes
 !/AGENTS.md
 !/CLAUDE.md
+!/CODEBUDDY.md
 !/.agents/
 !/.github/
 !/LICENSE
+!/ignore.conf
+!/Assets/
+!/Packages/
+!/ProjectSettings/
