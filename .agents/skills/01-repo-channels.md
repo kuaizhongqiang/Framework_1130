@@ -13,7 +13,7 @@
 | 通道 | 管什么 | 编号 |
 |---|---|---|
 | Plastic | `Assets/` `Packages/` `ProjectSettings/` `ignore.conf` | `cs:N` |
-| GitHub | `AGENTS.md` `CLAUDE.md` `.agents/` `.github/` | `sha`（经 PR 合并） |
+| GitHub | `AGENTS.md` `CLAUDE.md` `LICENSE` `.agents/` `.github/` | `sha`（经 PR 合并） |
 
 顺序：Plastic（有 Unity 改动）→ GitHub 分支 + PR + 合并 → 回读。`.gitignore` 白名单只放行文本路径；`.git` `.gitignore` `.gitattributes` `.plan` 已在 `ignore.conf` 排除。纯文本也只走 PR；纯 Unity 改动在分支上 `git commit --allow-empty` 后走 PR。两边说明写内容与 `cs:N`；中文只走 UTF-8 无 BOM 文件，禁 `-m "中文"`。
 

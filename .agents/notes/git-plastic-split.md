@@ -11,7 +11,7 @@
 | 通道 | 内容 |
 |---|---|
 | Plastic | `Assets/` `Packages/` `ProjectSettings/` `ignore.conf` |
-| GitHub | `AGENTS.md` `CLAUDE.md` `.agents/` `.github/` |
+| GitHub | `AGENTS.md` `CLAUDE.md` `LICENSE` `.agents/` `.github/` |
 
 ## 2 git 白名单（根 `.gitignore`）
 
@@ -21,6 +21,7 @@
 !/.gitattributes
 !/AGENTS.md
 !/CLAUDE.md
+!/LICENSE
 !/.agents/
 !/.github/
 ```
@@ -36,6 +37,7 @@
 /.plan
 /AGENTS.md
 /CLAUDE.md
+/LICENSE
 /.agents
 /.github
 ```
