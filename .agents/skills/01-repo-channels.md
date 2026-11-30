@@ -2,11 +2,11 @@
 
 读者：要做提交的 agent
 类型：技能（SOP 执行版）
-权威：纪律在 `../AGENTS.md` §4；本文件只写顺序、命令与判据
+权威：纪律在 `../../AGENTS.md` §4；仓库事实在 `../../Assets/Framework/Docs/repo.md`；本文件只写顺序、命令与判据
 状态：2026-11-30 双通道 + GitHub PR-only（首次 `cs:2` / `8408f7c`）
-依赖：`cm`、`git`、`ignore.conf`、`.gitignore`、`../AGENTS.md` §4
+依赖：`cm`、`git`、`ignore.conf`、`.gitignore`、`../../AGENTS.md` §4
 
-适用：任何改动。先判通道：Unity 资产 / 包 / 工程设置 → Plastic；手册 / 技能 / 模板 → GitHub。
+适用：任何改动。2026-11-30 起双通道同库：同一批工程文件（Unity 资产 / 包 / 工程设置 + 文本）先 Plastic 再 GitHub PR，两侧都提交；`.git/` 与 `.plastic/` 各归各的 VCS，生成目录两边都不进。
 
 ## 1 通道分工（不许混）
 

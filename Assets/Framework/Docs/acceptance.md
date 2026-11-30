@@ -1,0 +1,24 @@
+# 验收口径
+
+读者：AI / 人
+类型：事实（完成判定标准）
+权威：本文件是「做到什么算完成」的通用口径；需求条目的逐条验收在 `raw-requirement.md`（G1/G2/G3、AC-1~AC-7）
+状态：2026-11-30 从 `AGENTS.md` §7 迁入；原文件蒸馏后只留指针
+依赖：`../../AGENTS.md`（纪律）、`raw-requirement.md`（需求验收）、`README.md`（文档地图）
+
+## 1 通用判据
+
+| 项 | 最低判据 |
+|---|---|
+| 编译 | 批处理日志无 `: error CS` 且 exit code 0；或 MCP `read_console` 无 `error` |
+| 提交 | Plastic：`cm status --all --xml` 无 `Type=PR`，`cm log` 回读可见本次文件与配对 `.meta`；GitHub：分支 + PR 合并，`git log -1 --format=%B` 读回正确，`main` 无直接推送 |
+| 文档 | 新增/改动类有类头与成员 `/// <summary>`；新增代码目录有 `README.md`；纪律变更同批回写 `AGENTS.md` |
+| 静态门禁 | `node .github/scripts/check.mjs` 输出 `[OK] gate: passed` 且 exit code 0 |
+| 范围 | 改动只含被要求的文件；生成目录、工程生成文件不在提交内 |
+| 证据 | 口头「完成」不算；给出命令输出、日志路径、变更集号或截图 |
+
+## 2 与需求验收的关系
+
+- 本文件是**通用判据**（任何改动都要满足）；`raw-requirement.md` 的 AC-1~AC-7 与 S1/S2/S3 场景是**需求级验收**（三大目标逐条）。
+- 一次交付的验收 = 本文件全部满足 **且** 对应需求条目/场景通过；缺一不算完成。
+- 需求未覆盖的取舍按未决处理（`AGENTS.md` §8），不由本文件放宽。

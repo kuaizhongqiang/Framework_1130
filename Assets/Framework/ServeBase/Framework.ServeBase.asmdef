@@ -1,0 +1,6 @@
+{
+	"name": "Framework.ServeBase",
+	"references": [
+		"Framework.Utils"
+	]
+}

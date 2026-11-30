@@ -2,7 +2,7 @@
 
 读者：在 Unity 侧做提交的 agent
 类型：技能（SOP 执行版）
-权威：纪律在 `../AGENTS.md` §4；本文件只写 Plastic 独有的坑与判据
+权威：纪律在 `../../AGENTS.md` §4；仓库事实在 `../../Assets/Framework/Docs/repo.md`；本文件只写 Plastic 独有的坑与判据
 状态：2026-11-30 从 `RehabilitationProject_TK_2027/.agents/skills/11-plastic-workspace.md` 收窄转移
 依赖：`cm` CLI、`../ignore.conf`、`notes/plastic-cli.md`
 

@@ -1,0 +1,35 @@
+# 已知深坑（本工程）
+
+读者：AI / 人
+类型：事实索引（本工程自身已记录的坑与规避口径）
+权威：本文件是「本工程已知坑」的维护点；跨项目坑在 `Research/04-已知坑与未决项.md`，纪律红线在仓库根 `AGENTS.md` §3
+状态：2026-11-30 从 `AGENTS.md` §6 迁入；原文件蒸馏后只留指针
+依赖：`../../AGENTS.md`（纪律）、`Research/04`（跨项目坑清单）、`repo.md`（仓库坑细则）
+
+## 1 编码（ACP=936）
+
+控制台中文乱码不代表文件坏；写 `.ps1`、提交说明、读日志一律按 `.agents/skills/02-encoding-safety.md`。提交后回读原始字节，不信回显。细则见 `repo.md` §4。
+
+## 2 Plastic 三态与忽略链
+
+`私有` / `已添加` / `已更改` 三种状态含义不同；`cm add` 报「已排除」说明被忽略规则挡掉、文件没有进库。忽略有两处：工作区 `ignore.conf` 与 `%LOCALAPPDATA%\plastic4\ignore.conf`；GitHub 侧是根 `.gitignore` 白名单（现含 `Assets/` `Packages/` `ProjectSettings/`）。判据只看 `cm status --all --xml` 与 `cm log ... --xml`。细节见 `.agents/skills/04-plastic-workspace.md`、`.agents/notes/plastic-cli.md` 与 `repo.md` §2。
+
+## 3 编辑器与批处理
+
+编辑器开着时 DLL 被锁，批处理会失败或复用旧程序集；此时不要杀进程，改用 MCP 或请负责人关闭编辑器。`Tuanjie.exe` 是团结引擎，不是 `Unity.exe`。
+
+## 4 场景与 YAML
+
+场景是 `.scene`（团结格式），`EditorBuildSettings.asset` 的 YAML tag 为 `yousandi.cn`；不要手编场景、预制体、`.meta` 或 `EditorBuildSettings.asset`。改场景走 Unity/MCP。
+
+## 5 模块现状与占位
+
+`Framework.Runtime` / `Framework.Components` 目前只有 asmdef，放在 `Assets/Framework/` 根下的新脚本会落进 `Framework.Runtime`，先确认再放。`AddressableManager` 是占位，`Packages/manifest.json` **尚未安装** Addressables 包，不要假设 AA 可用。`DataManager` 等管理器的 `DelayInit` 为空实现，接入真实逻辑时才补生命周期。完整 gap 见 `Research/05` §1。
+
+## 6 目录与命名空间不一致
+
+`Commen`（目录 / asmdef）与 `Common`（命名空间）不一致是既有契约；新增脚本按命名空间 `Framework.Common` 写，不要改目录名来「修正」。
+
+## 7 更多坑
+
+跨项目已记录坑（50+ 条，含编码 / 版本控制 / Unity / WebGL-AA / 桥 / 事件数据配置 / 流程八类）见 `Research/04-已知坑与未决项.md`；其中「最可能命中本工程」的排序见该文 §8 与 §9.9，原文摘录见 `Research/Excerpts/04-已知坑与未决项.md` E-PIT-NN。

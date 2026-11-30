@@ -2,7 +2,7 @@
 
 读者：要在编辑器里动手的 agent
 类型：技能（排队纪律 + 常用调用 + 判据）
-权威：纪律在 `../AGENTS.md` §3 第 10/11 条与 §5；本文件是执行细节
+权威：纪律在 `../../AGENTS.md` §3 第 10/11 条与 §5；本文件是执行细节
 状态：2026-11-30 建立（平台为团结 `2022.3.62t16`，MCP 为 `com.coplaydev.unity-mcp`）
 依赖：MCP for Unity、MCP 资源 `mcpforunity://instances`
 

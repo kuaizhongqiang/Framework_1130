@@ -1,0 +1,108 @@
+# 架构大图
+
+读者：AI / 人
+类型：设计事实（目标架构 + 当前实现状态）
+权威：架构分层与跨模块不变量的维护点；程序集/目录的纪律以 `AGENTS.md` §2.1/§3 为准，字段/键名/消息以 `design/` 为准
+状态：2026-11-30 建立；当前工程为**骨架态**，本文的「目标」部分来自重写版需求，尚未落地
+依赖：`../../AGENTS.md`（纪律与现状）、`raw-requirement.md`（G1/G2/G3、C-01~C-09）、`design/`（契约细则）、`Research/05`（gap）
+
+## 1 拓扑：三层 + 两个端点
+
+```
+web（页面 / 状态页，[待确认 Q-07 目录]，本期无业务 UI）
+   │  桥消息（信封 + type 分发，design/bridge.md）
+   ▼
+Unity 运行时（团结 WebGL，目标）
+   ├─ 数据层：DataManager + IDataSource → 加载 / 校验 / 装配 → TaskParams
+   ├─ 资源层：AssetsManager → Default | AB | AA（AA 预留未实现）
+   ├─ 任务层：任务类型目录 + ITaskHandler 注册表 + 步骤机（Prepare→Waiting→Complete）
+   ├─ 事件层：EventBus<T>（进程内状态流转，一类型一总线）
+   └─ 桥层：ConnectionManager + BridgeEmit.jslib + handler 注册表 + 事件→桥白名单
+```
+
+- **状态权威**：本期以日志与 web 状态页作为可观测面（Q-01 默认「本期不做业务 UI」）；web 与 Unity 的字段口径由 `design/data-schema.md` 与 `design/data-source.md` 约束，一致性由 manifest + sha256 对账判定（G2-07/G2-08/G2-11）。
+- **产生者不回推**：跨端消息按 kind（事实/期望值/申请/命令/回执/查询）区分，回执只由 `command.result` 承担，避免两端回声（`design/bridge.md` §5）。
+- ⚠️ 拓扑是**目标**；当前工程只有单例/日志/交互基类，数据、桥、资源均为占位（`Research/05` §1）。
+
+## 2 程序集分层与依赖方向
+
+七个 asmdef（`AGENTS.md` §2.1 为准，本文只补职责，不复述纪律）：
+
+| 程序集 | 目录 | 命名空间 | references | 当前职责 |
+|---|---|---|---|---|
+| `Framework.Utils` | `Utils/` | `Framework.Utils` | 无 | `Log` 唯一日志出口 |
+| `Framework.ServeBase` | `ServeBase/` | `Framework.ServeBase` | Utils | `SingletonBase`（生命周期）+ `SingletonGlobalMgr<T>`（实例管理） |
+| `Framework.Commen` | `Commen/` | `Framework.Common` | ServeBase | 7 个管理器（空壳）：Data / Scene / Assets / Addressable / Connection / Camera / Interactive |
+| `Framework.Interfaces` | `Interfaces/` | `Framework.Interfaces` | 无 | `IData` / `IObj`（无实现） |
+| `Framework.Models` | `Models/` | `Framework.Models` | 无 | `ProjectData → ProjectClip → DataStructure`、`PathConfig` / `SceneStructure` |
+| `Framework.Objects` | `Objects/` | `Framework.Objects` | Interfaces | `InteractiveBase`（`Owner*` 转发 + 注册） |
+| `Framework.Runtime` | 根 | — | 无 | 空（新脚本落此程序集，放之前先确认） |
+| `Framework.Components` | `Components/` | — | 无 | 空 |
+
+不变量（`AGENTS.md` §3.3）：
+- 依赖方向 `Utils ← ServeBase ← Commen`、`Interfaces ← Objects`；`Models` / `Components` 不反向依赖 `Commen`。
+- 跨模块引用改 `references`，不靠 `Assembly-CSharp` 兜底。
+- 目录 `Commen`、asmdef `Framework.Commen`、命名空间 `Framework.Common` 三者不一致是历史契约，不改。
+
+## 3 启动与生命周期（C-02）
+
+当前实现（`ServeBase/SingletonBase.cs:8-26`、`SingletonGlobalMgr.cs:10-92`）：
+- `SingletonBase`：`isInit` 标记 + 抽象 `DelayInit()`，`Start` 中 `StartCoroutine(DelayInit())`，子类一般不重写。
+- `SingletonGlobalMgr<T>`：每 T 独立静态实例、线程安全、`Instance` 未找到时自动建 GameObject 并 `DontDestroyOnLoad`、重复实例销毁、退出抑制访问。
+- `InteractiveBase`：`Awake` 调 `OwnerRegister`，`OnDestroy` 调 `OwnerUnregister`；公开 `OnMo*` 转发到 `Owner*`（子类覆盖 Owner*，不覆盖 Awake/OnDestroy）。
+
+目标（需求 C-02）：7 个管理器 `DelayInit` 末尾置 `isInit = true`；提供**启动等待链**，按依赖顺序等各管理器 `IsInit`，逐项带超时，超时/失败用 `Log.Error` 报管理器名（不是静默卡住）。当前 7 个管理器 `DelayInit` 仅 `yield return null`，等待链未建。
+
+## 4 事件与任务（G1 / C-04 / C-05）
+
+- **事件总线**：目标用泛型 `EventBus<T> where T:class`（一类型一总线），订阅/退订成对（`OnDestroy` 兜底），不做参数透传与拉取查询。当前工程**无 EventBus**。
+- **任务模型**：`ProjectClip.tasks[] = [{taskType, data}]`，`taskType` 是稳定字符串 id（由 `taskKey` 演进），开集目录 `task-types.json`（`design/data-schema.md`）；数据级任务零 C# 改动，定制任务加 1 个 handler + 1 处注册 + 1 条目录项（G1 完成定义）。
+- **handler 扩展点**：`ITaskHandler { Id, OnEnter(ctx), OnExit(ctx) }` + 显式注册表；内置形态也实现同一接口（G1-10）；未知 id 分级 Fatal/Degrade（G1-04）。
+- **步骤机**（G1-12，Q-08 默认进本期）：三阶段 Prepare → Waiting → Complete；阻塞点支持协作式打断；`stepId = <clipId>.s<NN>` 契约，发布后只追加不改名；未知条件 id 显式报错并停链，不当「立即完成」。
+
+## 5 数据来源与资源（G2 / C-07）
+
+- `IData` 四方法（现签名保留，`design/data-source.md` §2）：`AssemblyData` / `GetData` / `SaveData` / `ValidateData`；错误信息由新增 `ValidationReport` 承载（形态待裁决 D-04）。
+- 来源链：`IDataSource` 异步读文本，至少 `StreamingAssetsSource` 与 `HttpSource`；远端失败回退本地同版本并告警；纯 http WebGL 被拒时启用 `BrowserFetchSource`（Q-05）。业务代码不见路径 / `File.*` / `UnityWebRequest`（G2-04）。
+- 资源门面：`AssetsManager` 按 `assetsType` 分派 `Default` / `AB` / `AA`（AA 预留未实现，Q-04）；缓存键统一为资源 id（`design/assets.md`）。
+- 单一真源：数据只在 `StreamingAssets/Config/`；web 同 URL 空间零镜像；WebGL 产物内副本是构建产物；manifest + sha256 对账（G2-07/G2-08/G2-11）。
+- WebGL 约束（C-07）：运行时禁同步 IO；编辑器代码 `#if UNITY_EDITOR` 隔离；`Resources/` 只放必须常驻的极少配置，不当绕道出口。
+
+## 6 桥与跨端（G3）
+
+- 三通道：C#→JS 走 `.jslib` + `[DllImport("__Internal")]`（编译期绑定）；JS→C# 走 `SendMessage`（运行期按名查找，静默失败）；jslib 内部兜底。
+- 信封 `{v, type, id?, payload}`，严格解析（整条丢弃 + 计数）；方向由显式表判定，不靠前缀猜（G3-04）。
+- handler 注册表式分发（两端各一），新增消息只改契约 + 两端 handler + 登记，不新增 native 方法（G3-05）。
+- 事件→桥白名单映射：`TaskEnteredEvent` / `TaskCompletedEvent` 等由 `EventBus<T>` 事件导出，业务代码不直接调 `BridgeEmit`（G3-11）。
+- `ConnectionManager` 承载桥并置 `isInit`（需求 G3 交付物）；`Assets/link.xml` 保留桥程序集防 IL2CPP 裁剪（G3-02）。
+- 细则与消息表见 `design/bridge.md` 与 `../../../contracts/bridge.json`。
+
+## 7 分层不变量（跨目标）
+
+1. **框架不碰业务**：框架程序集内不出现具体业务任务类型 id 与业务文案（G1-09，归属判据 J1~J3）；业务 id 只在数据与宿主 handler 注册处。
+2. **契约先于实现**：字段 / 键名 / `stepId` / 消息表 / 桥三名先写 `design/`，两端同批；只改一端视为未完成（C-06）。
+3. **开集优先**：任务类型 / 条件 / 消息 type / 资源类型用稳定字符串 + 目录 / 注册表；若用枚举只追加、不插入、不改序；未知标识显式报错（C-05）。
+4. **可观测即基础设施**：日志走 `Framework.Utils.Log`（`[类名] 描述 { key=value }`，C-03）；桥统计 `{sent,dropped,unattached,malformed,unknown}` 经 `state.snapshot` 查询（G3-09）。
+5. **门禁即验收**：单一入口命令跑全部静态门禁（数据校验 / 契约比对 / 禁用模式扫描 / 出包戳校验），负例自检，缺输入或缺产物必须红（C-08）。
+
+## 8 当前 gap 与目标落点
+
+| 能力 | 当前 | 目标落点 | 需求条目 |
+|---|---|---|---|
+| 事件总线 | 无 | 新建 `EventBus<T>`（建议 `ServeBase/` 或 `Commen/`） | C-04 |
+| 启动等待链 | 无 | 管理器 `isInit` + 等待链 | C-02 |
+| 数据加载/校验/装配 | `IData` 接口无实现 | `DataManager` + `IDataSource` | G1-07 / G2-01~03 |
+| 任务开集 | 无 | `task-types.json` + handler 注册表 | G1-04/10 |
+| 步骤机 | 无 | 最小三阶段 | G1-12 |
+| 资源分派 | `AssetsManager` 空壳 | Default + AB（AA 预留） | G2-06 |
+| 桥 | `ConnectionManager` 空壳 | 三通道 + 注册表 | G3-01~13 |
+| 测试 | 无程序集 | 新建 EditMode 测试程序集 | C-08 |
+
+gap 的完整证据见 `Research/05` §1。
+
+## 9 参考来源与未决
+
+- 程序集与单例现状：`AGENTS.md` §2.1、代码 `Assets/Framework/**/*.cs`。
+- 历代演进与剥离边界：`Research/01` §1/§5（J1~J3）。
+- 参考范式：`Research/02`（数据 / 步骤）、`Research/03`（桥 / 数据来源）。
+- 未决：Q-01（UI 归属）、Q-02（是否出 WebGL 包）、Q-04（是否装 AA）、Q-07（web/tools/contracts 目录与通道）、D-03（真源双主）、D-04（`ValidationReport` 形态）。全部标「待裁决」，不自行拍板。
