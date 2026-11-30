@@ -119,7 +119,8 @@
 - GitHub：`git switch -c <type>/<slug>` → `git status --short` → `git add <显式路径>` → `git commit -F <说明>` → `git push -u origin <branch>` → `gh pr create --base main --head <branch>` → CI 通过 → `gh pr merge --rebase --delete-branch` → `git switch main && git pull --ff-only` → `git log -1 --format=%B` 回读。**禁止直接 push `main`。**
 - 提交说明：写清本次内容；GitHub 说明必须带 `cs:N`（纯 Unity 改动时带空提交的 `cs:N`）；PR 标题与提交标题一致；中文只走 UTF-8 无 BOM 文件，禁 `-m "中文"`。
 - 判据：Plastic `cm status --all --xml` 无 `Type=PR`，回读 `DstCmPath` 与 `.meta` 配对；Git `git status --short` 只出现白名单路径，`git ls-files` 不含 `Assets/` `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`；PR 已合并且 `main` 历史无直接推送。
-- **禁** `git add -A` / `git add .` / `git commit -a` / `cm add .` / `cm co .`；禁直接 push `main`、force push、删远端分支、改写已推送历史；禁 `cm undo`（未备份且未证明等价）。
+- **禁** `git add -A` / `git add .` / `git commit -a` / `cm add .` / `cm co .`；禁直接 push `main`、force push、删除非本次合并的远端分支、改写已推送历史；禁 `cm undo`（未备份且未证明等价）。
+- 服务端保护：`main` 已启用分支保护（必需 PR、必需 `static-gate`、禁 force push / 删除、管理员同样受限）；仓库已开启合并后自动删除源分支。
 - 公开状态以 `gh repo view kuaizhongqiang/Framework_1130 --json visibility` 为准；推送前确认仓库可见性与内容敏感度。
 - 通道分工的落地细节见 `.agents/skills/01-repo-channels.md` 与 `.agents/notes/git-plastic-split.md`。
 

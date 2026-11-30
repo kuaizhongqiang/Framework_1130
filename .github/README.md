@@ -56,6 +56,7 @@ node .github/scripts/check.mjs
 ## 4 维护规则
 
 - GitHub 侧只允许 PR + merge：禁止直接 push `main`；分支合并后删除，详见 `../.agents/skills/01-repo-channels.md`。
+- `main` 已启用分支保护：必需 PR + `static-gate`，合并后自动删除源分支；管理员同样受限。
 - 新增检查只改 `scripts/check.mjs`；`workflows/gate.yml` 保持「只调用一次」。
 - 新增 issue 模板必须同时确认 `labels` 已存在；标签用 `gh label create --force` 维护。
 - 本目录归 GitHub 文本通道；Unity 资产与场景仍在 Plastic，不要因为加了 `.github` 就把整个工作区推上 GitHub。
