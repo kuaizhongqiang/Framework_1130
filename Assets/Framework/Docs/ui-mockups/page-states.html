@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四态与降级矩阵 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: var(--sp-48) var(--sp-32) var(--sp-80); }
+  .kicker { font: var(--fs-11) var(--font-num); letter-spacing: var(--ls-caps); color: var(--brand); text-transform: uppercase; }
+  h1 { margin: var(--sp-10) 0 var(--sp-12); font-size: var(--fs-28); letter-spacing: var(--ls-tight); }
+  .lead { max-width: 74ch; margin: 0 0 var(--sp-32); color: var(--fg-2); font-size: var(--fs-14); line-height: var(--lh-body); }
+  .scroll { overflow-x: auto; }
+  .grid { display: grid; grid-template-columns: 168px repeat(4, minmax(210px, 1fr)); gap: 10px; min-width: 1060px; }
+  .hd { position: sticky; top: 0; padding: 6px 2px; font: 600 var(--fs-11) var(--font-num); letter-spacing: var(--ls-wide); color: var(--fg-3); }
+  .rowh { padding-top: 12px; }
+  .rowh b { display: block; font-size: var(--fs-13); }
+  .rowh span { display: block; margin-top: 4px; font: var(--fs-11) var(--font-num); color: var(--fg-3); line-height: 1.5; }
+  .cell { --k: var(--fg-3); position: relative; display: grid; gap: 6px; align-content: start; min-height: 112px; padding: 12px 14px 12px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); }
+  .cell::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--k); }
+  .cell[data-k="load"] { --k: var(--info); }
+  .cell[data-k="fail"] { --k: var(--danger); }
+  .cell[data-k="deg"] { --k: var(--warn); }
+  .cell[data-k="na"] { border-style: dashed; background: transparent; }
+  .cell h4 { margin: 0; font-size: var(--fs-12); font-weight: var(--fw-600); color: var(--fg); }
+  .cell p { margin: 0; font-size: var(--fs-12); line-height: 1.6; color: var(--fg-2); }
+  .cell code { align-self: end; font: var(--fs-11) var(--font-num); color: var(--k); }
+  .cell .sk + .sk { margin-top: 2px; }
+  .cell[data-k="na"] p { color: var(--fg-3); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp-24); margin: var(--sp-32) 0 0; font-size: var(--fs-12); color: var(--fg-3); line-height: 1.7; }
+  .legend b { color: var(--fg-2); font-weight: var(--fw-500); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">STATES · M2</div>
+  <h1>四态与降级：每一页缺了什么，用户看到什么</h1>
+  <p class="lead">四态指加载、空、失败，外加缺素材或缺桥时的降级。统一三条：<b>失败要点名文件或消息码，不白屏</b>；<b>降级只收缩能力，不阻断可用部分</b>；<b>加载用骨架，不用转圈</b>。</p>
+
+  <div class="scroll"><div class="grid" id="g"></div></div>
+
+  <div class="legend">
+    <span><b>蓝条</b> 加载，等待中</span><span><b>灰条</b> 空，数据合法但没有内容</span>
+    <span><b>红条</b> 失败，需要人处理</span><span><b>黄条</b> 降级，能用但少了一块</span>
+    <span>下方代码为界面上必须能看到的定位信息</span>
+  </div>
+</div>
+<script>
+  var cols = ['加载', '空', '失败', '降级'], keys = ['load', 'empty', 'fail', 'deg'];
+  var rows = [
+    ['启动', 'page-boot · catalog.json',
+      ['装载中', '按依赖顺序等待管理器就绪，逐项带超时', 'unity 3/7 · catalog 已读', 2],
+      ['na', '不适用：目录为空时进入主菜单的空态'],
+      ['装载失败', '指出文件名与重试入口，不白屏', 'units/demo.intro.c1.json 404'],
+      ['桥超时 8 s', '按最小能力集进入，仅 web 内容可用', 'bridge.hello 未收到']],
+    ['主菜单', 'page-home · catalog.json',
+      ['课程卡骨架', '目录回来前不显示数字，避免 0 闪烁', '3 张骨架卡', 3],
+      ['暂无课程', '给出文件路径与校验命令，不放空白网格', 'units = []'],
+      ['目录解析失败', '指出行列；保留上次成功缓存并标注旧版', 'catalog.json:14:9'],
+      ['素材缺失', '封面换文字块，课程仍可进入', 'assets 缺 cover_valve']],
+    ['单元与项目', 'page-unit · units/&lt;id&gt;.json',
+      ['清单骨架', '左栏单元先出，右栏项目逐行补', '6 行', 3],
+      ['本单元暂无项目', '提供返回主菜单，不放空表格', 'clips = []'],
+      ['单元文件缺失', '悬空引用显示文件名与同批校验命令', 'dangling ref'],
+      ['题库未就绪', '对应项目置灰并标“暂未开放”，其余可用', 'quiz/q1 缺席']],
+    ['三维会话', 'page-session · step.* / state.snapshot',
+      ['场景装载 62%', 'Unity 画遮罩，web 只显示进度与原因', 'loading.start reason=scene', 2],
+      ['本片段无步骤', '进入自由观察，顶栏仍可退出', 'steps = []'],
+      ['桥断线', '保留画布与最后快照，3 s 重连倒计时', 'bridge ok → lost'],
+      ['WebGL 不可用', '整页退化为内容页：图文与步骤文案', 'capabilities 缺 webgl2']],
+    ['题库答题', 'page-quiz · quiz/&lt;id&gt;.json',
+      ['题目骨架', '一页一题，题干与选项分别骨架', '1 / 10', 3],
+      ['题库为空', '禁用开始按钮并说明原因', 'items = []'],
+      ['提交未被受理', '保留已选答案，可重试；不重复计分', 'code=E_STEP_MISMATCH'],
+      ['判分缺席', '只记录作答，成绩单标“待 Unity 判定”', 'quiz.result 未到']],
+    ['结果表格', 'page-table · tables/&lt;id&gt;.json',
+      ['表格骨架', '8 列表头先出，行骨架 4 行', '8 × 4', 4],
+      ['尚未回填', '整行占位，说明回填来自 Unity 的结果表单', 'rows = 0'],
+      ['回填被拒', '逐格标红，保留已填内容', 'field 3 invalid'],
+      ['无法打印', '仅提供屏幕查看，并说明原因', 'print 受限']],
+    ['知识与图文', 'page-knowledge / page-doc',
+      ['正文骨架', '标题先出，段落与图分块补', '3 段', 3],
+      ['条目未收录', '从对象详情进入却无条目：提示并给返回', 'kn.valve.01 缺'],
+      ['条目文件缺失', '显示文件名，不回退到别的条目', 'knowledge/index.json 404'],
+      ['图片缺失', '图位换说明块保留图注，正文照常', 'img 缺 2']],
+    ['学习记录', 'page-records · IndexedDB',
+      ['读取本地记录', '通常小于 100 ms，超时才显示骨架', 'idb open', 2],
+      ['还没有记录', '说明记录何时产生', 'records = 0'],
+      ['本地存储不可用', '本次不记录并明示，不静默丢弃', 'IndexedDB 被禁用'],
+      ['桥缺席', '记录只存本地，不上报进度', 'progress.update 未发']]
+  ];
+  var h = '<div></div>' + cols.map(function (c) { return '<div class="hd">' + c.toUpperCase() + ' · ' + c + '</div>'; }).join('');
+  rows.forEach(function (r) {
+    h += '<div class="rowh"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>';
+    for (var i = 0; i < 4; i++) {
+      var c = r[2 + i];
+      if (c[0] === 'na') { h += '<div class="cell" data-k="na"><p>' + c[1] + '</p></div>'; continue; }
+      var sk = '';
+      if (c[3]) { for (var j = 0; j < c[3]; j++) sk += '<i class="sk" style="--w:' + (92 - j * 17) + '%"></i>'; }
+      h += '<div class="cell" data-k="' + keys[i] + '"><h4>' + c[0] + '</h4><p>' + c[1] + '</p>' + sk + '<code>' + c[2] + '</code></div>';
+    }
+  });
+  document.getElementById('g').innerHTML = h;
+</script>
+</body>
+</html>

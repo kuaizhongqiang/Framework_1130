@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浮条与 HUD 条 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: var(--sp-48) var(--sp-32) var(--sp-80); }
+  .kicker { font: var(--fs-11) var(--font-num); letter-spacing: var(--ls-caps); color: var(--brand); text-transform: uppercase; }
+  h1 { margin: var(--sp-10) 0 var(--sp-12); font-size: var(--fs-28); letter-spacing: var(--ls-tight); }
+  .lead { max-width: 74ch; margin: 0; color: var(--fg-2); font-size: var(--fs-14); line-height: var(--lh-body); }
+  .ctl { display: flex; flex-wrap: wrap; gap: var(--sp-16); align-items: center; margin: var(--sp-32) 0 var(--sp-12); }
+  .seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: var(--r-md); background: var(--bg-raised); border: 1px solid var(--line); }
+  .seg[hidden] { display: none; }
+  .seg button { padding: 6px 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--fg-2); font: 500 var(--fs-12) var(--font-body); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-strong); box-shadow: inset 0 0 0 1px var(--brand); }
+  .seg button:focus-visible { outline: var(--focus-w) solid var(--brand); outline-offset: var(--focus-offset); }
+  .seg--sub button { font-size: var(--fs-11); padding: 4px 10px; }
+  .vp { position: relative; width: 100%; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--line-strong); box-shadow: 0 40px 80px -40px #000; }
+  .dsg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; font-size: 18px; }
+  .dsg .stage { position: absolute; inset: 0; }
+  .fbar { position: absolute; display: flex; align-items: center; box-sizing: border-box; padding: 0; border-radius: 14px; overflow: hidden; color: var(--fg-2); }
+  .mk { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); font: 700 16px var(--font-num); }
+  .sp { width: 1px; height: 18px; background: var(--line-strong); }
+  .fi { padding: 0 16px; }
+  .live { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px #4fd08a26; }
+  .vs { display: flex; gap: 2px; height: 100%; padding: 3px; box-sizing: border-box; }
+  .vs span { display: grid; place-items: center; padding: 0 20px; border-radius: 9px; font-size: 16px; }
+  .vs span[data-on] { background: var(--brand-soft); color: var(--brand-strong); box-shadow: inset 0 0 0 1px var(--brand); }
+  .dis { opacity: var(--op-disabled); filter: saturate(.4); }
+  .pb { flex: none; width: 34px; height: 34px; margin: 0 12px 0 10px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); font-size: 14px; }
+  .tr { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--bg-active); }
+  .tr i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p); border-radius: 3px; background: var(--brand); }
+  .tr b { position: absolute; left: var(--p); top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #000a; }
+  .lb { flex: none; width: 74px; text-align: right; padding-right: 14px; font: 15px var(--font-num); color: var(--fg-2); }
+  .sd { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; font: 700 12px var(--font-num); }
+  .sd[data-s="done"] { background: var(--ok); border-color: var(--ok); color: #04170d; }
+  .sl { flex: 1; height: 2px; margin: 0 8px; background: var(--line-strong); }
+  .sl[data-s="done"] { background: var(--ok); }
+  .cur { flex: none; padding: 7px 18px; border-radius: 999px; background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); color: var(--brand-strong); font-size: 17px; font-weight: 600; white-space: nowrap; }
+  .cur[data-w] { background: var(--warn-soft); box-shadow: inset 0 0 0 1px var(--warn); color: var(--warn); }
+  .cur[data-ok] { background: var(--ok-soft); box-shadow: inset 0 0 0 1px var(--ok); color: var(--ok); }
+  .tt { position: absolute; padding: 8px 14px; border-radius: 10px; font-size: 15px; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: var(--sp-20); }
+  .notes div { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); }
+  .notes small { display: block; margin-bottom: 4px; font: var(--fs-11) var(--font-num); letter-spacing: var(--ls-wide); color: var(--fg-3); }
+  .notes span { font-size: var(--fs-12); color: var(--fg); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">BARS · M3</div>
+  <h1>浮条：单行、锚定四角、只显示不决策</h1>
+  <p class="lead">浮条与浮窗的区别：单行、不可收起、不承载列表。尺寸与锚点取自参考项目，设计基准 1920×1080。视图控制条与爆炸动画条占同一个位置，分属不同任务页，不会同屏。条上的文字为占位。</p>
+  <div class="ctl"><div class="seg" id="tabs"></div><div class="seg seg--sub" id="sub" hidden></div></div>
+  <div class="vp" id="vp"><div class="dsg on-stage" id="dsg">
+    <div class="stage"><div class="scene"><i class="o" style="--x:50%;--y:58%;--w:44%;--h:11%;--r:6px"></i><i class="o" style="--x:50%;--y:44%;--w:15%;--h:20%;--r:48% 48% 40% 40%"></i><i class="o" style="--x:50%;--y:33%;--w:2.2%;--h:12%;--r:3px"></i><i class="o o--ring" style="--x:50%;--y:27%;--w:17%;--h:6%"></i></div></div>
+    <div id="layer"></div>
+  </div></div>
+  <div class="notes" id="note"></div>
+</div>
+<script>
+  var $ = function (i) { return document.getElementById(i); };
+  var T = '<div class="fbar panel" style="left:25px;top:25px;height:48px;padding:0 20px;gap:14px"><span class="mk">F</span><b style="color:var(--fg)">Framework_1130</b><i class="sp"></i><span>器件展示</span></div>';
+  var Fn = '<div class="fbar panel" style="right:40px;top:40px;height:40px;padding:0 8px;font-size:16px"><span class="fi" style="display:flex;align-items:center;gap:8px"><i class="live"></i>桥 12 ms</span><i class="sp"></i><span class="fi">帮助</span><i class="sp"></i><span class="fi">设置</span><i class="sp"></i><span class="fi">退出</span></div>';
+  var V = function (s) { return '<div class="fbar panel' + (s === 'dis' ? ' dis' : '') + '" style="right:40px;top:150px;height:36px"><div class="vs"><span data-on>环绕</span><span' + (s === 'hov' ? ' style="background:var(--bg-hover);color:var(--fg)"' : '') + '>漫游</span></div></div>' + (s === 'hov' ? '<div class="tt panel" style="right:40px;top:196px">切换为漫游视角 · Tab</div>' : ''); };
+  var A = function (s) { var p = s === 'end' ? '100%' : '40%'; return '<div class="fbar panel" style="right:25px;top:150px;width:300px;height:50px"><span class="pb">' + (s === 'play' ? '&#10074;&#10074;' : '&#9654;') + '</span><div class="tr" style="--p:' + p + '"><i></i><b></b></div><span class="lb">' + (s === 'end' ? '已拆解' : '拆解 40%') + '</span></div>'; };
+  var R = function (s) { var h = '', i, c = s === 'end' ? 7 : 3; for (i = 1; i <= 6; i++) { var st = i < c ? 'done' : ''; if (i === c) h += '<b class="cur"' + (s === 'pause' ? ' data-w' : '') + '>' + i + ' 拆卸盖板' + (s === 'pause' ? ' · 已暂停' : '') + '</b>'; else h += '<i class="sd" data-s="' + st + '">' + (st ? '&#10003;' : i) + '</i>'; if (i < 6) h += '<u class="sl" data-s="' + (i < c ? 'done' : '') + '"></u>'; } if (s === 'end') h += '<b class="cur" data-ok style="margin-left:12px">完成</b>'; return '<div class="fbar panel" style="left:580px;top:25px;width:760px;height:60px;padding:0 24px">' + h + '</div>'; };
+  var S = [
+    { n: '合屏', html: function () { return T + Fn + R('run') + V(); }, rows: [['同屏关系', '标题条 / 功能条 / 步骤轨 / 视图控制条互不重叠'], ['距上沿', '25 / 40 / 25 / 150 px'], ['与浮窗', '浮窗列顶 220，距视图控制条下沿 34 px'], ['输入', '容器不拦截三维输入，只有条内可点'], ['出现条件', '步骤轨与视图控制仅任务页出现']] },
+    { n: '标题与功能条', html: function () { return T + Fn; }, rows: [['锚点', '标题 左上 (25, 25)；功能 右上 (-40, -40)'], ['尺寸', '功能条高 40；标题条高 48'], ['状态', '桥状态点：绿 ok / 黄 变慢 / 红 断线'], ['交互', '帮助、设置开浮窗；退出走二次确认'], ['消息', 'bridge.hello 后点亮；state.snapshot 刷新延迟']] },
+    { n: '视图控制条', sub: [['def', '默认'], ['hov', '悬停'], ['dis', '禁用']], html: function (s) { return V(s); }, rows: [['锚点', '右上 (-40, -150)，高 36'], ['规则', '两模式互斥，必有一项选中'], ['禁用', '场景装载中置灰，不隐藏，避免布局跳动'], ['悬停', '背景抬亮，180 ms 后出 Tooltip'], ['消息', '纯 Unity 相机行为，不过桥']] },
+    { n: '爆炸动画条', sub: [['play', '播放中'], ['pause', '暂停'], ['end', '已拆解']], html: function (s) { return A(s); }, rows: [['锚点', '右上 (-25, -150)，300×50'], ['同位', '与视图控制条占同一位置，分属不同任务页'], ['交互', '播放 / 暂停；拖动滑块定位，拖动时暂停'], ['末态', '到 100% 显示“已拆解”，按钮变回播放（再点还原）'], ['消息', '进度由 Unity 驱动，web 只显示']] },
+    { n: '顶部步骤轨', sub: [['run', '进行中'], ['pause', '暂停'], ['end', '完成']], html: function (s) { return R(s); }, rows: [['锚点', '顶部居中，高 60'], ['规则', '已完成点为绿勾，当前步展开为胶囊，其余只留序号'], ['暂停', '胶囊转黄并写“已暂停”，来自 app.pause'], ['完成', '全部勾选，末尾“完成”绿标'], ['消息', 'step.enter / step.complete 驱动，web 不自行推进']] }
+  ];
+  var cur = 0, sub = null;
+  function draw() {
+    var s = S[cur]; $('tabs').innerHTML = S.map(function (x, i) { return '<button data-i="' + i + '" aria-pressed="' + (i === cur) + '">' + x.n + '</button>'; }).join('');
+    var sb = $('sub'); sb.hidden = !s.sub; if (s.sub) { if (!sub) sub = s.sub[0][0]; sb.innerHTML = s.sub.map(function (x) { return '<button data-k="' + x[0] + '" aria-pressed="' + (x[0] === sub) + '">' + x[1] + '</button>'; }).join(''); }
+    $('layer').innerHTML = s.html(sub);
+    $('note').innerHTML = s.rows.map(function (r) { return '<div><small>' + r[0] + '</small><span>' + r[1] + '</span></div>'; }).join('');
+    var vp = $('vp'), sc = vp.clientWidth / 1920; $('dsg').style.transform = 'scale(' + sc + ')'; vp.style.height = (1080 * sc) + 'px';
+  }
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; cur = +b.dataset.i; sub = null; draw(); });
+  $('sub').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; sub = b.dataset.k; draw(); });
+  window.addEventListener('resize', draw); draw();
+</script>
+</body>
+</html>
