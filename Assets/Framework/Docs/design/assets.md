@@ -10,7 +10,7 @@
 
 - 本期只做 `Default` + `AB` 的最小闭环；`AA` 预留位但不实现（Q-04 默认值），不发明这三类之外的来源通道。
 - 契约先于实现（C-06）：`assetsType` 取值、`assetsPath` 语义、门面分派、AB 卸载顺序与在途作废先落本文，`AB` 实现须与本文同批或在其后，不得先实现后补文档。
-- 当前工程状态：`AddressableManager` 是占位、`Addressables` 包未安装、`AssetsManager` 尚未接真实逻辑（`../../../../AGENTS.md` §2.1 / §6.5）。本文写的是目标契约，不是现状描述。
+- 当前工程状态：`AddressableManager` 是占位、`Addressables` 包未安装、`AssetsManager` 尚未接真实逻辑（事实见 `../architecture.md` §2 / `../pitfalls.md` §5）。本文写的是目标契约，不是现状描述。
 
 ## 1 `assetsType` 取值与标识形态
 

@@ -20,7 +20,7 @@
 |---|---|---|
 | 纪律 | `AGENTS.md`（唯一手册、17 条红线、路由、命令、未闭合项）；`CODEBUDDY.md` 仅指针。验收口径已迁 `acceptance.md` | `AGENTS.md` §1/§2/§3/§4/§5/§6 |
 | 调研 | `Research/00`~`05` 共 7 份 md；`Excerpts/` 索引 + `02`~`05` 四份（5 域缺 `01`） | `Research/README.md`、`Excerpts/README.md` |
-| 需求 | `raw-requirement.md` 重写版：G1/G2/G3、C-01~C-09、Q-01~Q-12、AC-1~AC-7、七阶段 | 文件状态行与正文 |
+| 需求 | `raw-requirement.md` 重写版：G1/G2/G3、C-01~C-09、Q-01~Q-13、AC-1~AC-7、九阶段（2026-11-30 调整） | 文件状态行与正文 |
 | 偏差 | `Review/01-raw-requirement-deviation.md`：P0 四项、P1 五项、P2 四项 + 正面确认 | `Review/01` §1~§4 |
 | 设计 | `design/` 6 份 md（5 契约 + 1 索引）+ `contracts/bridge.json`（18 条消息 / 7 种 kind） | `design/README.md` §1 |
 | 本轮文档 | `DECISION.md` / `RETRO.md` / `AGENT-REVIEW.md` / `SUMMARY.md` 四份骨架 | 本目录；`architecture.md` 已存在，`overview.md` / `structure.md` / `repo.md` 见文档地图 |
@@ -45,7 +45,7 @@
 4. **偏差审查分离**：`Review/` 只读登记、不裁决、不改被审文档。
 5. **契约先于实现**：字段 / 键名 / 消息表先落 `design/` 与 `contracts/bridge.json`，Unity 与 web 同批改。
 6. **台账走 GitHub**：`TODO` / `ROADMAP` / `RECORD` 不建本地 md，用 issue / milestone / PR 替代。
-7. **默认标待裁决**：Q-01~Q-12 与 P0 四项未拍板前写默认值并标「待裁决」，不写成既定事实。
+7. **默认标待裁决**：Q-01~Q-13 与 P0 四项未拍板前写默认值并标「待裁决」，不写成既定事实。
 8. **按域落文件**：每份文档一个主题、一个维护点，先在文档地图登记再写正文。
 
 ## 4 量化基线（2026-11-30 实测，`Assets/Framework/Docs/`）
@@ -59,7 +59,7 @@
 | `Review/` | 1 份 / 10288 字节 | 偏差审查 |
 | 本轮新增 | `DECISION.md` / `RETRO.md` / `AGENT-REVIEW.md` / `SUMMARY.md` / `overview.md` / `structure.md` 六份 | 逐文件字节 |
 | 体量前三 | `Excerpts/03-web桥与资产.md` 70168、`Research/04-已知坑与未决项.md` 61886、`Research/03-参考项目-web通讯与资产.md` 50108 字节 | 逐文件字节 |
-| 需求条目 | G1 13 条 / G2 13 条 / G3 13 条；C-01~C-09；Q-01~Q-12；AC-1~AC-7 | `raw-requirement.md` |
+| 需求条目 | G1 13 条 / G2 13 条 / G3 13 条；C-01~C-09；Q-01~Q-13；AC-1~AC-7 | `raw-requirement.md` |
 | 偏差条目 | P0 4 / P1 5 / P2 4 | `Review/01` §1~§3 |
 
 不编造工时 / 人日；本阶段无可计的开发提交与验收实测。
@@ -70,4 +70,4 @@
 2. **补 `Excerpts/01-框架代际.md`**（exp-history 未产出，由用户换模型补）。
 3. **`.meta` 生成**：`Excerpts/` `Research/` `design/` `Review/` 下新增 md 由 Unity / MCP `refresh_unity` 触发生成，不手写。
 4. **提交**：本轮已按当时口径完成（Plastic `cs:4`/`cs:5`，GitHub PR #5 merged）；现行 `AGENTS.md` §4 顺序为**先 GitHub → 再 Plastic**（`DECISION.md` D-20261130-06），下次按此执行。
-5. **按需求阶段实现**：公共约束 → G1/G2 本地部分 → web 骨架 → G3 → 样例与总验收（`raw-requirement.md` §实现阶段）。
+5. **按需求阶段实现**：基础设施 → UI 界面设计 → web 壳的开发 → G1/G2 本地部分 → web unity 集成调试 → G3 → 样例与总验收（`raw-requirement.md` §实现阶段，九阶段）。

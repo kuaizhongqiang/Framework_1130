@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浮条与轻反馈 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .state-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8); margin-top: var(--sp-16); }
+  .state-bar__label { margin-right: var(--sp-4); color: var(--fg-3); font-size: var(--fs-12); }
+  .titlebar__name { display: block; color: var(--fg); font-size: var(--fs-12); font-weight: var(--fw-600); letter-spacing: var(--ls-tight); }
+  .titlebar__sub { display: block; margin-top: 2px; color: var(--fg-3); font-family: var(--font-num); font-size: var(--fs-10); letter-spacing: var(--ls-wide); }
+  .titlebar__page { margin-left: var(--sp-8); }
+  .icon-btn { display: grid; place-items: center; width: 28px; height: 28px; border: var(--bw-1) solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); cursor: pointer; }
+  .icon-btn:hover { border-color: var(--line-strong); background: var(--bg-hover); color: var(--fg); }
+  .anim__time { font-family: var(--font-num); font-size: var(--fs-11); color: var(--fg-3); }
+  .rule-list { display: grid; gap: var(--sp-10); margin: var(--zero); padding-left: var(--sp-20); color: var(--fg-2); font-size: var(--fs-13); line-height: var(--lh-snug); }
+  .rule-list b { color: var(--fg); font-weight: var(--fw-600); }
+  .size-table td:nth-child(2), .size-table td:nth-child(3) { font-family: var(--font-num); font-size: var(--fs-12); }
+</style>
+</head>
+<body class="review review--doc">
+
+  <div class="doc-block" style="margin-top:0">
+    <p class="eyebrow">Surfaces / 03 · 浮条与轻反馈</p>
+    <h1 style="margin:var(--sp-8) 0 var(--sp-12); font-family:var(--font-head); font-size:var(--fs-34); font-weight:var(--fw-600); letter-spacing:var(--ls-tight)">单行浮条只显示，不决策</h1>
+    <p class="lead">浮条是锚定四角的单行面层：标题、功能入口、视图模式、动画控制、步骤轨、操作记录。它们不承载内容、不弹窗、不进状态机；悬停提示与 Toast 更轻，连焦点都不抢。</p>
+    <ul class="meta-row">
+      <li><span class="num">6</span> 种浮条</li>
+      <li><span class="num">2</span> 种轻反馈</li>
+      <li><span class="num">4</span> 个锚定角</li>
+      <li><span class="num">0</span> 阻塞</li>
+    </ul>
+  </div>
+
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">01</span>
+      <div><h2>产品画面</h2><p>四角定位是这套界面的骨架：左上标题、右上功能、右下次要、下中反馈。用状态条切换四组。</p></div>
+    </div>
+
+    <div class="browser">
+      <div class="browser__chrome">
+        <div class="browser__tabs">
+          <div class="browser__lights"><i></i><i></i><i></i></div>
+          <div class="browser__tab">实训会话 · 室外机结构 · 浮条</div>
+          <div class="browser__tab-add">+</div>
+        </div>
+        <div class="browser__toolbar">
+          <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+          <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / session?clip=demo.structure.c1&amp;step=s02</div>
+          <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+        </div>
+      </div>
+
+      <div class="browser__viewport">
+        <div class="screen" id="hud-screen">
+          <div class="stage">
+            <img class="stage__art" src="./stage-valve.svg" alt="三维舞台：展台上的阀门模型">
+            <div class="stage__veil"></div>
+            <span class="stage__tag">WEBGL CANVAS · 示意画面</span>
+          </div>
+
+          <header class="appbar">
+            <button class="btn btn--sm btn--quiet" type="button">&#8249; 返回</button>
+            <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
+            <span class="appbar__sep"></span>
+            <span class="appbar__crumb">室外机结构 · 结构分解 <span class="tag tag--plain">demo.structure.c1</span></span>
+            <span class="appbar__spacer"></span>
+            <div class="appbar__right">
+              <span class="tag tag--ok">bridge ok</span>
+              <span class="mono muted">02:18</span>
+            </div>
+          </header>
+
+          <!-- 场景 1：四条浮条 -->
+          <div data-scene="bars">
+            <div class="hudbar hudbar--tall hudbar--tl" style="gap:var(--sp-10)">
+              <span class="appbar__mark" style="width:26px;height:26px">F</span>
+              <span>
+                <span class="titlebar__name">多联机空调结构与安装调试仿真实训</span>
+                <span class="titlebar__sub">MULTI-SPLIT · STRUCTURE TRAINING</span>
+              </span>
+              <span class="tag tag--brand titlebar__page">模块 02 · 结构</span>
+            </div>
+
+            <div class="hudbar hudbar--tr">
+              <div class="hudbar__group">
+                <button class="icon-btn" type="button" title="退出"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v9M6 6a8 8 0 1 0 12 0"/></svg></button>
+                <button class="icon-btn" type="button" title="返回"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+              </div>
+              <span class="hudbar__sep"></span>
+              <div class="hudbar__group">
+                <button class="icon-btn" type="button" title="静音"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4zM17 9l4 6M21 9l-4 6"/></svg></button>
+                <button class="icon-btn" type="button" title="资源"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8l9 5 9-5zM3 8v8l9 5 9-5V8"/></svg></button>
+              </div>
+            </div>
+
+            <div class="hudbar" style="right:var(--sp-20); top:120px">
+              <button class="hudbar__btn" type="button" aria-pressed="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                全局视角
+              </button>
+              <span class="hudbar__sep"></span>
+              <button class="hudbar__btn" type="button" aria-pressed="false">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-6 9 6-9 6-9-6zM3 15l9 6 9-6"/></svg>
+                线框
+              </button>
+            </div>
+
+            <div class="hudbar" style="right:var(--sp-20); top:168px; gap:var(--sp-10)">
+              <button class="icon-btn" type="button" title="播放">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>
+              </button>
+              <div class="bar" style="width:120px"><div class="bar__fill" style="--w:62%"></div></div>
+              <span class="anim__time">62%</span>
+              <span class="hudbar__sep"></span>
+              <button class="icon-btn" type="button" title="复位">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+              </button>
+            </div>
+
+            <div class="panel panel--tight" style="position:absolute; left:50%; bottom:24px; transform:translateX(-50%); width:440px; z-index:var(--z-drawer)">
+              <p class="panel__hint" style="margin:0">四条浮条各管一件事：标题条（左上）说明「我是谁、在哪个模块」，功能条（右上）放全局动作，视图控制条是两模式互斥单选，爆炸浮条只控制动画播放。</p>
+            </div>
+          </div>
+
+          <!-- 场景 2：顶部步骤轨 -->
+          <div data-scene="steprail" hidden>
+            <div class="steprail">
+              <span class="steprail__title">安装工序</span>
+              <span class="steprail__item" data-state="done"><span class="steprail__no">01</span>安装位置与要求</span>
+              <span class="steprail__sep"></span>
+              <span class="steprail__item" data-state="done"><span class="steprail__no">02</span>材料准备</span>
+              <span class="steprail__sep"></span>
+              <span class="steprail__item" data-state="active"><span class="steprail__no">03</span>基础验收</span>
+              <span class="steprail__sep"></span>
+              <span class="steprail__item"><span class="steprail__no">04</span>吊装与搬运</span>
+              <span class="steprail__sep"></span>
+              <span class="steprail__item" data-state="skipped"><span class="steprail__no">05</span>减震安装</span>
+              <span class="steprail__sep"></span>
+              <span class="steprail__item"><span class="steprail__no">06</span>螺栓固定</span>
+              <span class="steprail__end"><span class="mono">2 / 6</span><span class="tag tag--brand">进行中</span></span>
+            </div>
+            <div class="panel panel--tight" style="position:absolute; left:50%; bottom:24px; transform:translateX(-50%); width:440px; z-index:var(--z-drawer)">
+              <p class="panel__hint" style="margin:0">横向步骤轨是「全宽单行」的另一种做法：适合步骤多、左右分栏已被占用的页面。它与左侧竖向步骤进程浮窗二选一，不同时出现。</p>
+            </div>
+          </div>
+
+          <!-- 场景 3：悬停提示 + 操作记录 -->
+          <div data-scene="hover" hidden>
+            <div class="hoverline" style="left:520px; top:330px">
+              <span class="hoverline__dot"></span>
+              <span>冷凝器翅片</span>
+              <span class="hoverline__order">03</span>
+            </div>
+            <div class="hudbar hudbar--block" style="right:var(--sp-20); top:120px; width:360px">
+              <div class="row row--between" style="margin-bottom:var(--sp-6)">
+                <span style="color:var(--fg);font-weight:var(--fw-600);font-size:var(--fs-12)">操作记录</span>
+                <span class="mono" style="color:var(--fg-3);font-size:var(--fs-10)">只留最新一条</span>
+              </div>
+              <div class="tipline"><span class="tipdot"></span><span><b class="mono">02:14</b> 已吸附「冷凝器翅片」，当前视角切换为特写。</span></div>
+            </div>
+            <div class="panel panel--tight" style="position:absolute; left:50%; bottom:24px; transform:translateX(-50%); width:440px; z-index:var(--z-drawer)">
+              <p class="panel__hint" style="margin:0">悬停提示跟着指针走，偏移 16/18px、离边 12px 即翻转，180ms 进 / 120ms 出。<b>不进状态机</b>：它是瞬时手势，不是页面权威状态，所以不写 store、不发桥消息。</p>
+            </div>
+          </div>
+
+          <!-- 场景 4：Toast + Tooltip -->
+          <div data-scene="toast" hidden>
+            <div class="toast-layer">
+              <div class="toast toast--ok"><span class="toast__dot"></span>结果已保存到本机</div>
+              <div class="toast toast--warn"><span class="toast__dot"></span>该单元尚未产出 steps</div>
+              <div class="toast toast--danger"><span class="toast__dot"></span>提交失败：数据通道中断</div>
+              <div class="toast"><span class="toast__dot"></span>已切换到「高清」画质</div>
+            </div>
+            <div class="hoverline" style="left:560px; top:300px">
+              <span>Tooltip 只放一句说明，不放大段文本</span>
+            </div>
+            <div class="panel panel--tight" style="position:absolute; left:50%; bottom:24px; transform:translateX(-50%); width:440px; z-index:var(--z-drawer)">
+              <p class="panel__hint" style="margin:0">Toast 四态（成功 / 提醒 / 失败 / 信息）不遮舞台、不抢焦点、自动消失；Tooltip 只补充说明，不承载操作。两者都不进页面状态。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="state-bar">
+      <span class="state-bar__label">状态</span>
+      <button class="btn btn--sm" type="button" data-act="bars">四条浮条</button>
+      <button class="btn btn--sm" type="button" data-act="steprail">顶部步骤轨</button>
+      <button class="btn btn--sm" type="button" data-act="hover">悬停提示 + 操作记录</button>
+      <button class="btn btn--sm" type="button" data-act="toast">Toast + Tooltip</button>
+    </div>
+  </div>
+
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">02</span>
+      <div><h2>浮条清单</h2><p>六种浮条，同一套玻璃配方，差别只在宽度、锚点与内部控件。</p></div>
+    </div>
+    <table class="table size-table">
+      <thead><tr><th>浮条</th><th>参考尺寸</th><th>本稿</th><th>锚点</th><th>来源</th></tr></thead>
+      <tbody>
+        <tr><td class="table__cell-strong">标题条</td><td>406×90</td><td>自动</td><td>左上 <span class="mono">25,-25</span></td><td><span class="mono">TitlePanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">功能条</td><td>高 40 / 60</td><td>40</td><td>右上 <span class="mono">-40,-40</span></td><td><span class="mono">FunctionPanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">视图控制条</td><td>高 36</td><td>40</td><td>右上 <span class="mono">-40,-150</span></td><td><span class="mono">ViewControlPanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">爆炸动画浮条</td><td>300×50 / 420×61</td><td>自动</td><td>右上 <span class="mono">-25,-150</span></td><td><span class="mono">StructureAnimPanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">顶部步骤轨</td><td>整宽 × 60</td><td>整宽 × 52</td><td>顶栏下沿</td><td><span class="mono">StepProcessingPanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">操作记录</td><td>544×100</td><td>360×72</td><td>右上 <span class="mono">-25,-250</span></td><td><span class="mono">TaskInspectionPanel · OpRecord</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">03</span>
+      <div><h2>纪律</h2><p>浮条只显示状态、只上抛点击，不自己决定开合与步骤推进。</p></div>
+    </div>
+    <ol class="rule-list">
+      <li><b>不决策</b>：视图控制条只抛「请求切换模式」，是否切换由控制器判定（再点一次退出）。</li>
+      <li><b>不推进</b>：步骤轨只显示状态，状态来自 <span class="mono">StepManager</span>，面板不写步骤。</li>
+      <li><b>不抢焦点</b>：悬停提示与 Toast 都 <span class="mono">pointer-events:none</span>，不拦截画布操作。</li>
+      <li><b>不重叠</b>：同一锚点只挂一条；爆炸浮条与视图控制条都占右上时，垂直错开 48px。</li>
+    </ol>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-float.html">&#8249; 常驻浮窗</a>
+    <span class="review-dock__name">page-hud.html</span>
+    <a href="./page-modal.html">遮罩弹窗 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (t) t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+
+  var screen = document.getElementById('hud-screen');
+  var scenes = screen.querySelectorAll('[data-scene]');
+  function show(name) {
+    scenes.forEach(function (el) { el.hidden = el.getAttribute('data-scene') !== name; });
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    show(el.getAttribute('data-act'));
+  });
+  show('bars');
+})();
+</script>
+</body>
+</html>

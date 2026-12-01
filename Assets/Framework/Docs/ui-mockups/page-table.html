@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>结果表格 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .res-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-24); }
+  .res-title { margin: var(--zero); font-family: var(--font-head); font-size: var(--fs-24); font-weight: var(--fw-600); letter-spacing: var(--ls-tight); }
+  .res-sub { margin: var(--sp-6) 0 0; color: var(--fg-3); font-size: var(--fs-13); }
+  .res-stats { display: flex; gap: var(--sp-32); }
+  .res-stats .stat { text-align: right; }
+  .table-wrap { border: var(--bw-1) solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--bg-raised); }
+  .table-wrap .table th { background: var(--bg-sunken); }
+  .table-wrap .table td:first-child, .table-wrap .table th:first-child { padding-left: var(--sp-20); }
+  .table-wrap .table td:last-child, .table-wrap .table th:last-child { padding-right: var(--sp-20); }
+  .cell-state { display: inline-flex; align-items: center; gap: var(--sp-6); font-size: var(--fs-12); }
+  .cell-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--fg-3); }
+  .cell-state[data-s="ok"]::before { background: var(--ok); }
+  .cell-state[data-s="warn"]::before { background: var(--warn); }
+  .cell-state[data-s="run"]::before { background: var(--brand); }
+</style>
+</head>
+<body class="review">
+
+  <div class="browser">
+    <div class="browser__chrome">
+      <div class="browser__tabs">
+        <div class="browser__lights"><i></i><i></i><i></i></div>
+        <div class="browser__tab">结果表格 · Framework_1130</div>
+        <div class="browser__tab-add">+</div>
+      </div>
+      <div class="browser__toolbar">
+        <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+        <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / table?unit=lv-basic</div>
+        <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+      </div>
+    </div>
+
+    <div class="browser__viewport">
+      <div class="screen">
+        <div class="cover">
+          <header class="appbar appbar--flat" style="padding-inline:var(--sp-32)">
+            <button class="btn btn--sm btn--quiet" type="button">&#8249; 主菜单</button>
+            <span class="appbar__sep"></span>
+            <span class="appbar__crumb">低压电气基础 <b>· 结果表格</b></span>
+            <span class="appbar__spacer"></span>
+            <div class="appbar__right">
+              <span class="mono muted">数据来自 tables/lv-basic.json</span>
+              <button class="btn btn--sm" type="button">导出 CSV</button>
+              <button class="btn btn--sm" type="button">打印</button>
+            </div>
+          </header>
+
+          <div class="cover__body">
+            <div class="res-head" style="margin-bottom:var(--sp-24)">
+              <div>
+                <p class="eyebrow">Results</p>
+                <h2 class="res-title" style="margin-top:var(--sp-8)">02 · 低压电器</h2>
+                <p class="res-sub">6 个片段 · 最近更新 2026-12-01 09:12 · 回填由 Unity 回传后写入</p>
+              </div>
+              <div class="res-stats">
+                <div class="stat"><span class="stat__num stat__num--brand">78</span><span class="stat__label">平均分</span></div>
+                <div class="stat"><span class="stat__num">4 / 6</span><span class="stat__label">已完成</span></div>
+                <div class="stat"><span class="stat__num">21<small style="font-size:var(--fs-13);color:var(--fg-3)">m</small></span><span class="stat__label">累计用时</span></div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>片段</th><th>形态</th><th>步骤</th><th>得分</th><th>用时</th><th>尝试</th><th>状态</th><th>完成时间</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="table__cell-strong">器件展示 · 阀门</td><td>stepped</td><td class="num">2 / 3</td><td class="num">—</td><td class="num">04:12</td><td class="num">1</td>
+                    <td><span class="cell-state" data-s="run">进行中</span></td><td class="num">—</td>
+                  </tr>
+                  <tr>
+                    <td class="table__cell-strong">结构认知 · 断路器</td><td>static</td><td class="num">2 / 2</td><td class="num">100</td><td class="num">03:40</td><td class="num">1</td>
+                    <td><span class="cell-state" data-s="ok">已完成</span></td><td class="num">11-30 16:22</td>
+                  </tr>
+                  <tr>
+                    <td class="table__cell-strong">原理演示 · 接触器</td><td>browse</td><td class="num">0 / 4</td><td class="num">—</td><td class="num">—</td><td class="num">0</td>
+                    <td><span class="cell-state">未开始</span></td><td class="num">—</td>
+                  </tr>
+                  <tr>
+                    <td class="table__cell-strong">考核 · 接线判定</td><td>quiz</td><td class="num">10 / 10</td><td class="num">86</td><td class="num">07:55</td><td class="num">2</td>
+                    <td><span class="cell-state" data-s="ok">已完成</span></td><td class="num">11-29 10:04</td>
+                  </tr>
+                  <tr>
+                    <td class="table__cell-strong">故障排查 · 短路</td><td>stepped</td><td class="num">4 / 5</td><td class="num">62</td><td class="num">05:31</td><td class="num">1</td>
+                    <td><span class="cell-state" data-s="warn">未通过</span></td><td class="num">11-28 14:47</td>
+                  </tr>
+                  <tr>
+                    <td class="table__cell-strong">综合练习 · 配电柜</td><td>stepped</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">0</td>
+                    <td><span class="cell-state" data-s="warn">暂未开放</span></td><td class="num">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="row row--between" style="margin-top:var(--sp-16)">
+              <span class="mono muted">共 6 条 · 表格只读，写回由 result.form 触发</span>
+              <span class="mono muted">打印口径：A4 横向 · 隐藏操作列</span>
+            </div>
+          </div>
+
+          <footer class="cover__foot">
+            <span class="mono muted">空态：无记录时显示「暂无结果」，不显示空表格</span>
+            <div class="row">
+              <button class="btn btn--ghost" type="button">返回单元</button>
+              <button class="btn btn--primary" type="button">进入下一片段</button>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-quiz.html">&#8249; 题库答题</a>
+    <span class="review-dock__name">page-table.html</span>
+    <a href="./page-knowledge.html">知识阅读 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (!t) return;
+  t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+})();
+</script>
+</body>
+</html>

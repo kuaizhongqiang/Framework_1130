@@ -41,7 +41,7 @@
 | G2 数据来源泛化以及web数据一致性 | 业务代码只经统一接口取数据，切换来源只改配置；web 与 Unity 读同一份文件，字段口径由同一份契约约束，一致性可被机器判定 | 公共约束 |
 | G3 web - unity 通讯的拓展性 | 新增一条消息只需「契约加一项 → 两端各加一个 handler 并登记」，不新增 native 方法、不改信封 / 分发 / 节流 / 计数；只改一端会被门禁发现 | G1 的任务事件；G2 的 manifest |
 
-推进顺序：公共约束 → G1 与 G2 的本地部分 → web 骨架（G2 的 web 部分）→ G3 → 样例与总验收。G3 的端到端验证需要 WebGL 出包，见 Q-02。
+推进顺序：公共约束 → 基础设施与工具 → UI 界面设计（四种任务形态 + 可观测面） → web 壳的开发（浏览器 web + Windows EXE Electron 双形态，Q-13） → G1 与 G2 的本地部分 → web unity 集成调试 → G3 通讯拓展 → 样例与总验收。G3 的端到端验证需要 WebGL 出包，见 Q-02；九阶段与 GitHub milestone 一一对应，见 `README.md` §4。
 
 ### 公共约束（三个目标共同遵守）
 
@@ -327,7 +327,7 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | Unity 桥 | 传输、信封解析、分发与 handler 注册表、统计、事件映射表；`ConnectionManager` 承载并置 `isInit`；`BridgeEmit.jslib`；`link.xml` | `Framework.Common`、`Assets/Plugins/` |
 | web 桥 | `loader` / `bridge` / `contracts` / `session` / 状态页 | `web/` [待确认 Q-07] |
 | 契约 | 契约源文件 + 生成脚本 + 比对脚本 | `contracts/`、`tools/` [待确认 Q-07] |
-| 出包 | 出包入口、发布脚本 | `BuildTools/`（`AGENTS.md` §2.1 提及的约定目录名）[待确认] |
+| 出包 | 出包入口、发布脚本 | `BuildTools/`（`architecture.md` §2 提及的约定目录名）[待确认] |
 | 测试 | 契约测试（会话录制 → Editor 内回放）；WebGL 端到端冒烟脚本（无头浏览器一次性起收） | 测试程序集、`tools/` |
 | 文档 | `design/bridge.md`（三通道、信封、消息表、降级矩阵、频率约定、纯 http 判据）；`AGENTS.md` 红线补充 | `Assets/Framework/Docs/design/` |
 
@@ -356,6 +356,7 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | Q-10 | 桥三名与消息命名 | 见「传输与信封」默认值 | 三处同批 |
 | Q-11 | 运行期写入数据范围（进度 / 成绩 / 存档）与 WebGL 落点 | 本期只验证写入通路，不定义业务数据 | G2-05 |
 | Q-12 | 命令权限分级（G3-10）是否进本期 | 可后置，但契约里先预留 `permission` 字段 | G3-10 |
+| Q-13 | 交付形态：浏览器 web / Windows EXE Electron 壳 | **两套都做**：形态 A 浏览器 web（`web/` Vite + TS），形态 B Electron 壳（`desktop/`），消费同一份 `web/dist`；本期只做 Windows | web 壳的开发阶段；desktop 端口 / 子进程回收 / preload CommonJS 等契约 |
 
 ### 总验收
 
@@ -371,12 +372,12 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 
 ## 实现阶段
 
-七个阶段的标题与原有一句话保持不变；右侧补充产出与退出条件。
+九阶段；2026-11-30 负责人调整：在「基础设施 + 工具开发」后插入「UI 界面设计」与「web 壳的开发」，原「web部分简单实现」改为「web unity 集成调试」并把数据一致性验证移到该阶段。每阶段列产出与退出条件，对应 GitHub milestone（见 `README.md` §4）。
 
 ### 初始化阶段
 
-- 搭工程骨架（单例 / 管理器 / 数据模型 / 交互基类）与三通道仓库对齐。
-- 产出与退出：骨架编译 0 error；仓库通道按 `AGENTS.md` §0 对齐。现状：骨架态，见 `Research/05` §1。
+- 搭工程骨架（单例 / 管理器 / 数据模型 / 交互基类）与双通道仓库对齐。
+- 产出与退出：骨架编译 0 error；仓库通道按 `overview.md` §1/§2 对齐。现状：骨架态，见 `Research/05` §1。
 
 ### 调研阶段
 
@@ -389,22 +390,46 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 - 产出：C-02 ~ C-04 与 C-08（启动等待链、`EventBus<T>`、门禁单一入口、EditMode 测试程序集）；`IData` 与 `DataManager` 的最小实现；WebGL 出包流程（G3-13）；契约文档初稿（`data-schema` / `key-naming` / `bridge`）；`AGENTS.md` 补桥 / 契约红线。
 - 退出：门禁单一入口在正例集全绿、负例集全红；7 个管理器均按序就绪。
 
+### UI 界面设计
+
+- 按 G1 四种任务形态（Q-03）与 web 可观测面做视觉设计与组件规范，产出可评审的静态 mockup；本期不做业务 UI（Q-01 默认），但**四种形态的界面骨架都要有**，不能只做游览 / 展示类。
+- 产出（统一在 `Assets/Framework/Docs/ui-mockups/`）：
+  - 三层基座：`tokens.css`（唯一令牌真源）、`components.css`（唯一组件真源）、`_shell.css`（评审外壳，产品不得 import）。
+  - `index.html`：样式总览（令牌 / 组件样张）。
+  - **`stage.html`：三维舞台 + HUD 版式**（本工程核心形态）——Unity canvas 是全局唯一 `fixed` 底画布（z0），web UI 是透明 HUD 覆盖层（容器 `pointer-events:none`、子块 `auto`）；画顶栏 / 步骤轨 / 操作提示 / 字幕 / 状态卡 / 加载遮罩 / Float / Modal 八个态，舞台占位只画取景框与说明、不画伪 UI。画布不锁 16:9。
+  - **`desktop.html`：Desktop EXE 壳形态（Q-13）**——原生标题栏（最小化/最大化/关闭）+ 无地址栏/标签/应用菜单栏；1600×900 / 最小 1280×720 / 首帧底色；页内 boot 装载与 READY 两态（非原生 splash）；启动 6 格分镜；浏览器 web 与 EXE 壳差异对照；NSIS + portable 安装口径。
+  - `app.html`：web 状态页原型（任务目录 / 详情 / 哈希对账 / 桥统计 / 降级矩阵）。
+  - **按参考工程真实页面清单重做的九页**（事实依据 `../Research/06-参考项目页面清单.md`，每页页脚标注来源行号 / 数据 / 桥消息）：`page-boot.html`（装载中 / 就绪 / 失败 / 产物缺失 / 超时）、`page-home.html`（三维舞台位 + 学习概览 + 课程地图 + 侧栏）、`page-unit.html`（单元切换 + 项目清单 + 结果表格 / 知识入口 + 须知）、`page-session.html`（三维会话 HUD / 步骤轨 / 提示 / 字幕 / 四态 / 插问 Modal / AI Float）、`page-quiz.html`（答题中 / 成绩单 / 提交确认；判定由 Unity 回传）、`page-table.html`（结果表格 8 列 + 回填 + 空态 + 打印口径）、`page-knowledge.html`（知识阅读）、`page-doc.html`（图文模块）、`page-records.html`（学习记录，Q-11 只验证通路）。
+  - 旧推演页 `page-static` / `page-browse` / `page-stepped` 已标 DEPRECATED（按任务形态推演、非参考项目真实页面），保留作历史可追溯，不作为交付页面。
+  - 组件扩展（沿用令牌体系）：`stage-layer` / `stage-placeholder` / `hud-root` / `topbar-hud` / `hud-rail` / `hud-hint` / `hud-subtitle` / `hud-state` / `hud-loading` / `float-layer` / `modal-layer` / `desktop-frame`；`option` / `answer-grid` / `data-table` / `state-card` / `ring` / `loading-mask` / `panel-toggle`。浮窗不阻塞舞台、Modal 阻塞且一屏一个（并锁 Unity 输入）。
+- 参考来源：`MechanicalDesignManufacturingAutomationVirtualMuseum/docs/ui-mockups/`（令牌—组件—评审外壳三层结构）、`RehabilitationProject_TK_2027/web/src/views/{session,quiz,table}.ts` 与其 `docs/ui-mockups/`（步骤 / 题库 / 表格形态及状态表达）、`Low-voltageElectricalSimulationSoftware/Docs/design_ai/UI.md` 与 `TaskInfoPanel.cs`（静态展示的图集 / 文案 / 模型根）、博物馆 `model-preview.html`（模型检视）。只取界面形态与状态表达，不取其业务内容。
+- 四种任务形态（Q-03 `static` / `browse` / `stepped` / `quiz`）的样张**由真实页面承载**，不另造形态页：`static` 对应 `page-home` 的三维舞台位 + `page-unit` 的内容页入口，`browse` 对应 `page-home` 课程地图 + `page-unit` 项目清单，`stepped` 对应 `page-session` 会话 HUD，`quiz` 对应 `page-quiz`。旧推演页 `page-static` / `page-browse` / `page-stepped` 已标 DEPRECATED，不作为交付页面。
+- 本阶段产出是**可评审的静态版式样张**，不是产品 UI 实现，也不代表 Q-01 的 UI 归属决策；业务内容一律用本工程 demo clip 占位，不从参考工程照搬。
+- 退出：全部交付页面可本地打开、深浅主题切换正常、无外链 / 无 CDN / 无 emoji、静态门禁通过；九页逐一对应 `Research/06` 的真实页面且页脚标注来源 / 数据 / 桥消息；`stage.html` 明确体现「canvas 底层 + HUD 覆盖 + 浮窗/Modal 边界」，`desktop.html` 明确体现「原生窗口 + 页内 boot + 浏览器元素差异」；令牌与组件的修改只在一处发生（单一事实源）。
+
+### web 壳的开发
+
+- 搭两套交付形态的壳，**不是单一 web 壳**：形态 A 浏览器 web（Q-07 默认 TypeScript + Vite，目录 `web/` 在 `Assets/` 外走 GitHub）；形态 B Windows EXE Electron 壳（Q-13 默认，目录 `desktop/` 同样在 `Assets/` 外）。两者消费同一份 `web/dist` 与同一套组件 / 令牌，不含 Unity 桥逻辑（桥在「web unity 集成调试」阶段接入）。
+- 产出（形态 A）：Vite + TS 工程与构建命令（`dev` / `build`）；manifest 读取与并行数据加载器（G2-10，404 / 解析失败 / 悬空引用抛可读错误）；URL 单点拼接（相对发布根）；字段类型生成物（Q-09）；`session` 四态机（boot / loading / ready / failed）的页面状态骨架；按 `ui-mockups` 落地四种形态的版式与组件。
+- 产出（形态 B）：`desktop/main.mjs`（起内置静态服务 → 开窗口 → 起 CLI 代理；退出 / 崩溃 / 强杀四条回收路径）、`desktop/server.mjs`（站点根 + SPA 回退 + MIME `.wasm`/`.data`/`.bundle` + Range 206 + 三层缓存头 + 穿越防护）、`desktop/preload.cjs`（**必须 CommonJS**，ESM 会在页面求值前未就绪导致桥永久降级）、`desktop/package.json`（electron-builder：`asar:false`、产物 `BuildTools/Desktop`、NSIS + portable 双目标、图标用 `.ico`）。同源硬约束：web 站点与 Unity 产物必须同端口同路径，否则 WebGL 的 fetch 与 StreamingAssets 相对路径全错；端口分工写进契约（壳内静态服务 / CLI 代理 / 编辑器 CLI / dev server 各占不同端口）。
+- 退出：两套壳都能加载同一份 `web/dist`；`npm run build` 与 `npm run dist` 均通过；删一个被引用文件 → 页面显示含文件名的可读错误、不白屏；仓库中无手工维护的第二份数据副本（G2-07）；强杀壳主进程后无子进程 / 端口残留（`Get-CimInstance` + `Get-NetTCPConnection` 复核 0 行）。桥统计与 `data.loaded` 对账的端到端行为留到「web unity 集成调试」阶段。
+
 ### 数据组装 + 任务参数化
 
 - 实现「数据化任务参数组装」与数据来源统一。
 - 产出：G1-01 ~ G1-13；G2-01 ~ G2-06、G2-12、G2-13；样例数据与负例数据。
 - 退出：AC-1、AC-2、AC-3。
 
-### web部分简单实现
+### web unity 集成调试
 
-- 搭 web 端骨架，打通数据一致性通道。
-- 产出：G2-07 ~ G2-11；G3-12 中的 `loader` / `contracts` / 状态页；发布脚本与 manifest。
-- 退出：web 状态页能读到同一份数据并通过 sha256 对账（`data.loaded` 的 Unity 侧上报可在 G3 阶段补齐）。
+- 把 web 壳、本地数据源与 Unity WebGL 桥接起来，打通两端一致性验证。
+- 产出：G2-07 ~ G2-11（单一真源分发、manifest 版本戳、字段口径、web 加载器完成态、运行期哈希对账、缺席降级）；G3-12 的 `loader` 与 `contracts` 落地、状态页接 `data.loaded` 并显示一致 / 不一致；发布脚本与 manifest 对账；WebGL 样例包在纯 http 下的判据顺序实测（见 `design/bridge.md` §13）。
+- 退出：web 状态页读到同一份数据并通过 sha256 对账；`data.loaded` 的 Unity 侧上报到位（S2-3、S3-2 的对账部分）；篡改发布产物一个文件 → 页面报不一致并指出文件（AC-4、AC-6 对账部分）。
 
 ### 通讯拓展性开发
 
 - 实现 web-unity 通讯桥与消息扩展。
-- 产出：G3-01 ~ G3-11、G3-12 的 `bridge` / `session`、G3-13 的发布校验。
+- 产出：G3-01 ~ G3-11、G3-12 的 `bridge` / `session` 完成态、G3-13 的发布校验；降级矩阵七行用例；扩展演练（`demo.echo`）。
 - 退出：AC-4、AC-5、AC-6（桥相关部分）、AC-7（降级矩阵）。
 
 ### 验证与样例制作

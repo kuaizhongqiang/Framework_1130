@@ -24,7 +24,7 @@
 | 2 并行调研 | 4 人 team 分域：gen-history 看第 0~4 代框架，ref-task-data 看任务与数据，ref-web-assets 看桥与资产，pitfalls 看已知坑 | `Research/01`~`04` | `Research/README.md` 文件清单 |
 | 3 收口 | 主 agent 回读四份报告，交叉分析并逐条答复 11 问 | `Research/05-综合分析与改进建议.md` | `Research/05` §0 / §6 |
 | 4 事实摘录 | 第二批 5 个摘录 agent 按域逐字复制原文 + 出处 | `Excerpts/` 索引列 5 域，实际落盘 `02`~`05` 四份 | `Excerpts/README.md` 文件清单 |
-| 5 需求重写 | `raw-requirement.md` 扩展为 G1/G2/G3、C-01~C-09、Q-01~Q-12、AC-1~AC-7 与七阶段 | `raw-requirement.md`（状态行「重写」） | 文件头与状态行 |
+| 5 需求重写 | `raw-requirement.md` 扩展为 G1/G2/G3、C-01~C-09、Q-01~Q-13、AC-1~AC-7 与阶段规划（当日由七阶段调整为九阶段，并补 Q-13 双形态交付） | `raw-requirement.md`（状态行「重写」） | 文件头与状态行 |
 | 6 偏差审查 | 独立审查只读比对纪律 / 调研 / 自洽 / 忽略链，登记 P0 四项、P1 五项、P2 四项 | `Review/01-raw-requirement-deviation.md` | `Review/01` §1~§3 |
 | 7 设计收口 | 第三批 4 个文档 agent 写 4 份契约；bridge 文档与 JSON 由主 agent 亲自写 | `design/` 6 份 md（5 契约 + 1 索引）+ `contracts/bridge.json` | `design/README.md` §1 |
 

@@ -1,6 +1,16 @@
 {
-	"name": "Framework.ServeBase",
-	"references": [
-		"Framework.Utils"
-	]
+    "name": "Framework.ServeBase",
+    "rootNamespace": "Framework.Runtime",
+    "references": [
+        "Framework.Utils"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
 }

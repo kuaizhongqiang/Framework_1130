@@ -41,7 +41,7 @@
 |---|---|---|---|
 | `Utils/` | `Framework.Utils` | `Framework.Utils` | 基础设施；`Log.cs` 是统一日志出口，唯一允许直接调 `Debug.*` 的文件。 |
 | `ServeBase/` | `Framework.ServeBase` | `Framework.ServeBase` | 单例基座：`SingletonBase`（生命周期）与泛型全局单例 `SingletonGlobalMgr<T>`。 |
-| `Commen/` | `Framework.Commen` | `Framework.Common` | 7 个管理器空壳（`DataManager` / `SceneManager` / `AssetsManager` / `AddressableManager` / `ConnectionManager` / `CameraManager` / `InteractiveManager`），`DelayInit` 待补真实逻辑。 |
+| `Commen/`（`Managers/` + `Events/`） | `Framework.Commen` | `Framework.Common`（`Events/` 内为 `Framework.Common.Events`） | 7 个管理器空壳（2026-12-01 从根移入 `Managers/`）：`DataManager` / `SceneManager` / `AssetsManager` / `AddressableManager` / `ConnectionManager` / `CameraManager` / `InteractiveManager`，`DelayInit` 待补；`Events/` 下 `EventBus.cs` + `CoreEvent.cs` 已落盘。 |
 | `Interfaces/` | `Framework.Interfaces` | `Framework.Interfaces` | 接口契约：`IObj`（交互对象）、`IData`（无实现）；无依赖。 |
 | `Models/` | `Framework.Models` | `Framework.Models` | 数据模型：`ProjectModels`（任务参数骨架）、`StructuresModels`（路径常量）；独立。 |
 | `Objects/` | `Framework.Objects` | `Framework.Objects` | 交互对象：`InteractiveBase` 实现 `Interfaces/IObj`；依赖 `Interfaces`。 |
@@ -74,7 +74,7 @@ Assets/Framework/Docs/
 
 - `design/` 现有六份 md：五份契约（`data-schema` / `key-naming` / `data-source` / `assets` / `bridge`）+ 一份索引 `README.md`；机器可读契约 `contracts/bridge.json` 单独放 `Assets/` 外。
 - 台账类**不建本地 md**，按 `README.md` §4 走 GitHub：`TODO.md` → issue（open）、待拍板 → issue + label `status/待拍板`、`ROADMAP.md` → milestone、`RECORD.md` → PR merge + tag + commit log、已拍板口径 → issue + label `decision`（closed）。
-- 本工程尚未建立 GitHub issue / milestone 台账（`AGENTS.md` §8）；上述映射是约定，落地前按未决处理，不自行建 issue 冒充已拍板。
+- 本工程尚未建立 GitHub issue / milestone 台账（`AGENTS.md` §6）；上述映射是约定，落地前按未决处理，不自行建 issue 冒充已拍板。
 - 写作通用五行头、单一事实源、不发明结论、`.meta` 不手写等约定见 `README.md` §5；按问题查询的指引链见 §2。
 
 ## 4 命名规则

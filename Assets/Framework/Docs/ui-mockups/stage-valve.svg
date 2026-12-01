@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Unity WebGL 三维舞台示意：展台上的阀门模型">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22384f"/>
+      <stop offset=".38" stop-color="#16283a"/>
+      <stop offset=".78" stop-color="#0d1a26"/>
+      <stop offset="1" stop-color="#0a1420"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3ce0c4" stop-opacity=".26"/>
+      <stop offset=".4" stop-color="#2a9fb8" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floorGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2fd8b8" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#2fd8b8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#122232"/>
+      <stop offset=".35" stop-color="#0b1620"/>
+      <stop offset="1" stop-color="#060b11"/>
+    </linearGradient>
+    <linearGradient id="horizonBlend" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1420" stop-opacity="0"/>
+      <stop offset="1" stop-color="#122232" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9db2c6"/>
+      <stop offset=".16" stop-color="#75899f"/>
+      <stop offset=".46" stop-color="#4a5e72"/>
+      <stop offset=".76" stop-color="#2b3947"/>
+      <stop offset=".94" stop-color="#16202a"/>
+      <stop offset="1" stop-color="#243240"/>
+    </linearGradient>
+    <linearGradient id="metalBody" x1=".1" y1="0" x2=".92" y2="1">
+      <stop offset="0" stop-color="#c6dbec"/>
+      <stop offset=".26" stop-color="#7e95ad"/>
+      <stop offset=".58" stop-color="#415468"/>
+      <stop offset=".86" stop-color="#1c2733"/>
+      <stop offset="1" stop-color="#2c3d4c"/>
+    </linearGradient>
+    <linearGradient id="metalFlange" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1e2a36"/>
+      <stop offset=".22" stop-color="#93aac0"/>
+      <stop offset=".46" stop-color="#63798e"/>
+      <stop offset=".78" stop-color="#2c3b4a"/>
+      <stop offset="1" stop-color="#141d27"/>
+    </linearGradient>
+    <linearGradient id="wheel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#cfe2f2"/>
+      <stop offset=".45" stop-color="#7c93a9"/>
+      <stop offset="1" stop-color="#2b3846"/>
+    </linearGradient>
+    <radialGradient id="plat" cx="50%" cy="42%" r="62%">
+      <stop offset="0" stop-color="#1e3245"/>
+      <stop offset=".7" stop-color="#0f1b26"/>
+      <stop offset="1" stop-color="#080f16"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfefff" stop-opacity=".09"/>
+      <stop offset=".6" stop-color="#bfefff" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#bfefff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="vignette" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity=".55"/>
+      <stop offset=".28" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".72" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".65"/>
+    </linearGradient>
+    <mask id="floorMask">
+      <rect x="0" y="452" width="1600" height="448" fill="url(#fade)"/>
+    </mask>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <filter id="soft2" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#glow)"/>
+  <ellipse cx="800" cy="450" rx="820" ry="300" fill="#3ce0c4" opacity=".07" filter="url(#soft)"/>
+
+  <!-- 远景墙板 -->
+  <g stroke="#8fd8e6" stroke-opacity=".06" fill="none">
+    <path d="M160 150 V452 M420 96 V452 M1180 96 V452 M1440 150 V452"/>
+  </g>
+
+  <!-- 地面 -->
+  <rect x="0" y="452" width="1600" height="448" fill="url(#floor)"/>
+  <g mask="url(#floorMask)" stroke="#7fd2e4" stroke-opacity=".22" fill="none">
+    <path d="M800 452 L-900 900 M800 452 L-400 900 M800 452 L-100 900 M800 452 L150 900 M800 452 L400 900 M800 452 L650 900 M800 452 L950 900 M800 452 L1200 900 M800 452 L1450 900 M800 452 L1700 900 M800 452 L2000 900 M800 452 L2500 900"/>
+    <path d="M0 486 H1600 M0 508 H1600 M0 540 H1600 M0 586 H1600 M0 648 H1600 M0 728 H1600 M0 832 H1600"/>
+  </g>
+  <rect x="0" y="440" width="1600" height="60" fill="url(#horizonBlend)" opacity=".85"/>
+  <ellipse cx="800" cy="700" rx="640" ry="210" fill="url(#floorGlow)"/>
+
+  <!-- 顶部柔光锥 -->
+  <path d="M690 0 L910 0 L1090 640 L510 640 Z" fill="url(#beam)"/>
+
+  <!-- 展台 -->
+  <ellipse cx="800" cy="716" rx="400" ry="88" fill="url(#plat)"/>
+  <ellipse cx="800" cy="716" rx="400" ry="88" fill="none" stroke="#7fd2e4" stroke-opacity=".30"/>
+  <ellipse cx="800" cy="716" rx="306" ry="66" fill="none" stroke="#7fd2e4" stroke-opacity=".13"/>
+  <ellipse cx="800" cy="704" rx="300" ry="48" fill="#000" opacity=".6" filter="url(#soft)"/>
+
+  <!-- 阀门模型 -->
+  <g>
+    <!-- 管道 -->
+    <rect x="360" y="578" width="880" height="86" rx="12" fill="url(#metal)"/>
+    <rect x="360" y="584" width="880" height="7" rx="4" fill="#e2f1ff" opacity=".38"/>
+    <rect x="360" y="624" width="880" height="4" fill="#e2f1ff" opacity=".10"/>
+    <rect x="360" y="648" width="880" height="16" rx="8" fill="#05090e" opacity=".55"/>
+    <!-- 法兰 -->
+    <rect x="396" y="548" width="36" height="146" rx="7" fill="url(#metalFlange)"/>
+    <rect x="1168" y="548" width="36" height="146" rx="7" fill="url(#metalFlange)"/>
+    <rect x="412" y="554" width="6" height="134" rx="3" fill="#e2f1ff" opacity=".30"/>
+    <rect x="1182" y="554" width="6" height="134" rx="3" fill="#e2f1ff" opacity=".18"/>
+    <ellipse cx="414" cy="621" rx="18" ry="73" fill="none" stroke="#0a1118" stroke-opacity=".45"/>
+    <ellipse cx="1186" cy="621" rx="18" ry="73" fill="none" stroke="#0a1118" stroke-opacity=".45"/>
+    <!-- 阀体 -->
+    <path d="M800 528 C 872 528 900 570 900 621 C 900 674 872 712 800 712 C 728 712 700 674 700 621 C 700 570 728 528 800 528 Z" fill="url(#metalBody)"/>
+    <path d="M800 528 C 872 528 900 570 900 621" fill="none" stroke="#e6f6ff" stroke-opacity=".50" stroke-width="3"/>
+    <path d="M700 621 C 700 674 728 712 800 712" fill="none" stroke="#0a1118" stroke-opacity=".45" stroke-width="4"/>
+    <ellipse cx="800" cy="621" rx="100" ry="22" fill="none" stroke="#0a121a" stroke-opacity=".55"/>
+    <!-- 阀体与管道过渡 -->
+    <path d="M700 592 L678 596 L678 646 L700 650 Z" fill="#1b2733"/>
+    <path d="M900 592 L922 596 L922 646 L900 650 Z" fill="#16202b"/>
+    <!-- 阀盖 -->
+    <path d="M762 534 L838 534 L822 474 L778 474 Z" fill="url(#metalBody)"/>
+    <path d="M762 534 L838 534 L834 544 L766 544 Z" fill="#141d27"/>
+    <path d="M778 474 L822 474" stroke="#e6f6ff" stroke-opacity=".35" stroke-width="2"/>
+    <!-- 填料压盖 -->
+    <rect x="774" y="454" width="52" height="22" rx="5" fill="url(#metalFlange)"/>
+    <!-- 阀杆 -->
+    <rect x="793" y="392" width="14" height="64" fill="url(#metal)"/>
+    <!-- 手轮 -->
+    <ellipse cx="800" cy="392" rx="116" ry="31" fill="none" stroke="url(#wheel)" stroke-width="12"/>
+    <ellipse cx="800" cy="392" rx="116" ry="31" fill="none" stroke="#eaf7ff" stroke-opacity=".40" stroke-width="2"/>
+    <path d="M800 392 L916 392 M800 392 L684 392 M800 392 L858 419 M800 392 L742 365" stroke="#93aabf" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="800" cy="392" r="14" fill="url(#wheel)"/>
+    <circle cx="800" cy="392" r="5" fill="#0e1720"/>
+    <!-- 边缘补光 -->
+    <path d="M360 578 H1240" stroke="#9bf5e2" stroke-opacity=".22" stroke-width="2"/>
+    <path d="M800 528 C 730 528 700 570 700 620" fill="none" stroke="#9bf5e2" stroke-opacity=".26" stroke-width="2"/>
+    <path d="M900 620 C 900 672 872 710 806 712" fill="none" stroke="#9bf5e2" stroke-opacity=".12" stroke-width="2"/>
+  </g>
+
+  <!-- 地面投影 -->
+  <ellipse cx="800" cy="722" rx="250" ry="24" fill="#000" opacity=".55" filter="url(#soft2)"/>
+
+  <!-- 颗粒与暗角 -->
+  <rect width="1600" height="900" filter="url(#grain)" opacity=".05" style="mix-blend-mode:overlay"/>
+  <rect width="1600" height="900" fill="url(#vignette)"/>
+</svg>

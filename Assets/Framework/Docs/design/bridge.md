@@ -135,7 +135,7 @@
 
 ## 13 WebGL 出包与发布（G3-13，G3 前置）
 
-- `BuildTools/` 出包入口（[注意] D-06：引用应为 `AGENTS.md` §3.9 / §6.5，非 §2.1）；压缩设 `Disabled`，除非服务端配 `Content-Encoding`。
+- `BuildTools/` 出包入口（[注意] D-06：引用应为纪律 `AGENTS.md` §3.9 / 事实 `pitfalls.md` §5，非架构目录）；压缩设 `Disabled`，除非服务端配 `Content-Encoding`。
 - 发布脚本写 `buildStamp`（四件产物一起算）、校验两侧 `schemaVersion`；纯 http 下 AA / `UnityWebRequest` 判据顺序：先排浏览器缓存 → 再排路径 → 再确认产物真换 → 最后才怀疑引擎。
 - 桥 / 契约红线补进 `AGENTS.md`（本会话不改，登记待办）。
 - Q-02 默认本期出最小 WebGL 样例包；否则 S3-2 无法端到端验证。

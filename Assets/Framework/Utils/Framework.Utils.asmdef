@@ -1,3 +1,14 @@
 {
-	"name": "Framework.Utils"
+    "name": "Framework.Utils",
+    "rootNamespace": "Framework.Runtime",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
 }

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop 壳 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .win-anno { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin-top: var(--sp-12); }
+  .bootm { position: absolute; inset: var(--zero); display: grid; place-items: center; background: radial-gradient(52% 42% at 50% 34%, rgba(47,216,184,.14), transparent 68%), #06090e; }
+  .bootm__inner { display: grid; justify-items: center; gap: var(--sp-16); width: 420px; text-align: center; }
+  .bootm__mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(140deg, var(--brand), #1b8f9c); color: var(--brand-ink); font-family: var(--font-num); font-weight: var(--fw-700); }
+  .cmp th:first-child, .cmp td:first-child { width: 180px; }
+</style>
+</head>
+<body class="review review--doc">
+
+  <div class="doc-block" style="margin-top:0">
+    <p class="eyebrow">Desktop Shell / 03</p>
+    <h1 style="margin:var(--sp-8) 0 var(--sp-12); font-family:var(--font-head); font-size:var(--fs-34); font-weight:var(--fw-600); letter-spacing:var(--ls-tight)">EXE 壳不是浏览器套个图标</h1>
+    <p class="lead">形态 B 是原生窗口：保留系统标题栏与最小化 / 最大化 / 关闭，没有地址栏、标签页和应用菜单栏；它加载的仍是同一份 <span class="mono">web/dist</span>，所以页面、HUD、桥逻辑与浏览器形态完全一致。差别只在窗口外框和启动路径。</p>
+  </div>
+
+  <!-- 01 -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">01</span>
+      <div><h2>窗口外观：原生标题栏 + 无浏览器元素</h2><p>窗口内容区就是产品页面本身，顶部没有第二层工具栏。同源硬约束：壳内静态服务与 Unity 产物必须同端口同路径，否则 WebGL 的 fetch 与 StreamingAssets 相对路径全错。</p></div>
+    </div>
+
+    <div class="window">
+      <div class="window__bar">
+        <span class="window__icon"></span>
+        <span class="window__title">Framework_1130 · 实训平台</span>
+        <span class="window__btns"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span>
+      </div>
+      <div class="window__viewport">
+        <div class="screen">
+          <div class="stage">
+            <img class="stage__art" src="./stage-valve.svg" alt="">
+            <div class="stage__veil"></div>
+          </div>
+          <header class="appbar">
+            <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
+            <span class="appbar__sep"></span>
+            <span class="appbar__crumb">器件展示 · 阀门 <span class="tag tag--plain">demo.intro.c1</span></span>
+            <span class="appbar__spacer"></span>
+            <div class="appbar__right">
+              <span class="tag tag--ok">bridge ok</span>
+              <span class="mono muted">本地服务 7701</span>
+            </div>
+          </header>
+          <div class="hud">
+            <aside class="dock dock--left panel panel--tight">
+              <div class="panel__head"><h3 class="panel__title">步骤轨</h3><span class="tag tag--brand">2 / 3</span></div>
+              <div class="steps">
+                <div class="steps__item" data-state="done"><span class="steps__idx">01</span><span class="steps__name">认识阀体结构</span><span class="tag tag--ok">完成</span></div>
+                <div class="steps__item" data-state="active"><span class="steps__idx">02</span><span class="steps__name">观察手轮与阀杆</span><span class="tag tag--brand">进行中</span></div>
+                <div class="steps__item" data-state="locked"><span class="steps__idx">03</span><span class="steps__name">记录开闭状态</span><span class="tag">未开始</span></div>
+              </div>
+            </aside>
+            <div class="bottombar">
+              <div class="bottombar__side"><div class="hint panel panel--tight"><h4 class="hint__title">操作提示</h4><p class="hint__text">拖动画布旋转视角，找到手轮与阀杆的连接位置。</p></div></div>
+              <div class="bottombar__grow"><div class="subtitle">阀杆顺时针旋转时，阀芯向下压紧阀座。</div></div>
+              <div class="bottombar__end"><div class="actions"><button class="btn btn--primary btn--sm" type="button">完成本步</button></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="win-anno">
+      <span class="tag tag--ok">原生标题栏</span>
+      <span class="tag tag--danger">无地址栏</span>
+      <span class="tag tag--danger">无标签页</span>
+      <span class="tag tag--danger">无应用菜单栏</span>
+      <span class="tag tag--plain">1600×900 · 最小 1280×720</span>
+      <span class="tag tag--plain">首帧底色 #06090e</span>
+    </div>
+  </div>
+
+  <!-- 02 -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">02</span>
+      <div><h2>页内 boot：不是原生 splash</h2><p>窗口出现后先显示页面自己的启动视图（与浏览器形态同一套），加载完成再切到 READY。这样两种形态的启动体验一致，也不需要为 EXE 单独维护一张启动图。</p></div>
+    </div>
+
+    <div class="window">
+      <div class="window__bar">
+        <span class="window__icon"></span>
+        <span class="window__title">Framework_1130 · 启动中</span>
+        <span class="window__btns"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span>
+      </div>
+      <div class="window__viewport">
+        <div class="screen">
+          <div class="bootm">
+            <div class="bootm__inner">
+              <div class="bootm__mark">F</div>
+              <div>
+                <div style="font-family:var(--font-head); font-size:var(--fs-20); font-weight:var(--fw-600)">Framework_1130</div>
+                <div class="mono muted" style="margin-top:var(--sp-6)">正在启动本地服务并加载三维资源</div>
+              </div>
+              <div class="bar bar--thick" style="width:100%"><div class="bar__fill" style="--w:38%"></div></div>
+              <div class="row row--between" style="width:100%">
+                <span class="mono muted">server 7701 · cli 7702</span>
+                <span class="mono muted">38%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">03</span>
+      <div><h2>两种形态的差异</h2><p>差异只在外壳，不在页面。同一份 <span class="mono">web/dist</span> 同时喂给浏览器与 EXE；任何页面级改动两边自动同步。</p></div>
+    </div>
+    <table class="table cmp">
+      <thead><tr><th>项</th><th>形态 A · 浏览器 web</th><th>形态 B · Windows EXE</th></tr></thead>
+      <tbody>
+        <tr><td class="table__cell-strong">外壳</td><td>浏览器标签页 + 地址栏</td><td>原生窗口标题栏，无浏览器元素</td></tr>
+        <tr><td class="table__cell-strong">站点来源</td><td>Vite dev server 或静态站点</td><td>壳内静态服务（同端口同路径）</td></tr>
+        <tr><td class="table__cell-strong">启动画面</td><td>浏览器默认白屏 → 页面 boot</td><td>首帧底色 → 页面 boot（无原生 splash）</td></tr>
+        <tr><td class="table__cell-strong">关闭行为</td><td>关标签页即结束</td><td>退出 / 崩溃 / 强杀三条回收路径，需确认无子进程与端口残留</td></tr>
+        <tr><td class="table__cell-strong">安装</td><td>无需安装</td><td>NSIS 安装包 + portable 免安装</td></tr>
+        <tr><td class="table__cell-strong">桥</td><td colspan="2">同一套：页面宿主 <span class="mono">window.__frameworkBridge</span>，preload 必须是 CommonJS，否则桥永久降级</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./app.html">&#8249; 框架状态页</a>
+    <span class="review-dock__name">desktop.html</span>
+    <a href="./index.html">回到索引 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (!t) return;
+  t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+})();
+</script>
+</body>
+</html>

@@ -18,10 +18,10 @@
 
 | 遇到的问题 | 第一站 | 顺着往下查 | 停在哪 / 判定 |
 |---|---|---|---|
-| 这个工程是干什么的、用什么引擎、本期不做什么 | `overview.md` §1/§2/§5 | 技术栈细节 → 根 `AGENTS.md` §0；本期范围 → `raw-requirement.md` 各目标「范围」 | 读到「不做」清单即可判范围；再细是需求条目 |
+| 这个工程是干什么的、用什么引擎、本期不做什么 | `overview.md` §1/§2/§5 | 技术栈细节 → 根 `overview.md` §1/§2；本期范围 → `raw-requirement.md` 各目标「范围」 | 读到「不做」清单即可判范围；再细是需求条目 |
 | 需求到底要求什么、做到什么算完成 | `raw-requirement.md` G1/G2/G3 + §总验收 | 字段形态 → `design/`；偏差 → `Review/01`；未决 → Q-xx | 需求是只读真源，不在这里找实现细节 |
 | 某个需求为什么这样定 / 历代怎么演进 | `Research/05` §2/§3 | 按问题反查 `Research/01`（演进）、`02`（任务数据）、`03`（桥资产）、`04`（坑）；要原文 → `Research/Excerpts/` 对应域 | 结论可回查到文件即停；摘录是静态快照，冲突以源文件为准 |
-| 需求文档与纪律/调研冲突、哪些没拍板 | `Review/01` §1 P0 → §2 P1 → §3 P2 | P0 四项先找负责人裁决；裁决后回写 `raw-requirement.md` 与 `AGENTS.md` | 未裁决不自行拍板（`AGENTS.md` §3.16） |
+| 需求文档与纪律/调研冲突、哪些没拍板 | `Review/01` §1 P0 → §2 P1 → §3 P2 | P0 四项先找负责人裁决；裁决后回写 `raw-requirement.md` 与 `AGENTS.md` | 未裁决不自行拍板（`AGENTS.md` §1） |
 | 数据文件长什么样、字段叫什么 | `design/data-schema.md` §2/§4 | 命名 → `design/key-naming.md`；校验/负例 → `data-schema.md` §6/§7 | 字段级真源只此一份，别处引用不复述 |
 | id / key / stepId 怎么起、什么算违规 | `design/key-naming.md` §1/§3 | 正则 → §4；业务 id 边界 → §2.3 + `raw-requirement` G1-09 | 有正则和负例即可判，不必翻调研 |
 | 数据从哪来、web 怎么保持一致 | `design/data-source.md` §3~§9 | 资源三链 → `design/assets.md`；manifest 字段 → `data-schema.md` §4.1 | Q-02/04/05/07/09/11 未裁决，按默认值开发并标注 |
@@ -39,7 +39,7 @@
 
 | 要查什么 | 去哪里 |
 |---|---|
-| 需求与阶段目标（G1/G2/G3、C-xx、Q-xx、AC-xx、七阶段） | `raw-requirement.md`（只读真源） |
+| 需求与阶段目标（G1/G2/G3、C-xx、Q-xx、AC-xx、九阶段） | `raw-requirement.md`（只读真源） |
 | 重写版需求的偏差（P0/P1/P2） | `Review/01-raw-requirement-deviation.md` |
 | 工程定位、技术栈、引擎与包版本、只读来源、本期不做 | `overview.md` |
 | 目录结构、生成物、命名规则 | `structure.md` |
@@ -60,6 +60,7 @@
 | 项目复盘（调研阶段） | `RETRO.md` |
 | Agent 协作分析（本次 team 调研 / 文档编写） | `AGENT-REVIEW.md` |
 | 阶段性总结（非收尾版） | `SUMMARY.md` |
+| UI 样式规范与交互原型（静态 mockup） | `ui-mockups/index.html`（样式总览）、`stage.html`（三维舞台 + HUD）、`desktop.html`（Desktop EXE 壳）、`app.html`（框架调试状态页）；**按参考工程真实页面重做**的 9 页：`page-boot` / `page-home` / `page-unit` / `page-session` / `page-quiz` / `page-table` / `page-knowledge` / `page-doc` / `page-records`；旧推演页 `page-static` / `page-browse` / `page-stepped` 已标 DEPRECATED。页面依据 `Research/06-参考项目页面清单.md`；令牌/组件/评审外壳在 `tokens.css` / `components.css` / `_shell.css` |
 | 还没做 / 待拍板 | **GitHub issue**（本工程不建 `TODO.md`） |
 | 分期与里程碑、验收口径 | **GitHub milestone** + `raw-requirement.md` §实现阶段 / §总验收（本工程不建 `ROADMAP.md`） |
 | 做完了什么 + 证据 | **GitHub PR merge + tag + commit log**（本工程不建 `RECORD.md`） |
@@ -72,19 +73,19 @@
 |---|---|---|
 | `TODO.md` | issue（open） | 一条一事，挂对应 milestone；做完即 close 并附证据 |
 | 待拍板项 | issue + label `status/待拍板` | 结论写入 issue 后 close；属纪律的同步回写 `AGENTS.md` |
-| `ROADMAP.md` | milestone | 需求七阶段 = 七个 milestone；验收口径仍在 `raw-requirement.md` §总验收 |
+| `ROADMAP.md` | milestone | 需求九阶段 = 九个 milestone（新增 UI 界面设计、web 壳的开发；原 web 部分改 web unity 集成调试）；验收口径仍在 `raw-requirement.md` §总验收 |
 | `RECORD.md` | PR merge + tag + commit log | 一次逻辑变更一次 PR；说明写 `cs:N`（纯 Unity 变更用 `--allow-empty` 同步版本） |
 | 已拍板口径 | issue + label `decision`（closed） | 编号 `D-YYYYMMDD-NN`；本文 `DECISION.md` 只登记**工程级固定口径**，逐条决策以 GitHub issue 为准 |
 
-[注意] 本工程尚未建立 GitHub issue / milestone 台账（`AGENTS.md` §8）。上述映射是**约定**，落地前按未决处理，先问负责人；不要因「有映射」就自行建 issue 冒充已拍板。
+[注意] 本工程尚未建立 GitHub issue / milestone 台账（`AGENTS.md` §6）。上述映射是**约定**，落地前按未决处理，先问负责人；不要因「有映射」就自行建 issue 冒充已拍板。
 
-`worklog.md` 不建：本工程无 `tools/worklog.mjs` 工时工具链，不编造生成物。博物馆的 `ui-mockups/`、`reports/` 与 `design/01~13` 是其业务专属，本工程不照搬。
+`worklog.md` 不建：本工程无 `tools/worklog.mjs` 工时工具链，不编造生成物。博物馆的 `reports/` 与 `design/01~13` 是其业务专属，本工程不照搬；`ui-mockups/` 只借鉴「令牌—组件—评审外壳」三层结构与舞台/HUD 版式口径，业务页面内容一律用本工程数据（见 §2「UI 样式规范」行与 `raw-requirement.md` UI 界面设计阶段）。
 
 ## 5 写作约定
 
 1. **五行头**：每份文档第 3 行起固定 `读者 / 类型 / 权威 / 状态 / 依赖`（需求原文与台账除外）。
 2. **单一事实源**：同一事实只写一处，别处引用不复述。判断「该写哪儿」：工程是什么 → `overview.md`；怎么搭的 → `architecture.md` / `design/`；字段键名消息 → `design/`；偏差 → `Review/`；调研依据 → `Research/`。
-3. **不发明结论**：需求未覆盖的取舍标「未决」并带 Q 编号或 D 编号，先问负责人（`AGENTS.md` §3.16）。
+3. **不发明结论**：需求未覆盖的取舍标「未决」并带 Q 编号或 D 编号，先问负责人（`AGENTS.md` §1）。
 4. **不写本机绝对路径**：指代外部资料写「只读来源 + 目录名」；`AGENTS.md` 命令速查例外（要能直接粘贴）。
 5. **无 emoji**；箭头 `→` 属排版符号可用（`AGENTS.md` §3.15）。
 6. **`.meta` 不手写**：本目录新增 `.md` 由 Unity / MCP `refresh_unity` 触发生成，提交前确认配对。

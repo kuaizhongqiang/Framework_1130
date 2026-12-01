@@ -1,0 +1,305 @@
+/* ============================================================================
+   tokens.css — Framework_1130 UI 设计令牌唯一真源
+   ----------------------------------------------------------------------------
+   规则：
+   1) 本文件只允许自定义属性，不出现组件选择器 / 元素样式；
+   2) 深色为默认（:root），浅色通过 [data-theme="light"] 覆写同名变量；
+   3) 不 @import 任何外链；字体只用系统栈（中文无衬线 / 拉丁无衬线 / 等宽读数）；
+   4) 变量名保持稳定，只改值；归档页依赖同名变量，不得改名。
+   ============================================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* ── 表面 ─────────────────────────────────────────────────────── */
+  --bg: #0a0c11;
+  --bg-raised: #12161e;
+  --bg-sunken: #07090e;
+  --bg-glass: rgba(14, 18, 26, .72);
+  --bg-hover: rgba(255, 255, 255, .06);
+  --bg-active: rgba(255, 255, 255, .10);
+  --bg-sheet: #0e1219;
+  --overlay: rgba(4, 6, 10, .66);
+
+  /* ── 玻璃面配方（浮窗 / 浮条 / 弹窗共用） ─────────────────────
+     上一版只有 --bg-glass + .16 描边 + .06 内高光，在近黑舞台上等于没有边缘。
+     这里把「填充 / 顶部高光 / 语义染色 / 三层描边 / 投影」拆成独立令牌，
+     组件只组合，不再自己写 rgba。 */
+  --glass-fill: rgba(16, 21, 30, .74);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .028) 34%, rgba(255, 255, 255, 0) 100%);
+  --glass-tint: linear-gradient(148deg, rgba(47, 216, 184, .07), rgba(111, 168, 245, .045) 44%, rgba(255, 255, 255, 0) 72%);
+  --glass-edge: rgba(255, 255, 255, .22);
+  --glass-edge-hi: rgba(255, 255, 255, .52);
+  --glass-edge-lo: rgba(0, 0, 0, .62);
+  --glass-shadow: 0 30px 60px -28px rgba(0, 0, 0, .96), 0 4px 14px -6px rgba(0, 0, 0, .7);
+  --glass-blur: 18px;
+  --glass-sat: 160%;
+
+  /* ── 文字 ─────────────────────────────────────────────────────── */
+  --fg: #e9edf4;
+  --fg-2: #a9b2c1;
+  --fg-3: #6d7787;
+  --fg-inverse: #08111a;
+
+  /* ── 线 ───────────────────────────────────────────────────────── */
+  --line: rgba(255, 255, 255, .075);
+  --line-strong: rgba(255, 255, 255, .16);
+  --grid-line: rgba(255, 255, 255, .035);
+  --hairline: rgba(255, 255, 255, .12);
+
+  /* ── 主色（青绿：可操作 / 正常 / 当前步） ─────────────────────── */
+  --brand: #2fd8b8;
+  --brand-soft: rgba(47, 216, 184, .13);
+  --brand-strong: #7af0d6;
+  --brand-ink: #032420;
+
+  /* ── 语义色 ───────────────────────────────────────────────────── */
+  --ok: #4fd08a;
+  --ok-soft: rgba(79, 208, 138, .13);
+  --warn: #f0b45c;
+  --warn-soft: rgba(240, 180, 92, .13);
+  --danger: #f2705f;
+  --danger-soft: rgba(242, 112, 95, .13);
+  --info: #6fa8f5;
+  --info-soft: rgba(111, 168, 245, .13);
+
+  /* ── 三维舞台（WebGL 画布示意用色） ──────────────────────────── */
+  --stage-sky-top: #1a2c40;
+  --stage-sky-bottom: #080d14;
+  --stage-floor: #0c161f;
+  --stage-grid: rgba(110, 200, 220, .17);
+  --stage-glow: rgba(70, 220, 200, .20);
+  --stage-metal-hi: #8fa6bd;
+  --stage-metal-mid: #4b5f75;
+  --stage-metal-lo: #212d3b;
+
+  /* ── 字族 ─────────────────────────────────────────────────────── */
+  --font-cjk: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Source Han Sans SC", "Noto Sans SC", sans-serif;
+  --font-en: "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-num: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+  --font-body: var(--font-en), var(--font-cjk);
+  --font-head: var(--font-en), var(--font-cjk);
+
+  /* ── 字号 ─────────────────────────────────────────────────────── */
+  --fs-10: 10px;
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-28: 28px;
+  --fs-34: 34px;
+  --fs-hero: clamp(26px, 2.6vw, 38px);
+
+  --lh-tight: 1.22;
+  --lh-snug: 1.42;
+  --lh-body: 1.65;
+  --lh-num: 1;
+  --ls-tight: -.015em;
+  --ls-ui: .01em;
+  --ls-wide: .04em;
+  --ls-caps: .13em;
+  --ls-num: .01em;
+  --fw-400: 400;
+  --fw-500: 500;
+  --fw-600: 600;
+  --fw-700: 700;
+
+  /* ── 间距 ─────────────────────────────────────────────────────── */
+  --sp-0: 0px;
+  --sp-2: 2px;
+  --sp-4: 4px;
+  --sp-6: 6px;
+  --sp-8: 8px;
+  --sp-10: 10px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-20: 20px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-40: 40px;
+  --sp-48: 48px;
+  --sp-64: 64px;
+  --sp-80: 80px;
+
+  /* ── 圆角 ─────────────────────────────────────────────────────── */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+
+  /* ── 阴影 ─────────────────────────────────────────────────────── */
+  --sh-1: 0 1px 2px rgba(0, 0, 0, .45);
+  --sh-2: 0 10px 28px -14px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .045);
+  --sh-3: 0 32px 64px -28px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .06);
+  --sh-glow: 0 0 0 1px var(--brand-soft), 0 0 28px -6px rgba(47, 216, 184, .45);
+  --shadow-none: none;
+
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 320ms;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+
+  /* ── 控件与线 ─────────────────────────────────────────────────── */
+  --bw-1: 1px;
+  --bw-2: 2px;
+  --focus-w: 2px;
+  --focus-offset: 2px;
+  --h-ctl-sm: 28px;
+  --h-ctl: 36px;
+  --h-ctl-lg: 44px;
+  --h-topbar: 56px;
+  --h-progress: 4px;
+  --op-disabled: .42;
+
+  /* ── 布局 ─────────────────────────────────────────────────────── */
+  --measure: 62ch;
+  --w-prose-narrow: 30ch;
+  --w-sheet-idx: 56px;
+  --w-type-col: 92px;
+  --w-panel: 360px;
+  --w-aside: 300px;
+  --w-rail: 268px;
+  --z-shell: 60;
+
+  /* ── 舞台 / HUD 分层（Unity canvas 为唯一底画布）────────────────── */
+  --z-stage: 0;          /* canvas#unity-canvas：铺满产品屏最底 */
+  --z-hud: 30;           /* 顶栏 / 步骤轨 / 提示 / 字幕 */
+  --z-drawer: 40;        /* 浮层面板 / 抽屉 */
+  --z-mask: 50;          /* 全屏遮罩 / 加载 / Modal */
+  --stage-frame: 1px;
+  --stage-label-size: 11px;
+
+  /* ── 计算辅助 ─────────────────────────────────────────────────── */
+  --zero: 0;
+  --zero-pct: 0%;
+  --full: 100%;
+  --fr-1: 1fr;
+  --grow-1: 1;
+  --blur-mask: 14px;
+  --blur-stage: 3px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #e9edf2;
+  --bg-raised: #ffffff;
+  --bg-sunken: #dfe5ec;
+  --bg-glass: rgba(255, 255, 255, .80);
+  --bg-hover: rgba(16, 24, 36, .055);
+  --bg-active: rgba(16, 24, 36, .09);
+  --bg-sheet: #f7f9fc;
+  --overlay: rgba(20, 26, 34, .40);
+
+  /* 浅色下玻璃是「白纸压在有纹理的底上」：靠 1px 亮边 + 冷色投影立起来 */
+  --glass-fill: rgba(255, 255, 255, .86);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .62) 38%, rgba(255, 255, 255, .38) 100%);
+  --glass-tint: linear-gradient(148deg, rgba(14, 143, 124, .06), rgba(47, 95, 158, .04) 44%, rgba(255, 255, 255, 0) 72%);
+  --glass-edge: rgba(16, 24, 36, .18);
+  --glass-edge-hi: rgba(255, 255, 255, 1);
+  --glass-edge-lo: rgba(16, 24, 36, .12);
+  --glass-shadow: 0 24px 48px -26px rgba(16, 24, 36, .38), 0 3px 10px -4px rgba(16, 24, 36, .16);
+  --glass-blur: 16px;
+  --glass-sat: 120%;
+
+  --fg: #121822;
+  --fg-2: #47515f;
+  --fg-3: #78828f;
+  --fg-inverse: #ffffff;
+
+  --line: rgba(16, 24, 36, .12);
+  --line-strong: rgba(16, 24, 36, .24);
+  --grid-line: rgba(16, 24, 36, .05);
+  --hairline: rgba(16, 24, 36, .16);
+
+  --brand: #0e8f7c;
+  --brand-soft: rgba(14, 143, 124, .11);
+  --brand-strong: #0a6f60;
+  --brand-ink: #ffffff;
+
+  --ok: #1f8a56;
+  --ok-soft: rgba(31, 138, 86, .11);
+  --warn: #a06a10;
+  --warn-soft: rgba(160, 106, 16, .11);
+  --danger: #b23f2f;
+  --danger-soft: rgba(178, 63, 47, .11);
+  --info: #2f5f9e;
+  --info-soft: rgba(47, 95, 158, .11);
+
+  /* 浅色主题下舞台仍保持深色：三维画面不会因为页面主题变白 */
+  --stage-sky-top: #1a2c40;
+  --stage-sky-bottom: #080d14;
+  --stage-floor: #0c161f;
+  --stage-grid: rgba(110, 200, 220, .17);
+  --stage-glow: rgba(70, 220, 200, .20);
+  --stage-metal-hi: #8fa6bd;
+  --stage-metal-mid: #4b5f75;
+  --stage-metal-lo: #212d3b;
+
+  --sh-1: 0 1px 2px rgba(16, 24, 36, .10);
+  --sh-2: 0 12px 28px -18px rgba(16, 24, 36, .40), inset 0 1px 0 rgba(255, 255, 255, .9);
+  --sh-3: 0 32px 60px -30px rgba(16, 24, 36, .45), inset 0 1px 0 rgba(255, 255, 255, .9);
+  --sh-glow: 0 0 0 1px var(--brand-soft), 0 0 24px -8px rgba(14, 143, 124, .35);
+}
+
+/* ── 舞台表面：压在三维画布上的所有东西永远是深色 ────────────────────────
+   浅色主题只改变「文档页」与评审外壳；带画布的页面（.screen:has(> .stage)）
+   与显式标注 .on-stage 的容器强制回到深色令牌，否则 HUD 会在浅色下失去对比。
+   ────────────────────────────────────────────────────────────────────── */
+.on-stage,
+.screen:has(> .stage) {
+  color-scheme: dark;
+
+  --bg: #0a0c11;
+  --bg-raised: #12161e;
+  --bg-sunken: #07090e;
+  --bg-glass: rgba(14, 18, 26, .72);
+  --bg-hover: rgba(255, 255, 255, .06);
+  --bg-active: rgba(255, 255, 255, .10);
+  --bg-sheet: #0e1219;
+  --overlay: rgba(4, 6, 10, .66);
+
+  --glass-fill: rgba(16, 21, 30, .74);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .028) 34%, rgba(255, 255, 255, 0) 100%);
+  --glass-tint: linear-gradient(148deg, rgba(47, 216, 184, .07), rgba(111, 168, 245, .045) 44%, rgba(255, 255, 255, 0) 72%);
+  --glass-edge: rgba(255, 255, 255, .22);
+  --glass-edge-hi: rgba(255, 255, 255, .52);
+  --glass-edge-lo: rgba(0, 0, 0, .62);
+  --glass-shadow: 0 30px 60px -28px rgba(0, 0, 0, .96), 0 4px 14px -6px rgba(0, 0, 0, .7);
+  --glass-blur: 18px;
+  --glass-sat: 160%;
+
+  --fg: #e9edf4;
+  --fg-2: #a9b2c1;
+  --fg-3: #6d7787;
+  --fg-inverse: #08111a;
+
+  --line: rgba(255, 255, 255, .075);
+  --line-strong: rgba(255, 255, 255, .16);
+  --grid-line: rgba(255, 255, 255, .035);
+  --hairline: rgba(255, 255, 255, .12);
+
+  --brand: #2fd8b8;
+  --brand-soft: rgba(47, 216, 184, .13);
+  --brand-strong: #7af0d6;
+  --brand-ink: #032420;
+
+  --ok: #4fd08a;
+  --ok-soft: rgba(79, 208, 138, .13);
+  --warn: #f0b45c;
+  --warn-soft: rgba(240, 180, 92, .13);
+  --danger: #f2705f;
+  --danger-soft: rgba(242, 112, 95, .13);
+  --info: #6fa8f5;
+  --info-soft: rgba(111, 168, 245, .13);
+
+  --sh-1: 0 1px 2px rgba(0, 0, 0, .45);
+  --sh-2: 0 10px 28px -14px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .045);
+  --sh-3: 0 32px 64px -28px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .06);
+  --sh-glow: 0 0 0 1px var(--brand-soft), 0 0 28px -6px rgba(47, 216, 184, .45);
+}

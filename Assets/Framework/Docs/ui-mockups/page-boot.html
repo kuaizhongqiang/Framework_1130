@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>启动 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .boot {
+    position: absolute;
+    inset: var(--zero);
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(52% 42% at 50% 34%, rgba(47, 216, 184, .16), transparent 68%),
+      radial-gradient(70% 60% at 50% 120%, rgba(31, 72, 110, .30), transparent 70%),
+      #06090e;
+  }
+  .boot__inner { display: grid; justify-items: center; gap: var(--sp-20); width: 520px; text-align: center; }
+  .boot__mark {
+    display: grid; place-items: center;
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(140deg, var(--brand), #1b8f9c);
+    color: var(--brand-ink);
+    font-family: var(--font-num); font-size: var(--fs-24); font-weight: var(--fw-700);
+    box-shadow: 0 18px 40px -18px rgba(47, 216, 184, .8);
+  }
+  .boot__name { margin: var(--zero); font-family: var(--font-head); font-size: var(--fs-24); font-weight: var(--fw-600); letter-spacing: var(--ls-tight); }
+  .boot__sub { margin: var(--zero); color: var(--fg-3); font-size: var(--fs-13); }
+  .boot__bar { width: 100%; margin-top: var(--sp-8); }
+  .boot__pct { display: flex; justify-content: space-between; margin-top: var(--sp-8); color: var(--fg-3); font-family: var(--font-num); font-size: var(--fs-11); }
+
+  .chain {
+    position: absolute;
+    left: var(--sp-24);
+    bottom: var(--sp-24);
+    z-index: var(--z-hud);
+    display: grid;
+    gap: var(--sp-6);
+    width: 320px;
+  }
+  .chain__row { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: var(--sp-10); padding: var(--sp-6) var(--sp-10); border-radius: var(--r-sm); background: rgba(255, 255, 255, .03); font-size: var(--fs-12); color: var(--fg-3); }
+  .chain__row[data-s="ok"] { color: var(--fg-2); }
+  .chain__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fg-3); }
+  .chain__row[data-s="ok"] .chain__dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .chain__row[data-s="run"] .chain__dot { background: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); animation: pulse 1.4s infinite; }
+  .chain__row[data-s="wait"] .chain__dot { background: var(--fg-3); opacity: .5; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .chain__name { font-family: var(--font-num); font-size: var(--fs-11); }
+
+  .boot__meta { position: absolute; right: var(--sp-24); bottom: var(--sp-24); z-index: var(--z-hud); display: grid; gap: var(--sp-2); text-align: right; color: var(--fg-3); font-family: var(--font-num); font-size: var(--fs-10); }
+
+  .boot-fail { position: absolute; inset: var(--zero); z-index: var(--z-mask); display: grid; place-items: center; background: rgba(6, 9, 14, .92); }
+  .boot-fail__card { width: min(560px, 84%); display: grid; gap: var(--sp-16); padding: var(--sp-24); border: var(--bw-1) solid rgba(242, 112, 95, .40); border-radius: var(--r-xl); background: var(--bg-raised); box-shadow: var(--sh-3); }
+  .boot-fail__path { padding: var(--sp-8) var(--sp-12); border-radius: var(--r-sm); background: var(--bg-sunken); color: var(--fg-2); font-family: var(--font-num); font-size: var(--fs-11); }
+</style>
+</head>
+<body class="review">
+
+  <div class="browser">
+    <div class="browser__chrome">
+      <div class="browser__tabs">
+        <div class="browser__lights"><i></i><i></i><i></i></div>
+        <div class="browser__tab">Framework_1130 · 启动中</div>
+        <div class="browser__tab-add">+</div>
+      </div>
+      <div class="browser__toolbar">
+        <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+        <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / boot</div>
+        <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+      </div>
+    </div>
+
+    <div class="browser__viewport">
+      <div class="screen on-stage">
+        <div class="boot">
+          <div class="boot__inner">
+            <div class="boot__mark">F</div>
+            <div>
+              <h1 class="boot__name">Framework_1130</h1>
+              <p class="boot__sub">低压电气实训平台 · 第五代框架</p>
+            </div>
+            <div class="boot__bar">
+              <div class="bar bar--thick"><div class="bar__fill" style="--w:64%"></div></div>
+              <div class="boot__pct"><span>正在加载任务目录与三维资源</span><span>64%</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chain">
+          <div class="chain__row" data-s="ok"><span class="chain__dot"></span><span class="chain__name">DataManager</span><span>就绪 · 12ms</span></div>
+          <div class="chain__row" data-s="ok"><span class="chain__dot"></span><span class="chain__name">AssetsManager</span><span>就绪 · 38ms</span></div>
+          <div class="chain__row" data-s="run"><span class="chain__dot"></span><span class="chain__name">ConnectionManager</span><span>等待桥握手</span></div>
+          <div class="chain__row" data-s="wait"><span class="chain__dot"></span><span class="chain__name">SceneManager</span><span>排队</span></div>
+          <div class="chain__row" data-s="wait"><span class="chain__dot"></span><span class="chain__name">CameraManager</span><span>排队</span></div>
+        </div>
+
+        <div class="boot__meta">
+          <span>build 20261201.1</span>
+          <span>schemaVersion 1</span>
+          <span>dataVersion 9f3c…a11e</span>
+        </div>
+
+        <div class="boot-fail" hidden data-boot="failed">
+          <div class="boot-fail__card">
+            <div class="row row--between">
+              <h3 class="panel__title" style="font-size:var(--fs-20)">启动失败</h3>
+              <span class="tag tag--danger">Fatal</span>
+            </div>
+            <p class="card__sub">任务目录缺少必需文件，启动已中止。页面不白屏，也不「尽量加载」。</p>
+            <div class="boot-fail__path">clips/demo.intro.c1.json · 404 Not Found</div>
+            <div class="kv">
+              <div class="kv__row"><span class="kv__key">期望路径</span><span class="kv__val">StreamingAssets/Config/clips/</span></div>
+              <div class="kv__row"><span class="kv__key">当前来源</span><span class="kv__val">StreamingAssetsSource</span></div>
+              <div class="kv__row"><span class="kv__key">manifest 记录</span><span class="kv__val">sha256 8a3f…c21d</span></div>
+            </div>
+            <div class="row" style="justify-content:flex-end">
+              <button class="btn" type="button">复制诊断信息</button>
+              <button class="btn btn--primary" type="button" data-boot="loading">重试</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-home.html">&#8249; 主菜单</a>
+    <span class="review-dock__name">page-boot.html</span>
+    <button type="button" data-boot="loading">装载中</button>
+    <button type="button" data-boot="failed">失败</button>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (t) t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+  var fail = document.querySelector('[data-boot="failed"]');
+  document.querySelectorAll('[data-boot]').forEach(function (b) {
+    b.addEventListener('click', function () { fail.hidden = b.getAttribute('data-boot') !== 'failed'; });
+  });
+})();
+</script>
+</body>
+</html>

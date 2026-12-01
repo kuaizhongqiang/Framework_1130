@@ -58,7 +58,7 @@
 
 ### 2.3 Plastic 三态与机器级忽略（深坑）
 
-- Plastic 文件有**私有 / 已添加 / 已更改**三种状态，含义不同：`cm add` 报「已排除」说明被忽略规则挡掉、文件**没有进库**，不是成功（`AGENTS.md` §6.2）。
+- Plastic 文件有**私有 / 已添加 / 已更改**三种状态，含义不同：`cm add` 报「已排除」说明被忽略规则挡掉、文件**没有进库**，不是成功（`pitfalls.md` §2）。
 - 忽略有两处：工作区 `ignore.conf` 与机器级 `%LOCALAPPDATA%\plastic4\ignore.conf`；后者不在仓库内，换机器可能行为不同。
 - 判据只看 `cm status --all --xml` 与 `cm log ... --xml`，不看控制台中文回显（ACP=936）。
 
@@ -76,7 +76,7 @@
 
 ## 4 中文与编码
 
-- 本机 **ACP=936**，控制台中文回显不可信：正确中文会显示成乱码，乱码也可能显示成问号。一律以**文件字节**为准，提交后回读原始字节复核（红线 12、`AGENTS.md` §6.1）。
+- 本机 **ACP=936**，控制台中文回显不可信：正确中文会显示成乱码，乱码也可能显示成问号。一律以**文件字节**为准，提交后回读原始字节复核（红线 12、`pitfalls.md` §1）。
 - 提交说明一律写进 **UTF-8 无 BOM 文件**再用 `-F` / `--commentsfile` 传入；**禁 `-m "中文"`**（Plastic 也不要命令行 `-c` 直接传中文）。
 - `.ps1` 的注释与输出**只用 ASCII**：PowerShell 5.1 把无 BOM 的 UTF-8 按 ANSI 解码，脚本含中文注释会导致引号配对失败/语法错误。
 - 无 emoji：代码、日志、文档、提交说明都不出现；日志用 ASCII 标签 `[OK]` `[WARN]` `[FAIL]`；正文箭头 `→` 属排版符号可用（红线 15）。
@@ -89,11 +89,11 @@
 |---|---|---|
 | `TODO.md` | issue（open） | 一条一事，挂对应 milestone；做完即 close 并附证据 |
 | 待拍板项 | issue + label `status/待拍板` | 结论写入 issue 后 close；属纪律的同步回写 `AGENTS.md` |
-| `ROADMAP.md` | milestone | 需求七阶段 = 七个 milestone；验收口径仍在 `raw-requirement.md` §总验收 |
+| `ROADMAP.md` | milestone | 需求九阶段 = 九个 milestone（新增 UI 界面设计、web 壳的开发；原 web 部分改 web unity 集成调试）；验收口径仍在 `raw-requirement.md` §总验收 |
 | `RECORD.md` | PR merge + tag + commit log | 一次逻辑变更一次 PR；说明写 `cs:N`（纯 Unity 变更用 `--allow-empty` 同步版本） |
 | 已拍板口径 | issue + label `decision`（closed） | 编号 `D-YYYYMMDD-NN`；`DECISION.md` 只登记工程级固定口径，逐条以 GitHub issue 为准 |
 
-**本工程尚未建立 issue / milestone 台账**（`AGENTS.md` §8）：上述映射只是**约定**，落地前一律按未决处理，先问负责人；不要因为「有映射」就自行建 issue 冒充已拍板。`Review/01-raw-requirement-deviation.md` 的 D-02（web/tools/contracts 未放行）仍待裁决；D-10（`CODEBUDDY.md` 不在白名单）已随 2026-11-30 口径变更消解。
+**本工程尚未建立 issue / milestone 台账**（`AGENTS.md` §6）：上述映射只是**约定**，落地前一律按未决处理，先问负责人；不要因为「有映射」就自行建 issue 冒充已拍板。`Review/01-raw-requirement-deviation.md` 的 D-02（web/tools/contracts 未放行）仍待裁决；D-10（`CODEBUDDY.md` 不在白名单）已随 2026-11-30 口径变更消解。
 
 ## 6 当前状态（实读留痕）
 
@@ -107,4 +107,4 @@
   - `dcdd2c3 docs(agents): 落地双仓库提交流程`
 - `git -C f:/Project/Framework_1130 status --short` 本次输出为空（工作区干净，无未提交改动）。
 - **Plastic**：`cm status --header` 实读为 `/main@Framework_1130@tj_kuaiprojcet@cloud.cn (cs:3 - head)`；`cm log --xml --encoding=utf-8` 实读最新变更集 `ChangesetId=3`，说明为 `chore(repo): LICENSE 归 GitHub 文本通道`（与 GitHub `2c3eecd` 对应）。后续以 `cm log` 为准。
-- 与版本控制无关的现状（骨架态、占位管理器、未装 Addressables、无测试程序集等）见 `overview.md` 与 `AGENTS.md` §2.1 / §6.5，本文不复述。
+- 与版本控制无关的现状（骨架态、占位管理器、未装 Addressables、无测试程序集等）见 `overview.md` 与 `architecture.md` §2 / `pitfalls.md` §5，本文不复述。
