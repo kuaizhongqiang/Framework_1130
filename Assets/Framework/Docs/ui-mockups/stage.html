@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>舞台与界面 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .layers { display: grid; gap: 14px; }
+  .layer { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: var(--sp-20); padding: var(--sp-20) var(--sp-24); border: var(--bw-1) solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-raised); }
+  .layer__z { font-family: var(--font-num); font-size: var(--fs-12); color: var(--brand); }
+  .layer__name { font-size: var(--fs-14); font-weight: var(--fw-600); }
+  .layer__desc { color: var(--fg-3); font-size: var(--fs-13); }
+  .layer--1 { margin-right: 120px; background: linear-gradient(120deg, #16283a, #0a121b); border-color: rgba(127, 210, 228, .28); }
+  .layer--2 { margin-inline: 60px; background: var(--bg-glass); }
+  .layer--3 { margin-left: 120px; background: linear-gradient(120deg, var(--bg-raised), #1a2230); }
+
+  .minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-20); }
+  .mini { position: relative; border: var(--bw-1) solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; aspect-ratio: 16 / 9; background: #05070a; }
+  .mini__cap { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-8); margin-top: var(--sp-10); color: var(--fg-3); font-size: var(--fs-12); }
+  .mini__cap b { color: var(--fg-2); font-weight: var(--fw-500); }
+  .mini--check { background-color: #0b1017; background-image: repeating-conic-gradient(rgba(255,255,255,.045) 0 25%, transparent 0 50%); background-size: 18px 18px; }
+  .mini .screen { position: absolute; inset: 0; }
+  .mini .screen--bare { background: transparent; }
+  .mini .appbar { height: 34px; padding-inline: var(--sp-10); }
+  .mini .appbar__brand { font-size: var(--fs-11); }
+  .mini .dock { width: 132px; top: calc(34px + var(--sp-10)); left: var(--sp-10); bottom: auto; }
+  .mini .steps__item:nth-child(3) { display: none; }
+  .mini .bottombar { left: var(--sp-8); right: var(--sp-8); bottom: var(--sp-8); gap: var(--sp-8); }
+  .mini .bottombar__side { width: 110px; max-width: none; }
+  .mini .bottombar__end { min-width: 0; }
+  .mini .subtitle { white-space: nowrap; overflow: hidden; padding: 2px 8px; }
+  .mini .bottombar__side { width: 120px; }
+  .mini .panel { padding: var(--sp-8); }
+  .mini .steps__item { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-10); grid-template-columns: 14px 1fr; }
+  .mini .steps__item .tag { display: none; }
+  .mini .panel__head { margin-bottom: var(--sp-6); }
+  .mini .panel__title { font-size: var(--fs-10); }
+  .mini .tag { font-size: 9px; padding: 0 4px; }
+  .mini .btn { min-height: 18px; font-size: 9px; padding: 0 6px; border-radius: 4px; }
+  .mini .hint__title { font-size: var(--fs-10); }
+  .mini .hint__text { display: none; }
+  .mini .subtitle { font-size: 9px; padding: 2px 8px; }
+
+  .layer-table th:first-child, .layer-table td:first-child { width: 150px; }
+  .state-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8); margin-top: var(--sp-16); }
+  .state-bar__label { color: var(--fg-3); font-size: var(--fs-12); margin-right: var(--sp-4); }
+</style>
+</head>
+<body class="review review--doc">
+
+  <div class="doc-block" style="margin-top:0">
+    <p class="eyebrow">Stage &amp; Interface / 01</p>
+    <h1 style="margin:var(--sp-8) 0 var(--sp-12); font-family:var(--font-head); font-size:var(--fs-34); font-weight:var(--fw-600); letter-spacing:var(--ls-tight)">舞台是画布，界面是浮在上面的 web 层</h1>
+    <p class="lead">这个产品只有一个页面。页面底层是一张铺满的 Unity WebGL 画布（舞台），上层是透明 HUD 与可覆盖的 web 页面（界面）。两者不是两个产品，是同一页面的两层。下面先看合成结果，再看拆开后的三层。</p>
+  </div>
+
+  <!-- ── 01 产品实况 ─────────────────────────────────────────────── -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">01</span>
+      <div><h2>合成结果：一个页面</h2><p>浏览器里打开的就是它。顶栏、步骤轨、提示、字幕都是 HTML 元素，压在画布之上；三维画面本身由 Unity 渲染，web 侧不画任何伪三维。</p></div>
+    </div>
+
+    <div class="browser">
+      <div class="browser__chrome">
+        <div class="browser__tabs">
+          <div class="browser__lights"><i></i><i></i><i></i></div>
+          <div class="browser__tab">实训会话 · 器件展示 · 阀门</div>
+          <div class="browser__tab-add">+</div>
+        </div>
+        <div class="browser__toolbar">
+          <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+          <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / session?clip=demo.intro.c1&amp;step=s02</div>
+          <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+        </div>
+      </div>
+      <div class="browser__viewport">
+        <div class="screen" id="stage-screen">
+          <div class="stage">
+            <img class="stage__art" src="./stage-valve.svg" alt="三维舞台：展台上的阀门模型">
+            <div class="stage__veil"></div>
+            <span class="stage__tag">WEBGL CANVAS · 示意画面</span>
+          </div>
+
+          <header class="appbar">
+            <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
+            <span class="appbar__sep"></span>
+            <span class="appbar__crumb">器件展示 · 阀门 <span class="tag tag--plain">demo.intro.c1</span></span>
+            <span class="appbar__spacer"></span>
+            <div class="appbar__right">
+              <span class="tag tag--ok">bridge ok</span>
+              <span class="mono muted">00:42</span>
+              <button class="btn btn--sm btn--ghost" type="button">帮助</button>
+              <button class="btn btn--sm" type="button">设置</button>
+            </div>
+          </header>
+
+          <div class="hud">
+            <aside class="dock dock--left panel panel--tight">
+              <div class="panel__head"><h3 class="panel__title">步骤轨</h3><span class="tag tag--brand">2 / 3</span></div>
+              <div class="steps">
+                <div class="steps__item" data-state="done"><span class="steps__idx">01</span><span class="steps__name">认识阀体结构</span><span class="tag tag--ok">完成</span></div>
+                <div class="steps__item" data-state="active"><span class="steps__idx">02</span><span class="steps__name">观察手轮与阀杆</span><span class="tag tag--brand">进行中</span></div>
+                <div class="steps__item" data-state="locked"><span class="steps__idx">03</span><span class="steps__name">记录开闭状态</span><span class="tag">未开始</span></div>
+              </div>
+              <div class="bar" style="margin-top:var(--sp-12)"><div class="bar__fill" style="--w:66%"></div></div>
+            </aside>
+
+            <div class="bottombar">
+              <div class="bottombar__side">
+                <div class="hint panel panel--tight">
+                  <h4 class="hint__title">操作提示 <span class="tag tag--info">observe</span></h4>
+                  <p class="hint__text">拖动画布旋转视角，找到手轮与阀杆的连接位置。</p>
+                  <div class="row">
+                    <button class="btn btn--primary btn--sm" type="button">完成本步</button>
+                    <button class="btn btn--sm" type="button">跳过</button>
+                  </div>
+                </div>
+              </div>
+              <div class="bottombar__grow">
+                <div class="subtitle">阀杆顺时针旋转时，阀芯向下压紧阀座，通路关闭。</div>
+              </div>
+              <div class="bottombar__end">
+                <div class="actions">
+                  <button class="btn btn--sm" type="button" data-act="float">知识浮窗</button>
+                  <button class="btn btn--sm" type="button" data-act="modal">退出</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="hud-state" data-scene="paused" hidden>
+              <div class="hud-state__card">
+                <div><p class="eyebrow">Paused</p><h3 class="panel__title" style="font-size:var(--fs-20);margin-top:var(--sp-8)">已暂停</h3></div>
+                <p class="card__sub">页面发 <span class="mono">app.pause = true</span>，Unity 停止位移与转向；画布不卸载，恢复后从原视角继续。</p>
+                <div class="row"><button class="btn btn--primary" type="button" data-act="reset">继续</button><button class="btn" type="button">返回主菜单</button></div>
+              </div>
+            </div>
+
+            <div class="hud-state" data-scene="done" hidden>
+              <div class="hud-state__card">
+                <div><p class="eyebrow">Completed</p><h3 class="panel__title" style="font-size:var(--fs-20);margin-top:var(--sp-8)">本片段完成</h3></div>
+                <p class="card__sub">三步全部通过，用时 4 分 12 秒。结果已写入结果表格。</p>
+                <div class="row"><button class="btn btn--primary" type="button">查看结果表格</button><button class="btn" type="button" data-act="reset">留在本页</button></div>
+              </div>
+            </div>
+
+            <div class="hud-loading" data-scene="loading" hidden>
+              <div class="hud-loading__card">
+                <p class="eyebrow">Loading</p>
+                <b style="font-size:var(--fs-16)">正在加载阀门模型与贴图</b>
+                <p class="card__sub">进度来自 Unity 的 <span class="mono">loading.start / loading.end</span>，不是页面自造。</p>
+                <div class="bar bar--thick" style="width:100%"><div class="bar__fill" style="--w:64%"></div></div>
+                <span class="mono muted">64% · 单元切换最短停留 900ms</span>
+              </div>
+            </div>
+
+            <div class="float-layer" data-scene="float" hidden>
+              <div class="panel">
+                <div class="panel__head"><h3 class="panel__title">知识浮窗 · 闸阀</h3><button class="btn btn--quiet btn--sm" type="button" data-act="reset">收起</button></div>
+                <p class="card__sub">浮窗无遮罩、不锁画布：可以一边看说明一边继续旋转模型。缩起后变成右下角小胶囊。</p>
+              </div>
+            </div>
+
+            <div class="modal-layer" data-scene="modal" hidden>
+              <div class="modal-layer__card">
+                <div class="panel__head"><h3 class="panel__title">退出本片段？</h3><span class="tag tag--warn">阻塞画布</span></div>
+                <p class="card__sub">Modal 打开期间页面发 <span class="mono">player.lock = true</span>，画布不再响应旋转；关闭后立刻解锁。当前进度保留。</p>
+                <div class="row" style="justify-content:flex-end"><button class="btn btn--ghost" type="button" data-act="reset">取消</button><button class="btn btn--danger" type="button">确认退出</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="state-bar">
+      <span class="state-bar__label">状态演示</span>
+      <button class="btn btn--sm" type="button" data-act="reset">进行中</button>
+      <button class="btn btn--sm" type="button" data-act="paused">暂停</button>
+      <button class="btn btn--sm" type="button" data-act="loading">加载</button>
+      <button class="btn btn--sm" type="button" data-act="float">知识浮窗</button>
+      <button class="btn btn--sm" type="button" data-act="modal">Modal</button>
+      <button class="btn btn--sm" type="button" data-act="done">完成</button>
+    </div>
+  </div>
+
+  <!-- ── 02 三层拆解 ─────────────────────────────────────────────── -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">02</span>
+      <div><h2>拆开看：三层叠成一页</h2><p>画布层永远是满屏最底；HUD 层是一张透明网，只有按钮和面板自己接收鼠标；覆盖层整页盖上来时，画布还在下面跑，只是被挡住。</p></div>
+    </div>
+
+    <div class="minis">
+      <figure style="margin:0">
+        <div class="mini">
+          <div class="screen">
+            <div class="stage"><img class="stage__art" src="./stage-valve.svg" alt=""><div class="stage__veil"></div></div>
+          </div>
+        </div>
+        <figcaption class="mini__cap"><b>① 画布层 z0</b><span>Unity 渲染</span></figcaption>
+      </figure>
+
+      <figure style="margin:0">
+        <div class="mini mini--check">
+          <div class="screen screen--bare">
+            <header class="appbar">
+              <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
+              <span class="appbar__spacer"></span>
+              <span class="tag tag--ok">bridge ok</span>
+            </header>
+            <div class="hud">
+              <aside class="dock dock--left panel panel--tight">
+                <div class="panel__head"><h3 class="panel__title">步骤轨</h3><span class="tag tag--brand">2 / 3</span></div>
+                <div class="steps">
+                  <div class="steps__item" data-state="done"><span class="steps__idx">01</span><span class="steps__name">认识阀体结构</span></div>
+                  <div class="steps__item" data-state="active"><span class="steps__idx">02</span><span class="steps__name">观察手轮</span></div>
+                  <div class="steps__item" data-state="locked"><span class="steps__idx">03</span><span class="steps__name">记录状态</span></div>
+                </div>
+              </aside>
+              <div class="bottombar">
+                <div class="bottombar__side"><div class="hint panel panel--tight"><h4 class="hint__title">操作提示</h4></div></div>
+                <div class="bottombar__grow"><div class="subtitle">字幕</div></div>
+                <div class="bottombar__end"><div class="actions"><button class="btn btn--primary btn--sm" type="button">完成本步</button></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="mini__cap"><b>② HUD 层 z30</b><span>HTML 浮层</span></figcaption>
+      </figure>
+
+      <figure style="margin:0">
+        <div class="mini">
+          <div class="screen">
+            <div class="stage"><img class="stage__art" src="./stage-valve.svg" alt=""><div class="stage__veil"></div></div>
+            <header class="appbar">
+              <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
+              <span class="appbar__spacer"></span>
+              <span class="tag tag--ok">bridge ok</span>
+            </header>
+            <div class="hud">
+              <aside class="dock dock--left panel panel--tight">
+                <div class="panel__head"><h3 class="panel__title">步骤轨</h3><span class="tag tag--brand">2 / 3</span></div>
+                <div class="steps">
+                  <div class="steps__item" data-state="done"><span class="steps__idx">01</span><span class="steps__name">认识阀体结构</span></div>
+                  <div class="steps__item" data-state="active"><span class="steps__idx">02</span><span class="steps__name">观察手轮</span></div>
+                </div>
+              </aside>
+              <div class="bottombar">
+                <div class="bottombar__side"><div class="hint panel panel--tight"><h4 class="hint__title">操作提示</h4></div></div>
+                <div class="bottombar__grow"><div class="subtitle">字幕</div></div>
+                <div class="bottombar__end"><div class="actions"><button class="btn btn--primary btn--sm" type="button">完成本步</button></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="mini__cap"><b>① + ② 合成</b><span>= 产品页面</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="layers" style="margin-top:var(--sp-32)">
+      <div class="layer layer--3">
+        <span class="layer__z">z50</span>
+        <div><div class="layer__name">③ 覆盖层 · Modal / 全屏页</div><div class="layer__desc">一屏只允许一个。打开时向 Unity 发 player.lock，关闭时解锁；题库、结果表格走整页覆盖。</div></div>
+        <span class="tag tag--warn">阻塞画布</span>
+      </div>
+      <div class="layer layer--2">
+        <span class="layer__z">z30</span>
+        <div><div class="layer__name">② HUD 层 · 顶栏 / 步骤轨 / 提示 / 字幕</div><div class="layer__desc">根容器 pointer-events:none，只有子块接收点击，空白处点击直接穿透到画布，不影响旋转与拾取。</div></div>
+        <span class="tag tag--brand">穿透</span>
+      </div>
+      <div class="layer layer--1">
+        <span class="layer__z">z0</span>
+        <div><div class="layer__name">① 画布层 · &lt;canvas id="unity-canvas"&gt;</div><div class="layer__desc">由 loader 创建，铺满产品屏且不锁 16:9；页面切换时不重建，只换场景内容。</div></div>
+        <span class="tag tag--ok">常驻</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 03 层级契约 ─────────────────────────────────────────────── -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">03</span>
+      <div><h2>层级契约</h2><p>四层各管一件事，不越界。任何一层想画三维就错了，任何一层想替另一层发桥消息也错了。</p></div>
+    </div>
+    <table class="table layer-table">
+      <thead><tr><th>层</th><th>谁绘制</th><th>吃鼠标</th><th>能发什么桥消息</th><th>这一层挂了会怎样</th></tr></thead>
+      <tbody>
+        <tr><td class="table__cell-strong">① 画布 z0</td><td>Unity WebGL</td><td>是（空白处）</td><td>只发事实：<span class="mono">step.enter</span> <span class="mono">task.completed</span> <span class="mono">state.snapshot</span></td><td>整页黑屏，HUD 仍在但无内容可指</td></tr>
+        <tr><td class="table__cell-strong">② HUD z30</td><td>web</td><td>仅子块</td><td>只发命令与期望值：<span class="mono">step.next</span> <span class="mono">app.pause</span></td><td>还能操作三维，但看不到进度与提示</td></tr>
+        <tr><td class="table__cell-strong">③ 浮层 z40</td><td>web</td><td>是（面板内）</td><td>不发消息，纯前端</td><td>无影响，可随时关闭</td></tr>
+        <tr><td class="table__cell-strong">④ 覆盖层 z50</td><td>web</td><td>是（整页）</td><td><span class="mono">player.lock</span> <span class="mono">quiz.submit</span></td><td>画布继续跑但被挡住；锁未释放会卡住输入</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-home.html">下一节 · 主菜单</a>
+    <span class="review-dock__name">stage.html</span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (t) t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+
+  var screen = document.getElementById('stage-screen');
+  var scenes = screen.querySelectorAll('[data-scene]');
+  function clear() { scenes.forEach(function (el) { el.hidden = true; }); }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    clear();
+    if (act === 'reset') return;
+    var target = screen.querySelector('[data-scene="' + act + '"]');
+    if (target) target.hidden = false;
+  });
+})();
+</script>
+</body>
+</html>

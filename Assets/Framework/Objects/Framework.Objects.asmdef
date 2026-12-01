@@ -1,6 +1,6 @@
 {
     "name": "Framework.Objects",
-    "rootNamespace": "",
+    "rootNamespace": "Framework.Runtime",
     "references": [
         "Framework.Interfaces"
     ],

@@ -3,10 +3,10 @@
 读者：AI / 人
 类型：决策登记（工程级固定口径）
 权威：工程级固定口径的登记点；层级低于 `raw-requirement.md` 与 `AGENTS.md`。逐条产品 / 技术决策以 GitHub issue（label `decision`，编号 `D-YYYYMMDD-NN`）为准
-状态：2026-11-30 建立；本工程尚未建立 issue / decision 台账（`AGENTS.md` §8），下列为已明确指令的就地登记，落地后逐条同步 issue
+状态：2026-11-30 建立；本工程尚未建立 issue / decision 台账（`AGENTS.md` §6），下列为已明确指令的就地登记，落地后逐条同步 issue
 依赖：`../../AGENTS.md`（纪律）、`README.md`（台账走 GitHub 的口径）、`Review/01-raw-requirement-deviation.md`（待裁决项）
 
-> 只登记**工程级固定口径**。需求待决项（`raw-requirement.md` 的 Q-01~Q-12）与审查建议（`Review/01` 的 D-01~D-13）**均不是已拍板事项**，不进本文件；负责人拍板后按 `README.md` §4 写入 GitHub issue，属纪律的再回写 `AGENTS.md`。本文件编号 `D-YYYYMMDD-NN` 与 `Review/01` 的 `D-NN` 偏差编号是两套体系，勿混用。
+> 只登记**工程级固定口径**。需求待决项（`raw-requirement.md` 的 Q-01~Q-13）与审查建议（`Review/01` 的 D-01~D-13）**均不是已拍板事项**，不进本文件；负责人拍板后按 `README.md` §4 写入 GitHub issue，属纪律的再回写 `AGENTS.md`。本文件编号 `D-YYYYMMDD-NN` 与 `Review/01` 的 `D-NN` 偏差编号是两套体系，勿混用。
 
 ## D-20261130-01 唯一手册 = AGENTS.md，其余入口只做指针
 
@@ -17,14 +17,14 @@
 ## D-20261130-02 需求真源 = raw-requirement.md，且本次发生重写（只读标注待裁决）
 
 - 口径：`Assets/Framework/Docs/raw-requirement.md` 是需求真源；2026-11-30 该文件被重写（状态行自述「重写」，实现目标由概述扩展为可执行条目，各目标标题与一句话定义保持原文）。重写带来的「只读标注 vs 重写事实」冲突已登记为 `Review/01` D-01，**待负责人裁决**，本文件不裁决。
-- 出处：`AGENTS.md` §0 / §2（`raw-requirement.md` 标「只读」）；`raw-requirement.md` 五行头与状态行；`Review/01` §1 D-01。
+- 出处：`overview.md` §1/§2、`AGENTS.md` §2（`raw-requirement.md` 标「只读」）；`raw-requirement.md` 五行头与状态行；`Review/01` §1 D-01。
 - 影响：按 `AGENTS.md`，后续 agent 默认不擅自改需求真源；重写是否追认为授权例外、标注是否改为「现行版本，变更须负责人授权」，由 D-01 裁决结果决定；裁决前不把重写后的新增条目当成已拍板口径。
 
 ## D-20261130-03 台账走 GitHub，不建本地 TODO / ROADMAP / RECORD
 
 - 口径：对标工程的 `TODO.md` / `ROADMAP.md` / `RECORD.md` 在本工程不建本地 md，分别用 GitHub issue（open）、milestone、PR merge + tag + commit log 替代；待拍板项用 issue + label `status/待拍板`；已拍板口径用 issue + label `decision`（closed），编号 `D-YYYYMMDD-NN`。
 - 出处：`README.md` §4（台账类用 GitHub 替代的口径）；`AGENTS.md` §2 文档地图末行、§8 未闭合项。
-- 影响：本文件只登记工程级固定口径，不代替 issue 台账；映射是约定，本工程 issue / milestone 尚未建立（`AGENTS.md` §8），落地前按未决处理，先问负责人，不因「有映射」就自行建 issue 冒充已拍板（`README.md` §4 末尾）。
+- 影响：本文件只登记工程级固定口径，不代替 issue 台账；映射是约定，本工程 issue / milestone 尚未建立（`AGENTS.md` §6），落地前按未决处理，先问负责人，不因「有映射」就自行建 issue 冒充已拍板（`README.md` §4 末尾）。
 
 ## D-20261130-04 记忆桶绑定 Framework_1130
 
@@ -35,7 +35,7 @@
 ## D-20261130-05 双通道同库：Unity 工程文件也提交 GitHub
 
 - 口径：本工程是纯框架设计项目、无大资产；Plastic 与 GitHub **都管同一批工程文件**（`Assets/` `Packages/` `ProjectSettings/` + 文本 + 许可证）。取消「GitHub 只管文本」与「纯 Unity 改动留空提交」的旧口径；生成目录与 VCS 元数据（`.git/` `.plastic/` `Library/` `Temp/` 等）仍不进任何通道。
-- 出处：用户已明确指令（2026-11-30）；根 `.gitignore` 白名单当日更新（含 `!/Assets/` `!/Packages/` `!/ProjectSettings/` `!/CODEBUDDY.md` `!/ignore.conf`）；`AGENTS.md` §0/§4、`repo.md` §1~§3 同批回写。
+- 出处：用户已明确指令（2026-11-30）；根 `.gitignore` 白名单当日更新（含 `!/Assets/` `!/Packages/` `!/ProjectSettings/` `!/CODEBUDDY.md` `!/ignore.conf`）；`overview.md` §1/§2/§4、`repo.md` §1~§3 同批回写。
 - 影响：偏差 `Review/01` D-10（`CODEBUDDY.md` 不在白名单）消解；D-02 剩余部分（`web/` `tools/` `contracts/` 未放行）仍待 Q-07 裁决。提交时两侧提真实文件（含成对 `.meta`），`git add -An` dry-run 实测 136 项；GitHub 说明仍带 `cs:N` 成对追溯。
 
 ## D-20261130-06 提交顺序改为先 GitHub 再 Plastic

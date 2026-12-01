@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>题库答题 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .quiz-wrap { position: absolute; inset: var(--zero); z-index: var(--z-drawer); display: grid; grid-template-rows: auto 1fr auto; }
+  .quiz-head { display: flex; align-items: center; gap: var(--sp-16); padding: var(--sp-16) var(--sp-32); border-bottom: var(--bw-1) solid var(--line); background: rgba(10, 14, 20, .72); backdrop-filter: blur(var(--blur-mask)); }
+  .quiz-body { overflow: auto; display: grid; justify-items: center; align-content: start; padding: var(--sp-40) var(--sp-32); }
+  .quiz-card { width: min(760px, 100%); display: grid; gap: var(--sp-20); }
+  .quiz-stem { margin: var(--zero); font-family: var(--font-head); font-size: var(--fs-24); font-weight: var(--fw-600); line-height: 1.45; letter-spacing: var(--ls-tight); }
+  .quiz-options { display: grid; gap: var(--sp-10); }
+  .quiz-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); padding: var(--sp-16) var(--sp-32); border-top: var(--bw-1) solid var(--line); background: rgba(10, 14, 20, .72); backdrop-filter: blur(var(--blur-mask)); }
+  .quiz-dots { display: flex; gap: var(--sp-4); }
+  .quiz-dots i { width: 22px; height: 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .12); }
+  .quiz-dots i[data-s="done"] { background: var(--ok); }
+  .quiz-dots i[data-s="now"] { background: var(--brand); }
+  .quiz-dots i[data-s="wrong"] { background: var(--danger); }
+</style>
+</head>
+<body class="review">
+
+  <div class="browser">
+    <div class="browser__chrome">
+      <div class="browser__tabs">
+        <div class="browser__lights"><i></i><i></i><i></i></div>
+        <div class="browser__tab">考核 · 接线判定 · Framework_1130</div>
+        <div class="browser__tab-add">+</div>
+      </div>
+      <div class="browser__toolbar">
+        <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+        <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / quiz?clip=demo.quiz.c1&amp;q=3</div>
+        <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+      </div>
+    </div>
+
+    <div class="browser__viewport">
+      <div class="screen">
+        <div class="stage">
+          <img class="stage__art" src="./stage-valve.svg" alt="">
+          <div class="stage__veil"></div>
+          <div class="stage__dim"></div>
+        </div>
+
+        <div class="quiz-wrap">
+          <header class="quiz-head">
+            <button class="btn btn--sm btn--quiet" type="button">&#8249; 退出考核</button>
+            <span class="appbar__sep"></span>
+            <span class="appbar__crumb">接线判定 <b>· 第 3 题 / 共 10 题</b></span>
+            <span class="appbar__spacer"></span>
+            <span class="tag tag--info">已用时 02:18</span>
+            <span class="tag">单选</span>
+          </header>
+
+          <div class="quiz-body">
+            <div class="quiz-card">
+              <div class="row row--between">
+                <span class="mono muted">demo.quiz.c1.q03</span>
+                <span class="mono muted">1 分</span>
+              </div>
+
+              <h2 class="quiz-stem">在阀门处于关闭状态时，手轮的旋转方向与阀杆的运动关系是？</h2>
+
+              <div class="quiz-options" role="radiogroup" aria-label="选项">
+                <button class="option" type="button" role="radio" aria-checked="false">
+                  <span class="option__key">A</span>
+                  <span>顺时针旋转手轮，阀杆上升，阀门打开</span>
+                </button>
+                <button class="option" type="button" role="radio" aria-checked="true">
+                  <span class="option__key">B</span>
+                  <span>顺时针旋转手轮，阀杆下降，阀芯压紧阀座</span>
+                </button>
+                <button class="option" type="button" role="radio" aria-checked="false">
+                  <span class="option__key">C</span>
+                  <span>旋转方向与阀杆运动无关，只与介质流向有关</span>
+                </button>
+                <button class="option" type="button" role="radio" aria-checked="false">
+                  <span class="option__key">D</span>
+                  <span>逆时针旋转手轮，阀杆下降，阀门关闭</span>
+                </button>
+              </div>
+
+              <div class="note note--brand">判定由 Unity 回传 <span class="mono">quiz.result</span>，页面只负责展示对错，不自行推断。</div>
+            </div>
+          </div>
+
+          <footer class="quiz-foot">
+            <div class="quiz-dots" aria-hidden="true">
+              <i data-s="done"></i><i data-s="done"></i><i data-s="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="row">
+              <button class="btn btn--ghost" type="button">上一题</button>
+              <button class="btn" type="button">标记待定</button>
+              <button class="btn btn--primary" type="button">提交并下一题</button>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-session.html">&#8249; 实训会话</a>
+    <span class="review-dock__name">page-quiz.html</span>
+    <a href="./page-table.html">结果表格 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (t) t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+  var opts = document.querySelectorAll('.option');
+  opts.forEach(function (o) {
+    o.addEventListener('click', function () {
+      opts.forEach(function (x) { x.setAttribute('aria-checked', 'false'); });
+      o.setAttribute('aria-checked', 'true');
+    });
+  });
+})();
+</script>
+</body>
+</html>

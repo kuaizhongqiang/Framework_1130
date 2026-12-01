@@ -15,7 +15,7 @@
 | `data-source.md` | G2-01~G2-05、G2-07~G2-13 | 来源链、回退、版本戳、单一真源、字段口径、哈希对账、缺失降级 | 完成（20.7 KB） |
 | `assets.md` | G2-06 | 资源三链（Default / AB / AA）、缓存键、卸载顺序、在途作废 | 完成（11.9 KB） |
 | `bridge.md` | G3-01~G3-13 | 三通道、信封、消息表、降级矩阵、频率、纯 http 判据、扩展流程 | 完成（12.8 KB） |
-| `../../contracts/bridge.json` | G3-04 | 桥消息机器可读契约源（18 条消息 / 7 种 kind，JSON 校验通过） | 完成 |
+| `../../contracts/bridge.json` | G3-04 | 桥消息机器可读契约源（18 条消息 / 7 种 kind，JSON 校验通过） | 内容完成；**通道归属待裁决**（当前 git 白名单不含 `contracts/`，Plastic 亦未纳管，属工作区孤儿文件；见 `Review/01` D-02） |
 
 ## 2 写作约定
 
@@ -35,4 +35,4 @@
 
 ## 4 落地顺序建议（不自行执行）
 
-按需求 §实现阶段：先 `data-schema` + `key-naming` → 再 `data-source` + `assets` → 再 `bridge` + `contracts/bridge.json`。每份文档先写契约、再写门禁与负例，与 C-08 的「单一入口门禁 + 负例自检」配套。
+按需求 §实现阶段：先 `data-schema` + `key-naming` → 再 `data-source` + `assets` → 再 `bridge` + `contracts/bridge.json`。UI 令牌与组件的真源在 `../ui-mockups/tokens.css` / `components.css`（UI 界面设计阶段产出）；web 骨架的字段类型生成物由 web 壳阶段产出，字段口径仍以 `data-schema.md` 为准。每份契约先写文档、再写门禁与负例，与 C-08 配套。

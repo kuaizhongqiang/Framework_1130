@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主菜单 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .menu {
+    position: absolute;
+    left: var(--sp-24);
+    top: calc(var(--h-topbar) + var(--sp-32));
+    z-index: var(--z-hud);
+    width: 400px;
+    display: grid;
+    gap: var(--sp-24);
+  }
+  .menu__title { margin: var(--zero); font-family: var(--font-head); font-size: var(--fs-34); font-weight: var(--fw-700); line-height: var(--lh-tight); letter-spacing: var(--ls-tight); }
+  .menu__sub { margin: var(--zero); color: var(--fg-2); font-size: var(--fs-13); }
+  .menu__list { display: grid; gap: var(--sp-8); }
+  .menu__item {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-12);
+    padding: var(--sp-12) var(--sp-16);
+    border: var(--bw-1) solid transparent;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--fg-2);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .menu__item:hover { background: rgba(255, 255, 255, .05); color: var(--fg); }
+  .menu__item[aria-current="true"] { background: var(--brand-soft); border-color: rgba(47, 216, 184, .35); color: var(--fg); }
+  .menu__idx { font-family: var(--font-num); font-size: var(--fs-12); color: var(--fg-3); }
+  .menu__item[aria-current="true"] .menu__idx { color: var(--brand); }
+  .menu__name { font-size: var(--fs-16); font-weight: var(--fw-500); }
+  .menu__meta { display: block; margin-top: var(--sp-2); color: var(--fg-3); font-size: var(--fs-12); }
+
+  .cont {
+    display: grid;
+    gap: var(--sp-12);
+    padding: var(--sp-20);
+    border: var(--bw-1) solid rgba(47, 216, 184, .30);
+    border-radius: var(--r-lg);
+    background: linear-gradient(140deg, rgba(47, 216, 184, .13), rgba(14, 18, 26, .78));
+    backdrop-filter: blur(var(--blur-mask));
+  }
+  .cont__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
+  .cont__title { font-size: var(--fs-20); font-weight: var(--fw-600); }
+  .cont__meta { color: var(--fg-3); font-size: var(--fs-12); }
+
+  .map {
+    position: absolute;
+    left: var(--sp-24);
+    right: var(--sp-24);
+    bottom: var(--sp-20);
+    z-index: var(--z-hud);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-12);
+  }
+  .clip {
+    display: grid;
+    gap: var(--sp-8);
+    padding: var(--sp-12) var(--sp-16);
+    border: var(--bw-1) solid var(--line);
+    border-radius: var(--r-md);
+    background: rgba(10, 14, 20, .66);
+    backdrop-filter: blur(var(--blur-mask));
+    cursor: pointer;
+    transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+  }
+  .clip:hover { border-color: var(--line-strong); background: rgba(20, 26, 36, .82); }
+  .clip__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
+  .clip__name { font-size: var(--fs-13); font-weight: var(--fw-500); }
+  .clip__meta { color: var(--fg-3); font-size: var(--fs-11); }
+  .clip--off { opacity: .55; }
+
+  .stats { position: absolute; right: var(--sp-24); top: calc(var(--h-topbar) + var(--sp-32)); z-index: var(--z-hud); display: flex; gap: var(--sp-24); text-align: right; }
+  .stats__item { display: grid; gap: var(--sp-2); }
+  .stats__num { font-family: var(--font-num); font-size: var(--fs-24); color: var(--fg); line-height: var(--lh-num); }
+  .stats__label { color: var(--fg-3); font-size: var(--fs-11); }
+
+  /* 左侧压暗：菜单文字压在三维画面上时保证可读 */
+  .scrim {
+    position: absolute;
+    inset: var(--zero);
+    z-index: calc(var(--z-hud) - 1);
+    background:
+      linear-gradient(to right, rgba(6, 10, 16, .95) 0%, rgba(6, 10, 16, .88) 28%, rgba(6, 10, 16, .38) 52%, transparent 70%),
+      linear-gradient(to top, rgba(6, 10, 16, .78), transparent 26%);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body class="review">
+
+  <div class="browser">
+    <div class="browser__chrome">
+      <div class="browser__tabs">
+        <div class="browser__lights"><i></i><i></i><i></i></div>
+        <div class="browser__tab">Framework_1130 · 实训平台</div>
+        <div class="browser__tab-add">+</div>
+      </div>
+      <div class="browser__toolbar">
+        <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+        <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / home</div>
+        <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+      </div>
+    </div>
+
+    <div class="browser__viewport">
+      <div class="screen">
+        <div class="stage">
+          <img class="stage__art" src="./stage-valve.svg" alt="三维舞台：展台上的阀门模型">
+          <div class="stage__veil"></div>
+        </div>
+        <div class="scrim"></div>
+
+        <header class="appbar">
+          <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
+          <span class="appbar__sep"></span>
+          <span class="appbar__crumb">实训平台 · 低压电气</span>
+          <span class="appbar__spacer"></span>
+          <div class="appbar__right">
+            <span class="tag tag--ok">catalog 已加载</span>
+            <span class="mono muted">v1 · 6 个片段</span>
+            <button class="btn btn--sm btn--ghost" type="button">帮助</button>
+          </div>
+        </header>
+
+        <div class="stats">
+          <div class="stats__item"><span class="stats__num">3</span><span class="stats__label">本周实训</span></div>
+          <div class="stats__item"><span class="stats__num">4.2<small style="font-size:var(--fs-12);color:var(--fg-3)">h</small></span><span class="stats__label">累计时长</span></div>
+          <div class="stats__item"><span class="stats__num">68<small style="font-size:var(--fs-12);color:var(--fg-3)">%</small></span><span class="stats__label">完成率</span></div>
+        </div>
+
+        <div class="menu">
+          <div>
+            <h1 class="menu__title">继续你的实训</h1>
+            <p class="menu__sub">选择一个入口，或从上次中断的步骤继续。</p>
+          </div>
+
+          <div class="cont">
+            <div class="cont__head">
+              <span class="tag tag--brand">上次中断</span>
+              <span class="cont__meta">12 分钟前</span>
+            </div>
+            <div>
+              <div class="cont__title">器件展示 · 阀门</div>
+              <div class="cont__meta" style="margin-top:var(--sp-4)">第 2 步 / 共 3 步 · 观察手轮与阀杆</div>
+            </div>
+            <div class="bar"><div class="bar__fill" style="--w:66%"></div></div>
+            <div class="row">
+              <button class="btn btn--primary" type="button">继续实训</button>
+              <button class="btn" type="button">从头开始</button>
+            </div>
+          </div>
+
+          <div class="menu__list">
+            <button class="menu__item" type="button" aria-current="true">
+              <span class="menu__idx">01</span>
+              <span><span class="menu__name">单元与项目</span><span class="menu__meta">6 个片段 · 4 个已完成</span></span>
+              <span class="tag tag--plain">进入</span>
+            </button>
+            <button class="menu__item" type="button">
+              <span class="menu__idx">02</span>
+              <span><span class="menu__name">学习记录</span><span class="menu__meta">最近一次 2026-11-30</span></span>
+              <span class="tag tag--plain">查看</span>
+            </button>
+            <button class="menu__item" type="button">
+              <span class="menu__idx">03</span>
+              <span><span class="menu__name">设置</span><span class="menu__meta">画质 / 字幕 / 音效</span></span>
+              <span class="tag tag--plain">调整</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="map">
+          <div class="clip">
+            <div class="clip__top"><span class="clip__name">器件展示 · 阀门</span><span class="tag tag--brand">进行中</span></div>
+            <span class="clip__meta">stepped · 3 步 · 演示片段</span>
+            <div class="bar" style="height:3px"><div class="bar__fill" style="--w:66%"></div></div>
+          </div>
+          <div class="clip">
+            <div class="clip__top"><span class="clip__name">结构认知 · 断路器</span><span class="tag tag--ok">已完成</span></div>
+            <span class="clip__meta">static · 2 步 · 用时 03:40</span>
+            <div class="bar" style="height:3px"><div class="bar__fill bar__fill--ok" style="--w:100%"></div></div>
+          </div>
+          <div class="clip">
+            <div class="clip__top"><span class="clip__name">原理演示 · 接触器</span><span class="tag">未开始</span></div>
+            <span class="clip__meta">browse · 4 项 · 需前置片段</span>
+            <div class="bar" style="height:3px"><div class="bar__fill" style="--w:0%"></div></div>
+          </div>
+          <div class="clip clip--off">
+            <div class="clip__top"><span class="clip__name">考核 · 接线判定</span><span class="tag tag--warn">暂未开放</span></div>
+            <span class="clip__meta">quiz · 10 题 · 素材缺失降级</span>
+            <div class="bar" style="height:3px"><div class="bar__fill" style="--w:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./stage.html">&#8249; 舞台与界面</a>
+    <span class="review-dock__name">page-home.html</span>
+    <a href="./page-unit.html">单元与项目 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (!t) return;
+  t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+})();
+</script>
+</body>
+</html>

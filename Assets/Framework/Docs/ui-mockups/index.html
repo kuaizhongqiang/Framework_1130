@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework_1130 · UI 样张索引</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-16); }
+  .page-card { display: grid; gap: var(--sp-10); padding: var(--sp-20); border: var(--bw-1) solid var(--line); border-radius: var(--r-lg); background: var(--bg-raised); text-decoration: none; color: inherit; transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+  .page-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+  .page-card__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
+  .page-card__idx { font-family: var(--font-num); font-size: var(--fs-11); color: var(--fg-3); }
+  .page-card__name { margin: var(--zero); font-size: var(--fs-16); font-weight: var(--fw-600); }
+  .page-card__desc { margin: var(--zero); color: var(--fg-3); font-size: var(--fs-12); line-height: var(--lh-snug); }
+  .page-card--lead { grid-column: span 3; display: grid; grid-template-columns: minmax(0,1fr) 420px; align-items: center; gap: var(--sp-24); background: linear-gradient(120deg, color-mix(in srgb, var(--brand) 9%, var(--bg-raised)), var(--bg-raised) 58%); border-color: color-mix(in srgb, var(--brand) 32%, var(--line)); }
+  .page-card--lead .page-card__top { justify-content: flex-start; gap: var(--sp-12); }
+  .page-card--lead .page-card__name { font-size: var(--fs-24); }
+  .page-card--lead img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: var(--r-md); border: var(--bw-1) solid var(--line-strong); }
+
+  .stack3 { display: grid; gap: var(--sp-10); }
+  .stack3__row { display: grid; grid-template-columns: 56px 220px minmax(0,1fr); align-items: center; gap: var(--sp-16); padding: var(--sp-14,14px) var(--sp-20); border: var(--bw-1) solid var(--line-strong); border-radius: var(--r-md); background: var(--bg-raised); font-size: var(--fs-13); }
+  .stack3__row:first-child { margin-right: 96px; }
+  .stack3__row:nth-child(2) { margin-inline: 48px; }
+  .stack3__row:last-child { margin-left: 96px; }
+  .stack3__z { font-family: var(--font-num); font-size: var(--fs-12); color: var(--brand); }
+  .stack3__name { font-weight: var(--fw-500); }
+  .stack3__desc { color: var(--fg-3); font-size: var(--fs-12); }
+</style>
+</head>
+<body class="review review--doc">
+
+  <div class="doc-block" style="margin-top:0">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">UI Mockups / v2</p>
+        <h1>一个页面，两层画面<br><em>舞台在下面，界面浮在上面</em></h1>
+        <p class="lead">这一版按「web 页面 + Unity WebGL 画布」的真实结构重做：每个产品页都放在浏览器窗框里，舞台是一张铺满的 WebGL 画布，HUD 与页面是压在它上面的 HTML 层。先看 <a class="accent" href="./stage.html">舞台与界面</a>，再按下面的索引逐页看。</p>
+        <ul class="meta-row">
+          <li><span class="num">12</span> 个页面</li>
+          <li><span class="num">3</span> 层结构</li>
+          <li><span class="num">2</span> 套主题</li>
+          <li><span class="num">0</span> 外链 / CDN</li>
+        </ul>
+      </div>
+      <aside class="hero__aside">
+        <span>当前主题</span>
+        <b>DARK</b>
+        <span>左下角切换浅色。舞台始终保持深色——三维画面不会因为页面主题变白。</span>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 01 页面索引 -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">01</span>
+      <div><h2>页面索引</h2><p>每页都是完整的产品画面，不再是「关于 UI 的说明」。左下角胶囊可在页面间跳转。</p></div>
+    </div>
+
+    <div class="pages">
+      <a class="page-card page-card--lead" href="./stage.html">
+        <div style="display:grid; gap:var(--sp-10)">
+          <div class="page-card__top"><span class="page-card__idx">00 · 先看这个</span><span class="tag tag--brand">结构解剖</span></div>
+          <h3 class="page-card__name">舞台与界面</h3>
+          <p class="page-card__desc">把一页拆成三层：画布 z0 / HUD z30 / 覆盖层 z50。含状态演示（暂停、加载、浮窗、Modal、完成）与层级契约表。</p>
+        </div>
+        <img src="./stage-valve.svg" alt="舞台示意">
+      </a>
+
+      <a class="page-card" href="./page-boot.html">
+        <div class="page-card__top"><span class="page-card__idx">01</span><span class="tag tag--plain">纯 web</span></div>
+        <h3 class="page-card__name">启动</h3>
+        <p class="page-card__desc">启动等待链、进度、失败可读错误。此阶段画布尚未创建。</p>
+      </a>
+
+      <a class="page-card" href="./page-home.html">
+        <div class="page-card__top"><span class="page-card__idx">02</span><span class="tag tag--brand">舞台</span></div>
+        <h3 class="page-card__name">主菜单</h3>
+        <p class="page-card__desc">三维舞台作背景，左侧菜单与底部课程地图压在其上。</p>
+      </a>
+
+      <a class="page-card" href="./page-unit.html">
+        <div class="page-card__top"><span class="page-card__idx">03</span><span class="tag tag--info">半透明覆盖</span></div>
+        <h3 class="page-card__name">单元与项目</h3>
+        <p class="page-card__desc">单元列表 + 片段卡片；覆盖层半透明，仍能看到画布在下面跑。</p>
+      </a>
+
+      <a class="page-card" href="./page-session.html">
+        <div class="page-card__top"><span class="page-card__idx">04</span><span class="tag tag--brand">舞台</span></div>
+        <h3 class="page-card__name">实训会话</h3>
+        <p class="page-card__desc">核心形态：步骤轨、操作提示、字幕、对象信息四个 HUD 区。</p>
+      </a>
+
+      <a class="page-card" href="./page-quiz.html">
+        <div class="page-card__top"><span class="page-card__idx">05</span><span class="tag tag--info">半透明覆盖</span></div>
+        <h3 class="page-card__name">题库答题</h3>
+        <p class="page-card__desc">答题区居中，判定由 Unity 回传；底部进度点显示对错。</p>
+      </a>
+
+      <a class="page-card" href="./page-table.html">
+        <div class="page-card__top"><span class="page-card__idx">06</span><span class="tag tag--plain">覆盖页</span></div>
+        <h3 class="page-card__name">结果表格</h3>
+        <p class="page-card__desc">8 列结果、汇总读数、导出与打印口径；空态另说。</p>
+      </a>
+
+      <a class="page-card" href="./page-knowledge.html">
+        <div class="page-card__top"><span class="page-card__idx">07</span><span class="tag tag--plain">覆盖页</span></div>
+        <h3 class="page-card__name">知识阅读</h3>
+        <p class="page-card__desc">目录 + 正文 + 侧栏信息，纯前端，不占桥通道。</p>
+      </a>
+
+      <a class="page-card" href="./page-doc.html">
+        <div class="page-card__top"><span class="page-card__idx">08</span><span class="tag tag--plain">覆盖页</span></div>
+        <h3 class="page-card__name">图文模块</h3>
+        <p class="page-card__desc">大图 + 图注 + 分页；图注与术语走文案 key。</p>
+      </a>
+
+      <a class="page-card" href="./page-records.html">
+        <div class="page-card__top"><span class="page-card__idx">09</span><span class="tag tag--plain">覆盖页</span></div>
+        <h3 class="page-card__name">学习记录</h3>
+        <p class="page-card__desc">概览、活跃度、记录列表；本期只验证写入通路。</p>
+      </a>
+
+      <a class="page-card" href="./app.html">
+        <div class="page-card__top"><span class="page-card__idx">10</span><span class="tag tag--info">纯 web</span></div>
+        <h3 class="page-card__name">框架状态页</h3>
+        <p class="page-card__desc">桥统计、哈希对账、任务目录、降级矩阵——本工程特有的可观测面。</p>
+      </a>
+
+      <a class="page-card" href="./desktop.html">
+        <div class="page-card__top"><span class="page-card__idx">11</span><span class="tag tag--plain">EXE 壳</span></div>
+        <h3 class="page-card__name">Desktop 壳</h3>
+        <p class="page-card__desc">原生窗口 + 页内 boot；与浏览器形态的差异对照。</p>
+      </a>
+    </div>
+  </div>
+
+  <!-- 02 结构 -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">02</span>
+      <div><h2>三层结构</h2><p>所有页面共用这一套分层。改动只发生在自己那一层：画布层不写 HTML，HUD 层不画三维，覆盖层不发事实消息。</p></div>
+    </div>
+    <div class="stack3">
+      <div class="stack3__row"><span class="stack3__z">z50</span><span class="stack3__name">覆盖层 · Modal / 全屏页</span><span class="stack3__desc">一屏一个；打开时锁画布输入，题库与表格走整页覆盖</span></div>
+      <div class="stack3__row"><span class="stack3__z">z30</span><span class="stack3__name">HUD 层 · 顶栏 / 步骤轨 / 提示 / 字幕</span><span class="stack3__desc">透明根容器，子块接收点击，空白处穿透到画布</span></div>
+      <div class="stack3__row"><span class="stack3__z">z0</span><span class="stack3__name">画布层 · Unity WebGL</span><span class="stack3__desc">铺满产品屏，不锁 16:9；页面切换不重建</span></div>
+    </div>
+  </div>
+
+  <!-- 03 令牌 -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">03</span>
+      <div><h2>色彩与字体</h2><p>深色专业实训配色：近黑蓝底、青绿主色、琥珀警示。中文用系统无衬线，等宽只出现在 id、哈希与读数上。</p></div>
+    </div>
+    <div class="grid grid--6">
+      <div class="swatch" style="--sw: var(--bg)"><div class="swatch__chip"></div><div class="swatch__meta"><code class="swatch__name">--bg</code><span class="swatch__role">页面底色</span><code class="swatch__val">#0a0c11</code></div></div>
+      <div class="swatch" style="--sw: var(--bg-raised)"><div class="swatch__chip"></div><div class="swatch__meta"><code class="swatch__name">--bg-raised</code><span class="swatch__role">卡片 / 面板</span><code class="swatch__val">#12161e</code></div></div>
+      <div class="swatch" style="--sw: var(--fg)"><div class="swatch__chip"></div><div class="swatch__meta"><code class="swatch__name">--fg</code><span class="swatch__role">主文字</span><code class="swatch__val">#e9edf4</code></div></div>
+      <div class="swatch" style="--sw: var(--brand)"><div class="swatch__chip"></div><div class="swatch__meta"><code class="swatch__name">--brand</code><span class="swatch__role">可操作 / 当前</span><code class="swatch__val">#2fd8b8</code></div></div>
+      <div class="swatch" style="--sw: var(--warn)"><div class="swatch__chip"></div><div class="swatch__meta"><code class="swatch__name">--warn</code><span class="swatch__role">降级 / 注意</span><code class="swatch__val">#f0b45c</code></div></div>
+      <div class="swatch" style="--sw: var(--danger)"><div class="swatch__chip"></div><div class="swatch__meta"><code class="swatch__name">--danger</code><span class="swatch__role">Fatal / 拒绝</span><code class="swatch__val">#f2705f</code></div></div>
+    </div>
+
+    <div class="grid grid--2" style="margin-top:var(--sp-24)">
+      <div class="specimen">
+        <div class="specimen__label"><span>--font-cjk</span><span>中文 · 系统无衬线</span></div>
+        <div class="specimen__cjk">数据化任务参数组装 · 来源泛化 · 通讯拓展</div>
+        <p class="lead" style="margin-top:var(--sp-12)">标题 600 / 正文 400；正文行宽控制在 62 字符以内。</p>
+      </div>
+      <div class="specimen">
+        <div class="specimen__label"><span>--font-num</span><span>读数 · 等宽</span></div>
+        <div class="specimen__num">demo.intro.c1.s01 &nbsp; 2/3 &nbsp; 8a3f…c21d</div>
+        <p class="lead" style="margin-top:var(--sp-12)">只用于 id、哈希、版本号、时间与统计。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 组件 -->
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">04</span>
+      <div><h2>组件样张</h2><p>组件只用令牌，不写死色值与尺寸。产品页消费的是同一份 components.css。</p></div>
+    </div>
+
+    <div class="grid grid--2">
+      <div class="panel panel--solid">
+        <div class="panel__head"><h3 class="panel__title">按钮</h3></div>
+        <div class="row">
+          <button class="btn btn--primary" type="button">主操作</button>
+          <button class="btn" type="button">次操作</button>
+          <button class="btn btn--ghost" type="button">幽灵</button>
+          <button class="btn btn--quiet" type="button">弱化</button>
+          <button class="btn btn--danger" type="button">危险</button>
+          <button class="btn" type="button" disabled>禁用</button>
+        </div>
+        <div class="row" style="margin-top:var(--sp-12)">
+          <button class="btn btn--primary btn--sm" type="button">小号</button>
+          <button class="btn btn--primary btn--lg" type="button">大号</button>
+        </div>
+      </div>
+
+      <div class="panel panel--solid">
+        <div class="panel__head"><h3 class="panel__title">标签与状态</h3></div>
+        <div class="row">
+          <span class="tag tag--brand">进行中</span>
+          <span class="tag tag--ok">已完成</span>
+          <span class="tag tag--warn">降级</span>
+          <span class="tag tag--danger">Fatal</span>
+          <span class="tag tag--info">查询</span>
+          <span class="tag tag--plain">未开始</span>
+        </div>
+        <div class="row" style="margin-top:var(--sp-12)">
+          <span class="tag mono">boot.ready</span>
+          <span class="tag mono">state.snapshot</span>
+          <span class="tag mono">command.result</span>
+        </div>
+      </div>
+
+      <div class="panel panel--solid">
+        <div class="panel__head"><h3 class="panel__title">步骤轨</h3><span class="tag tag--brand">2 / 3</span></div>
+        <div class="steps">
+          <div class="steps__item" data-state="done"><span class="steps__idx">01</span><span class="steps__name">认识阀体结构</span><span class="tag tag--ok">完成</span></div>
+          <div class="steps__item" data-state="active"><span class="steps__idx">02</span><span class="steps__name">观察手轮与阀杆</span><span class="tag tag--brand">进行中</span></div>
+          <div class="steps__item" data-state="locked"><span class="steps__idx">03</span><span class="steps__name">记录开闭状态</span><span class="tag">未开始</span></div>
+        </div>
+        <div class="bar" style="margin-top:var(--sp-12)"><div class="bar__fill" style="--w:66%"></div></div>
+      </div>
+
+      <div class="panel panel--solid">
+        <div class="panel__head"><h3 class="panel__title">选项</h3><span class="tag tag--plain">quiz</span></div>
+        <div class="stack--tight">
+          <button class="option" type="button" aria-checked="false"><span class="option__key">A</span><span>顺时针旋转手轮，阀杆上升</span></button>
+          <button class="option" type="button" aria-checked="true"><span class="option__key">B</span><span>顺时针旋转手轮，阀杆下降</span></button>
+          <button class="option" type="button" data-result="right"><span class="option__key">C</span><span>正确项（判定回传）</span></button>
+          <button class="option" type="button" data-result="wrong"><span class="option__key">D</span><span>错误项（判定回传）</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid--3" style="margin-top:var(--sp-16)">
+      <div class="note note--brand">覆盖层打开时发 player.lock，关闭立刻解锁。</div>
+      <div class="note note--warn">远端失败回退本地同版本数据并告警，回退次数可查。</div>
+      <div class="note note--danger">未知条件 id 显式报错并停链，不当作「立即完成」。</div>
+    </div>
+  </div>
+
+  <div class="review-dock">
+    <span class="review-dock__name">index.html</span>
+    <a href="./stage.html">舞台与界面 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (!t) return;
+  t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+})();
+</script>
+</body>
+</html>

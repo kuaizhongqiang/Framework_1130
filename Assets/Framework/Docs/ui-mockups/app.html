@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>框架状态页 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .diag { display: grid; gap: var(--sp-14, 14px); }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-12); }
+  .kpi { display: grid; gap: var(--sp-4); padding: var(--sp-12) var(--sp-16); border: var(--bw-1) solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); }
+  .kpi__num { font-family: var(--font-num); font-size: var(--fs-28); line-height: var(--lh-num); color: var(--fg); }
+  .kpi__num[data-s="ok"] { color: var(--ok); }
+  .kpi__num[data-s="warn"] { color: var(--warn); }
+  .kpi__num[data-s="danger"] { color: var(--danger); }
+  .kpi__key { color: var(--fg-3); font-family: var(--font-num); font-size: var(--fs-11); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--sp-20); align-items: start; }
+  .card-pad { padding: var(--sp-16); }
+  .row-file { display: grid; grid-template-columns: minmax(0, 1fr) 84px 120px auto; align-items: center; gap: var(--sp-12); padding: var(--sp-10) 0; border-bottom: var(--bw-1) solid var(--line); font-size: var(--fs-12); }
+  .row-file:last-child { border-bottom: var(--zero); }
+  .row-file__path { font-family: var(--font-num); color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-file__bytes, .row-file__hash { font-family: var(--font-num); color: var(--fg-3); text-align: right; }
+  .matrix { display: grid; gap: var(--sp-8); }
+  .matrix__row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: var(--sp-10); padding: var(--sp-10) var(--sp-12); border-radius: var(--r-sm); background: var(--bg-hover); font-size: var(--fs-12); }
+  .matrix__row b { display: block; color: var(--fg); font-weight: var(--fw-500); }
+  .matrix__row span { color: var(--fg-3); }
+  .dot { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--ok); }
+  .dot[data-s="warn"] { background: var(--warn); }
+  .dot[data-s="danger"] { background: var(--danger); }
+</style>
+</head>
+<body class="review">
+
+  <div class="browser">
+    <div class="browser__chrome">
+      <div class="browser__tabs">
+        <div class="browser__lights"><i></i><i></i><i></i></div>
+        <div class="browser__tab">运行状态 · Framework_1130</div>
+        <div class="browser__tab-add">+</div>
+      </div>
+      <div class="browser__toolbar">
+        <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+        <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / status</div>
+        <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+      </div>
+    </div>
+
+    <div class="browser__viewport">
+      <div class="screen">
+        <div class="cover">
+          <header class="appbar appbar--flat" style="padding-inline:var(--sp-24)">
+            <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
+            <span class="appbar__sep"></span>
+            <span class="appbar__crumb">运行状态 <b>· 框架调试状态页</b></span>
+            <span class="appbar__spacer"></span>
+            <div class="appbar__right">
+              <span class="tag tag--ok">phase = ready</span>
+              <span class="mono muted">2026-12-01 09:12:44</span>
+              <button class="btn btn--sm" type="button">查询状态</button>
+            </div>
+          </header>
+
+          <div class="cover__body" style="padding:var(--sp-16) var(--sp-24)">
+            <div class="diag">
+
+              <div class="kpis">
+                <div class="kpi"><span class="kpi__num" data-s="ok">128</span><span class="kpi__key">sent</span></div>
+                <div class="kpi"><span class="kpi__num">0</span><span class="kpi__key">dropped</span></div>
+                <div class="kpi"><span class="kpi__num" data-s="warn">1</span><span class="kpi__key">unattached</span></div>
+                <div class="kpi"><span class="kpi__num">0</span><span class="kpi__key">malformed</span></div>
+                <div class="kpi"><span class="kpi__num">0</span><span class="kpi__key">unknown</span></div>
+              </div>
+
+              <div class="cols">
+                <section class="panel panel--solid card-pad">
+                  <div class="panel__head">
+                    <h3 class="panel__title">数据对账 · manifest + sha256</h3>
+                    <span class="tag tag--ok">6 / 6 一致</span>
+                  </div>
+                  <div class="kv" style="margin-bottom:var(--sp-12)">
+                    <div class="kv__row"><span class="kv__key">schemaVersion</span><span class="kv__val">1</span></div>
+                    <div class="kv__row"><span class="kv__key">dataVersion</span><span class="kv__val">9f3c…a11e · 来源 StreamingAssetsSource</span></div>
+                  </div>
+
+                  <div class="row-file" style="border-bottom-color:var(--line-strong)">
+                    <span class="mono muted">path</span><span class="row-file__bytes mono muted">bytes</span><span class="row-file__hash mono muted">sha256</span><span class="mono muted">结果</span>
+                  </div>
+                  <div class="row-file"><span class="row-file__path">manifest.json</span><span class="row-file__bytes">612</span><span class="row-file__hash">3a7f…9c02</span><span class="tag tag--ok">一致</span></div>
+                  <div class="row-file"><span class="row-file__path">task-types.json</span><span class="row-file__bytes">812</span><span class="row-file__hash">8a3f…c21d</span><span class="tag tag--ok">一致</span></div>
+                  <div class="row-file"><span class="row-file__path">catalog.json</span><span class="row-file__bytes">1 204</span><span class="row-file__hash">b10e…447a</span><span class="tag tag--ok">一致</span></div>
+                  <div class="row-file"><span class="row-file__path">clips/demo.intro.c1.json</span><span class="row-file__bytes">2 341</span><span class="row-file__hash">e55c…0d19</span><span class="tag tag--ok">一致</span></div>
+                  <div class="row-file"><span class="row-file__path">quiz/demo.quiz.c1.json</span><span class="row-file__bytes">5 980</span><span class="row-file__hash">77ab…31fe</span><span class="tag tag--ok">一致</span></div>
+                  <div class="row-file"><span class="row-file__path">i18n/zh-CN.json</span><span class="row-file__bytes">3 112</span><span class="row-file__hash">c4d8…6b70</span><span class="tag tag--ok">一致</span></div>
+                </section>
+
+                <section class="panel panel--solid card-pad">
+                  <div class="panel__head">
+                    <h3 class="panel__title">降级矩阵</h3>
+                    <span class="tag tag--plain">7 条</span>
+                  </div>
+                  <div class="matrix">
+                    <div class="matrix__row"><span class="dot"></span><span><b>新 web + 旧 Unity</b><span>未知下行 type 打 Warning 并忽略</span></span><span class="tag tag--ok">通过</span></div>
+                    <div class="matrix__row"><span class="dot"></span><span><b>旧 web + 新 Unity</b><span>缺字段按 null，不当作 0</span></span><span class="tag tag--ok">通过</span></div>
+                    <div class="matrix__row"><span class="dot" data-s="warn"></span><span><b>attach 前下行</b><span>丢弃并计入 unattached</span></span><span class="tag tag--warn">1 次</span></div>
+                    <div class="matrix__row"><span class="dot"></span><span><b>页面崩溃 / 刷新</b><span>看门狗 5s 自动恢复并告警</span></span><span class="tag tag--ok">通过</span></div>
+                    <div class="matrix__row"><span class="dot"></span><span><b>未知 type / 畸形</b><span>整条丢弃，计数 +1，不抛</span></span><span class="tag tag--ok">通过</span></div>
+                  </div>
+                </section>
+              </div>
+
+              <div class="row row--between">
+                <span class="mono muted">统计来自 state.snapshot · 每秒最多查询 1 次 · build 20261201.1</span>
+                <span class="mono muted">task-types 4 项 · 1 项降级</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-records.html">&#8249; 学习记录</a>
+    <span class="review-dock__name">app.html</span>
+    <a href="./desktop.html">Desktop 壳 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (!t) return;
+  t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+})();
+</script>
+</body>
+</html>

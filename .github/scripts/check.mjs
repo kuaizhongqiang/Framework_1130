@@ -59,9 +59,12 @@ function walk(relPath, acc) {
   return acc;
 }
 
-const files = inGit
-  ? trackedFiles()
-  : SCAN_ROOTS.flatMap((root) => walk(root, []));
+const tracked = inGit ? trackedFiles() : SCAN_ROOTS.flatMap((root) => walk(root, []));
+// Git index may still list a file that has been removed from the worktree;
+// skip such entries so the gate does not crash on ENOENT.
+const missing = tracked.filter((file) => !existsSync(join(ROOT, file)));
+if (missing.length) warn(`skip ${missing.length} tracked-but-missing file(s) (git index not yet refreshed)`);
+const files = tracked.filter((file) => existsSync(join(ROOT, file)));
 
 if (!inGit) warn('not a git repository; scanning text-channel whitelist only');
 if (files.length === 0) fail('no files to check');

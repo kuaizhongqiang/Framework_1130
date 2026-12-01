@@ -8,7 +8,7 @@
 
 ## 1 工程定位
 
-Framework_1130 是**第五代框架工作区**，不是业务项目。工作副本 `F:\Project\Framework_1130` 同时是 Unity 工程根与仓库根；纯框架设计、无大资产，双通道同库（Plastic 与 GitHub 都管 `Assets/` `Packages/` `ProjectSettings/` + 文本），无 svn；详见仓库根 `AGENTS.md` §0 与 §4。
+Framework_1130 是**第五代框架工作区**，不是业务项目。工作副本 `F:\Project\Framework_1130` 同时是 Unity 工程根与仓库根；纯框架设计、无大资产，双通道同库（Plastic 与 GitHub 都管 `Assets/` `Packages/` `ProjectSettings/` + 文本），无 svn；详见仓库根 `overview.md` §1/§2 与 `AGENTS.md` §4。
 
 本工程的任务是在既有骨架上实现 `raw-requirement.md` 定义的三大目标：
 
@@ -18,7 +18,7 @@ Framework_1130 是**第五代框架工作区**，不是业务项目。工作副�
 | G2 数据来源泛化以及 web 数据一致性 | 业务代码只经统一接口取数据，切换来源只改配置；web 与 Unity 读同一份文件，字段口径由同一份契约约束，一致性可被机器判定 |
 | G3 web - unity 通讯的拓展性 | 新增一条消息只需「契约加一项 → 两端各加一个 handler 并登记」，不改信封 / 分发 / 节流 / 计数；只改一端会被门禁发现 |
 
-推进顺序：公共约束 → G1 与 G2 的本地部分 → web 骨架（G2 的 web 部分）→ G3 → 样例与总验收。
+推进顺序（九阶段，见 `raw-requirement.md` §实现阶段）：公共约束 → 基础设施与工具 → UI 界面设计（四种任务形态 + 可观测面） → web 壳的开发（浏览器 web + Windows EXE Electron 双形态，Q-13） → G1 与 G2 的本地部分 → web unity 集成调试 → G3 通讯拓展 → 样例与总验收。
 
 **交付形态未定**：Q-01（Unity 内 UI / web-only UI / 混合的交付形态与 UI 归属）与 Q-02（本期是否出 WebGL 包）均未拍板。开发按 `raw-requirement.md` 给出的默认值先行，不把默认值当成既定事实扩散。
 
@@ -52,12 +52,13 @@ Framework_1130 是**第五代框架工作区**，不是业务项目。工作副�
 
 ## 3 当前状态（骨架态）
 
-依据 `Research/05-综合分析与改进建议.md` §1（含 `Assets/Framework/` 全部 15 个 `.cs` 的逐文件证据）与 `AGENTS.md` §2.1：
+依据 `Research/05-综合分析与改进建议.md` §1（含 `Assets/Framework/` 全部 15 个 `.cs` 的逐文件证据）与 `architecture.md` §2：
 
 - 可运行代码仅限**单例、日志、交互基类与数据模型骨架**：`SingletonBase`（`isInit` / `DelayInit`）、`SingletonGlobalMgr<T>`（线程安全、自动创建、`DontDestroyOnLoad`、退出抑制）、`Log`（唯一日志出口）、`InteractiveBase`（`Owner*` 转发 + 注册）。
 - **7 个管理器空壳**：`DataManager`、`SceneManager`、`AssetsManager`、`AddressableManager`、`ConnectionManager`、`CameraManager`、`InteractiveManager`；`DelayInit` 仅 `yield return null`，均未置 `isInit = true`。
 - **`Interfaces/IData.cs` 无实现**：`AssemblyData` / `GetData` / `SaveData` / `ValidateData` 四方法仅有签名。
-- **无 EventBus、无 Controller、无步骤机、无测试程序集**；test-framework 仅为 manifest 残留声明。
+- **EventBus 已落盘（2026-12-01 更新）**：`Commen/Events/EventBus.cs`（泛型 + 快照优化）与 `CoreEvent.cs`，命名空间 `Framework.Common.Events`；调研期（2026-11-30）报告记的「无 EventBus」是当时快照。
+- **无 Controller、无步骤机、无测试程序集**；test-framework 仅为 manifest 残留声明。7 个管理器已从 `Commen/` 根移入 `Commen/Managers/`（同一程序集，命名空间不变）。
 - **无 WebGL / AssetBundle 出包流程**，无 `BuildTools/` 目录；AA 未安装。数据层只有 `ProjectData → List<ProjectClip> → List<DataStructure>` 容器与硬编码路径常量，无来源抽象与 web 契约。
 
 结论：三大目标的基础设施尚未落地，与第五代之前的四代相比未携带 EventBus、Controller、步骤机、开集注册与测试体系。

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识阅读 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .kb { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--sp-40); }
+  .kb__toc { display: grid; align-content: start; gap: var(--sp-4); position: sticky; top: var(--zero); }
+  .kb__toc a { display: block; padding: var(--sp-6) var(--sp-10); border-left: var(--bw-2) solid transparent; color: var(--fg-3); font-size: var(--fs-13); text-decoration: none; }
+  .kb__toc a:hover { color: var(--fg); background: var(--bg-hover); }
+  .kb__toc a[aria-current="true"] { color: var(--fg); border-left-color: var(--brand); background: var(--brand-soft); }
+  .prose { max-width: 66ch; display: grid; gap: var(--sp-16); }
+  .prose h1 { margin: var(--zero); font-family: var(--font-head); font-size: var(--fs-28); font-weight: var(--fw-700); letter-spacing: var(--ls-tight); line-height: 1.3; }
+  .prose h2 { margin: var(--sp-16) 0 0; font-size: var(--fs-16); font-weight: var(--fw-600); }
+  .prose p { margin: var(--zero); color: var(--fg-2); font-size: var(--fs-14); line-height: 1.85; }
+  .prose ul { margin: var(--zero); padding-left: var(--sp-20); color: var(--fg-2); font-size: var(--fs-14); line-height: 1.85; }
+  .prose li { margin-bottom: var(--sp-6); }
+  .prose strong { color: var(--fg); font-weight: var(--fw-600); }
+  .kb__lead { color: var(--fg-3); font-size: var(--fs-13); }
+  .kb__aside { display: grid; gap: var(--sp-12); align-content: start; }
+</style>
+</head>
+<body class="review">
+
+  <div class="browser">
+    <div class="browser__chrome">
+      <div class="browser__tabs">
+        <div class="browser__lights"><i></i><i></i><i></i></div>
+        <div class="browser__tab">知识 · 阀门与闸阀 · Framework_1130</div>
+        <div class="browser__tab-add">+</div>
+      </div>
+      <div class="browser__toolbar">
+        <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+        <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / knowledge?node=valve</div>
+        <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+      </div>
+    </div>
+
+    <div class="browser__viewport">
+      <div class="screen">
+        <div class="cover">
+          <header class="appbar appbar--flat" style="padding-inline:var(--sp-32)">
+            <button class="btn btn--sm btn--quiet" type="button">&#8249; 返回实训</button>
+            <span class="appbar__sep"></span>
+            <span class="appbar__crumb">知识库 <b>· 低压电器 / 阀门</b></span>
+            <span class="appbar__spacer"></span>
+            <div class="appbar__right">
+              <span class="tag tag--plain">纯前端 · 不经过桥</span>
+              <button class="btn btn--sm" type="button">收藏</button>
+            </div>
+          </header>
+
+          <div class="cover__body">
+            <div class="kb">
+              <nav class="kb__toc" aria-label="目录">
+                <p class="eyebrow" style="margin-bottom:var(--sp-8)">目录</p>
+                <a href="#" aria-current="true">1 · 阀门的作用</a>
+                <a href="#">2 · 阀体与阀座</a>
+                <a href="#">3 · 阀杆与手轮</a>
+                <a href="#">4 · 开闭方向</a>
+                <a href="#">5 · 常见故障</a>
+                <div class="divider"></div>
+                <p class="eyebrow" style="margin-bottom:var(--sp-8)">关联</p>
+                <a href="./page-session.html">器件展示 · 阀门</a>
+                <a href="./page-doc.html">图文模块 · 结构剖面</a>
+              </nav>
+
+              <div style="display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:var(--sp-32); align-items:start">
+                <article class="prose">
+                  <div>
+                    <p class="eyebrow">Knowledge / valve</p>
+                    <h1 style="margin-top:var(--sp-8)">阀门：用一块阀芯控制通路</h1>
+                    <p class="kb__lead" style="margin-top:var(--sp-8)">阅读约 4 分钟 · 更新于 2026-11-28 · 内容 id <span class="mono">kb.valve.intro</span></p>
+                  </div>
+
+                  <h2>1 · 阀门的作用</h2>
+                  <p>阀门是管路系统里最基本的控制元件。它通过改变阀芯与阀座的相对位置，<strong>截断、接通或调节</strong>介质流量。低压电气实训里出现阀门，通常是为了讲清楚「机械动作如何被电气信号驱动」这条链路。</p>
+
+                  <h2>2 · 阀体与阀座</h2>
+                  <p>阀体是承压外壳，阀座是密封面。介质从一侧进入，绕过阀芯后从另一侧流出。阀座与阀芯的接触面越紧密，关闭时的泄漏量越小。</p>
+                  <ul>
+                    <li>阀体材质决定耐压与耐腐蚀等级</li>
+                    <li>阀座密封面通常堆焊硬质合金</li>
+                    <li>法兰用于与管道对接，螺栓预紧力要均匀</li>
+                  </ul>
+
+                  <h2>3 · 阀杆与手轮</h2>
+                  <p>阀杆把手轮的旋转变成阀芯的直线运动。梯形螺纹把扭矩转换成推力，因此<strong>手轮转一圈，阀杆只移动一个螺距</strong>。这也解释了为什么大口径阀门需要转很多圈才能全开。</p>
+
+                  <div class="note note--brand">在三维画面里点选手轮，右侧「当前对象」会显示节点名与材质；这些字段来自数据文件，不是页面写死的。</div>
+
+                  <h2>4 · 开闭方向</h2>
+                  <p>手轮顺时针旋转时，阀杆下降，阀芯压紧阀座，通路关闭。逆时针则相反。现场操作前要先确认阀门的开关方向标识，避免误操作。</p>
+                </article>
+
+                <aside class="kb__aside">
+                  <div class="panel panel--solid panel--tight">
+                    <div class="panel__head"><h3 class="panel__title">本篇信息</h3></div>
+                    <div class="kv">
+                      <div class="kv__row"><span class="kv__key">内容 id</span><span class="kv__val">kb.valve.intro</span></div>
+                      <div class="kv__row"><span class="kv__key">字数</span><span class="kv__val">1 240</span></div>
+                      <div class="kv__row"><span class="kv__key">更新</span><span class="kv__val">2026-11-28</span></div>
+                      <div class="kv__row"><span class="kv__key">来源</span><span class="kv__val">本地</span></div>
+                    </div>
+                  </div>
+
+                  <div class="card card--flat">
+                    <h3 class="card__title" style="font-size:var(--fs-14)">接着看</h3>
+                    <p class="card__sub">回到实训片段，在三维画面里对照阀杆与手轮的连接位置。</p>
+                    <a class="btn btn--primary btn--sm" href="./page-session.html">回到实训</a>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+
+          <footer class="cover__foot">
+            <span class="mono muted">知识页不读写业务数据，不占桥通道</span>
+            <div class="row"><button class="btn btn--ghost" type="button">上一篇</button><button class="btn" type="button">下一篇</button></div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-table.html">&#8249; 结果表格</a>
+    <span class="review-dock__name">page-knowledge.html</span>
+    <a href="./page-doc.html">图文模块 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (!t) return;
+  t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+})();
+</script>
+</body>
+</html>

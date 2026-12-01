@@ -108,7 +108,7 @@
 | GitHub 只走 PR | 与 `AGENTS.md` §3.17 一致 |
 | 原文「一个关注点一个文件」+ `schemaVersion` 强校验 + 零镜像 | 与 `Research/02` §1 的 Rehab 范式一致 |
 | 桥三通道、信封、严格解析、方向表、降级 | 与 `Research/03` §1/§5 的 Museum 范式一致 |
-| 不发明结论、待决先问 | 与 `AGENTS.md` §3.16 一致 |
+| 不发明结论、待决先问 | 与 `AGENTS.md` §1 一致 |
 
 ## 5 审查收口
 

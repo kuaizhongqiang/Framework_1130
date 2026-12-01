@@ -2,7 +2,7 @@
 
 读者：AI / 人
 类型：设计事实（目标架构 + 当前实现状态）
-权威：架构分层与跨模块不变量的维护点；程序集/目录的纪律以 `AGENTS.md` §2.1/§3 为准，字段/键名/消息以 `design/` 为准
+权威：架构分层与跨模块不变量的维护点；程序集/目录的纪律以 `architecture.md` §2、`AGENTS.md` §3 为准，字段/键名/消息以 `design/` 为准
 状态：2026-11-30 建立；当前工程为**骨架态**，本文的「目标」部分来自重写版需求，尚未落地
 依赖：`../../AGENTS.md`（纪律与现状）、`raw-requirement.md`（G1/G2/G3、C-01~C-09）、`design/`（契约细则）、`Research/05`（gap）
 
@@ -26,13 +26,13 @@ Unity 运行时（团结 WebGL，目标）
 
 ## 2 程序集分层与依赖方向
 
-七个 asmdef（`AGENTS.md` §2.1 为准，本文只补职责，不复述纪律）：
+八个 asmdef（`architecture.md` §2 为准，本文只补职责，不复述纪律）：
 
 | 程序集 | 目录 | 命名空间 | references | 当前职责 |
 |---|---|---|---|---|
 | `Framework.Utils` | `Utils/` | `Framework.Utils` | 无 | `Log` 唯一日志出口 |
 | `Framework.ServeBase` | `ServeBase/` | `Framework.ServeBase` | Utils | `SingletonBase`（生命周期）+ `SingletonGlobalMgr<T>`（实例管理） |
-| `Framework.Commen` | `Commen/` | `Framework.Common` | ServeBase | 7 个管理器（空壳）：Data / Scene / Assets / Addressable / Connection / Camera / Interactive |
+| `Framework.Commen` | `Commen/`（`Managers/` + `Events/`） | `Framework.Common`（事件类为 `Framework.Common.Events`） | ServeBase | 7 个管理器（2026-12-01 已从根移到 `Commen/Managers/`，仍空壳）：Data / Scene / Assets / Addressable / Connection / Camera / Interactive；`Commen/Events/` 下 `EventBus<T>` + `CoreEvent` 已落盘 |
 | `Framework.Interfaces` | `Interfaces/` | `Framework.Interfaces` | 无 | `IData` / `IObj`（无实现） |
 | `Framework.Models` | `Models/` | `Framework.Models` | 无 | `ProjectData → ProjectClip → DataStructure`、`PathConfig` / `SceneStructure` |
 | `Framework.Objects` | `Objects/` | `Framework.Objects` | Interfaces | `InteractiveBase`（`Owner*` 转发 + 注册） |
@@ -55,7 +55,7 @@ Unity 运行时（团结 WebGL，目标）
 
 ## 4 事件与任务（G1 / C-04 / C-05）
 
-- **事件总线**：目标用泛型 `EventBus<T> where T:class`（一类型一总线），订阅/退订成对（`OnDestroy` 兜底），不做参数透传与拉取查询。当前工程**无 EventBus**。
+- **事件总线**：泛型 `EventBus<T> where T:class`（一类型一总线），订阅/退订成对（`OnDestroy` 兜底），不做参数透传与拉取查询。现状更新（2026-12-01）：**已落盘** `Commen/Events/EventBus.cs`（静态泛型 + `Subscribe` / `Unsubscribe` / `Publish` + 快照数组复用优化）与 `CoreEvent.cs`，命名空间 `Framework.Common.Events`；调研期报告（Research/）记录的「无 EventBus」是当时快照，以本文件为准。仍需确认退订兜底与 `moduleId` 分层是否按需求 G3-11 接入。
 - **任务模型**：`ProjectClip.tasks[] = [{taskType, data}]`，`taskType` 是稳定字符串 id（由 `taskKey` 演进），开集目录 `task-types.json`（`design/data-schema.md`）；数据级任务零 C# 改动，定制任务加 1 个 handler + 1 处注册 + 1 条目录项（G1 完成定义）。
 - **handler 扩展点**：`ITaskHandler { Id, OnEnter(ctx), OnExit(ctx) }` + 显式注册表；内置形态也实现同一接口（G1-10）；未知 id 分级 Fatal/Degrade（G1-04）。
 - **步骤机**（G1-12，Q-08 默认进本期）：三阶段 Prepare → Waiting → Complete；阻塞点支持协作式打断；`stepId = <clipId>.s<NN>` 契约，发布后只追加不改名；未知条件 id 显式报错并停链，不当「立即完成」。
@@ -89,7 +89,7 @@ Unity 运行时（团结 WebGL，目标）
 
 | 能力 | 当前 | 目标落点 | 需求条目 |
 |---|---|---|---|
-| 事件总线 | 无 | 新建 `EventBus<T>`（建议 `ServeBase/` 或 `Commen/`） | C-04 |
+| 事件总线 | `Commen/Events/EventBus.cs` 已落盘（泛型 + 快照优化） | 接 `CoreEvent` 分层与退订兜底，白名单映射桥消息 | C-04 / G3-11 |
 | 启动等待链 | 无 | 管理器 `isInit` + 等待链 | C-02 |
 | 数据加载/校验/装配 | `IData` 接口无实现 | `DataManager` + `IDataSource` | G1-07 / G2-01~03 |
 | 任务开集 | 无 | `task-types.json` + handler 注册表 | G1-04/10 |
@@ -102,7 +102,7 @@ gap 的完整证据见 `Research/05` §1。
 
 ## 9 参考来源与未决
 
-- 程序集与单例现状：`AGENTS.md` §2.1、代码 `Assets/Framework/**/*.cs`。
+- 程序集与单例现状：`architecture.md` §2、代码 `Assets/Framework/**/*.cs`。
 - 历代演进与剥离边界：`Research/01` §1/§5（J1~J3）。
 - 参考范式：`Research/02`（数据 / 步骤）、`Research/03`（桥 / 数据来源）。
 - 未决：Q-01（UI 归属）、Q-02（是否出 WebGL 包）、Q-04（是否装 AA）、Q-07（web/tools/contracts 目录与通道）、D-03（真源双主）、D-04（`ValidationReport` 形态）。全部标「待裁决」，不自行拍板。

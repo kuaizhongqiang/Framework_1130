@@ -1,6 +1,18 @@
 {
-	"name": "Framework.Commen",
-	"references": [
-		"Framework.ServeBase"
-	]
+    "name": "Framework.Commen",
+    "rootNamespace": "Framework.Runtime",
+    "references": [
+        "Framework.ServeBase",
+        "Framework.Objects",
+        "Framework.Utils"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
 }
