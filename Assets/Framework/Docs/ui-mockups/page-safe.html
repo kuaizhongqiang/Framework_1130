@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浮窗合屏与安全区 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: var(--sp-48) var(--sp-32) var(--sp-80); }
+  .kicker { font: var(--fs-11) var(--font-num); letter-spacing: var(--ls-caps); color: var(--brand); text-transform: uppercase; }
+  h1 { margin: var(--sp-10) 0 var(--sp-12); font-size: var(--fs-28); letter-spacing: var(--ls-tight); }
+  .lead { max-width: 74ch; margin: 0; color: var(--fg-2); font-size: var(--fs-14); line-height: var(--lh-body); }
+  .ctl { display: flex; flex-wrap: wrap; gap: var(--sp-24); align-items: center; margin: var(--sp-32) 0 var(--sp-12); font-size: var(--fs-12); color: var(--fg-3); }
+  .seg { display: inline-flex; padding: 3px; border-radius: var(--r-md); background: var(--bg-raised); border: 1px solid var(--line); }
+  .seg button { padding: 6px 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--fg-2); font: 500 var(--fs-12) var(--font-num); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-strong); box-shadow: inset 0 0 0 1px var(--brand); }
+  .seg button:focus-visible { outline: var(--focus-w) solid var(--brand); outline-offset: var(--focus-offset); }
+  .vp { position: relative; width: 100%; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--line-strong); box-shadow: 0 40px 80px -40px #000; }
+  .dsg { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+  .dsg .stage { position: absolute; inset: 0; }
+  .fl { position: absolute; padding: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; font-size: 14px; }
+  .fl__h { display: flex; align-items: center; gap: 10px; flex: none; height: 52px; padding: 0 18px; font-weight: 600; letter-spacing: .02em; border-bottom: 1px solid var(--line); }
+  .fl__h .tag { margin-left: auto; }
+  .fl__b { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
+  .fl--cap { flex-direction: row; align-items: center; gap: 10px; padding: 0 16px; cursor: pointer; font-weight: 600; }
+  .fl--cap b { margin-left: auto; color: var(--fg-3); font-weight: 400; }
+  .st { position: relative; display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: center; height: 54px; font-size: 14px; color: var(--fg-3); }
+  .st::before { content: ""; position: absolute; left: 12px; top: -27px; height: 54px; width: 2px; background: var(--line-strong); }
+  .st:first-child::before { display: none; }
+  .st i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--font-num); font-style: normal; background: var(--bg-raised); border: 2px solid var(--line-strong); position: relative; z-index: 1; }
+  .st[data-s="done"] { color: var(--fg-2); } .st[data-s="done"] i { background: var(--ok); border-color: var(--ok); color: #04170d; }
+  .st[data-s="on"] { color: var(--fg); font-weight: 600; } .st[data-s="on"] i { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 4px #2fd8b822; }
+  .tl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tl div { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: #ffffff08; font-size: 12px; color: var(--fg-2); }
+  .tl div[data-on] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-strong); box-shadow: 0 0 0 3px #2fd8b822; }
+  .tp { display: grid; grid-template-columns: 10px 1fr; gap: 12px; align-items: start; padding: 7px 0; font-size: 14px; line-height: 1.55; color: var(--fg-2); }
+  .tp::before { content: ""; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--info); }
+  .tp[data-w]::before { background: var(--warn); }
+  .rep { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-top: var(--sp-20); }
+  .rep div { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); font-size: var(--fs-12); color: var(--fg-2); }
+  .rep code { margin-left: auto; font: var(--fs-11) var(--font-num); color: var(--fg-3); }
+  table { width: 100%; margin-top: var(--sp-40); border-collapse: collapse; font-size: var(--fs-12); }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; color: var(--fg-2); line-height: 1.6; }
+  th { color: var(--fg-3); font: 500 var(--fs-11) var(--font-num); letter-spacing: var(--ls-wide); }
+  td:first-child { color: var(--fg); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">FLOATS · M3</div>
+  <h1>浮窗合屏：同屏五个面，什么时候会打架</h1>
+  <p class="lead">按参考项目的真实尺寸与锚点摆放（1920×1080 为设计基准）。切到 1280×720，原值会重叠、出界；打开自适应规则后由脚本重新检查。点提示浮窗可展开或收起，收起不丢状态。</p>
+
+  <div class="ctl">
+    <span>屏幕</span><div class="seg" id="sz"><button data-w="1920" data-h="1080" aria-pressed="true">1920 × 1080</button><button data-w="1280" data-h="720" aria-pressed="false">1280 × 720</button></div>
+    <span>规则</span><div class="seg" id="rl"><button data-a="0" aria-pressed="true">参考项目原值</button><button data-a="1" aria-pressed="false">自适应（提案）</button></div>
+  </div>
+
+  <div class="vp" id="vp"><div class="dsg on-stage" id="dsg">
+    <div class="stage"><div class="scene"><i class="o" style="--x:50%;--y:58%;--w:44%;--h:11%;--r:6px"></i><i class="o" style="--x:50%;--y:44%;--w:15%;--h:20%;--r:48% 48% 40% 40%"></i><i class="o" style="--x:50%;--y:33%;--w:2.2%;--h:12%;--r:3px"></i><i class="o o--ring" style="--x:50%;--y:27%;--w:17%;--h:6%"></i></div></div>
+    <div class="fl panel" id="f-title" style="left:25px;top:25px;width:300px;height:48px;flex-direction:row;align-items:center;padding:0 18px;font-weight:600">Framework_1130 <span style="margin-left:10px;color:var(--fg-3);font-weight:400">器件展示</span></div>
+    <div class="fl panel" id="f-func" style="right:40px;top:40px;width:220px;height:40px;flex-direction:row;align-items:center;justify-content:space-around;font-size:13px;color:var(--fg-2)"><span>帮助</span><span>设置</span><span>退出</span></div>
+    <div class="fl panel" id="f-proc"><div class="fl__h">步骤进程<span class="tag tag--brand">3 / 6</span></div><div class="fl__b">
+      <div class="st" data-s="done"><i>&#10003;</i>识别设备<span></span></div><div class="st" data-s="done"><i>&#10003;</i>断电确认<span></span></div><div class="st" data-s="on"><i>3</i>拆卸盖板<span class="tag tag--brand">进行中</span></div>
+      <div class="st"><i>4</i>检查接线<span></span></div><div class="st"><i>5</i>复位盖板<span></span></div><div class="st"><i>6</i>通电测试<span></span></div></div></div>
+    <div class="fl panel" id="f-tool"><div class="fl__h">工具<span class="tag tag--plain">单选</span></div><div class="fl__b"><div class="tl"><div data-on>扳手</div><div>螺丝刀</div><div>万用表</div><div>压力表</div><div>卷尺</div><div>手套</div></div></div></div>
+    <div class="fl panel" id="f-tips"></div>
+  </div></div>
+
+  <div class="rep" id="rep"></div>
+
+  <table>
+    <thead><tr><th>收展规则（三处实现一致，可当契约）</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td>1 收起</td><td>标题栏 X 或 Esc 收最上层浮窗；0.3 s 尺寸过渡为单行胶囊，锚点不变</td></tr>
+      <tr><td>2 展开</td><td>点胶囊原位展开，恢复收起前的选中项与当前步骤，不重置</td></tr>
+      <tr><td>3 胶囊</td><td>高 60；内容为图标、标题、计数、次要信息、展开箭头</td></tr>
+      <tr><td>4 默认与关闭</td><td>切换步骤或重进任务页恢复默认展开；不提供“真关闭”</td></tr>
+      <tr><td>5 自适应（提案）</td><td>列高不得超出屏幕下边距 25；屏高小于 900 时提示默认收起；提示展开时右列让到其上沿 12 以上。未经 Q 裁决，不当契约</td></tr>
+    </tbody>
+  </table>
+</div>
+<script>
+  var S = { w: 1920, h: 1080, a: 0, tips: null };
+  function $(i) { return document.getElementById(i); }
+  function box(id, r) { var e = $(id); e.style.left = r.x + 'px'; e.style.top = r.y + 'px'; e.style.width = r.w + 'px'; e.style.height = r.h + 'px'; e.style.right = 'auto'; }
+  function tag(c, t) { return '<span class="tag tag--' + c + '">' + t + '</span>'; }
+  function render() {
+    var W = S.w, H = S.h, ad = S.a === 1;
+    var open = S.tips === null ? !(ad && H < 900) : S.tips;
+    var tw = open ? 720 : 240, th = open ? 250 : 60;
+    var tips = { x: W - 25 - tw, y: H - 25 - th, w: tw, h: th };
+    var lim = open ? H - 25 - 250 - 12 : H - 25 - 60 - 12;
+    var R = {
+      title: { x: 25, y: 25, w: 300, h: 48 }, func: { x: W - 40 - 220, y: 40, w: 220, h: 40 },
+      proc: { x: 25, y: 220, w: 320, h: ad ? Math.min(500, H - 220 - 25) : 500 },
+      tool: { x: W - 25 - 240, y: 220, w: 240, h: ad ? Math.min(520, lim - 220) : 520 }, tips: tips
+    };
+    box('f-proc', R.proc); box('f-tool', R.tool); box('f-tips', R.tips);
+    $('f-tips').className = 'fl panel' + (open ? '' : ' fl--cap');
+    $('f-tips').innerHTML = open
+      ? '<div class="fl__h">提示<span class="tag tag--info">4 条</span></div><div class="fl__b"><div class="tp">按住左键旋转视角，滚轮缩放。</div><div class="tp">点击盖板螺丝，逐个拆卸。</div><div class="tp" data-w>拆卸前确认已断电并挂牌。</div><div class="tp" data-w>不要用手直接接触裸露端子。</div></div>'
+      : '<span>提示 · 4 条</span><b>&#9650; 展开</b>';
+    var vp = $('vp'), sc = vp.clientWidth / W, d = $('dsg');
+    d.style.width = W + 'px'; d.style.height = H + 'px'; d.style.transform = 'scale(' + sc + ')'; vp.style.height = (H * sc) + 'px';
+    var names = { title: '标题条', func: '功能条', proc: '步骤进程', tool: '工具', tips: '提示' }, ks = Object.keys(R), out = [], bad = 0, i, j;
+    for (i = 0; i < ks.length; i++) {
+      var a = R[ks[i]];
+      if (a.y + a.h > H || a.x + a.w > W) { bad++; out.push([names[ks[i]] + ' 出界', 'danger', '下沿 ' + (a.y + a.h) + ' / ' + H]); }
+      for (j = i + 1; j < ks.length; j++) {
+        var b = R[ks[j]], ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        if (ox > 0 && oy > 0) { bad++; out.push([names[ks[i]] + ' × ' + names[ks[j]] + ' 重叠', 'danger', ox + ' × ' + oy + ' px']); }
+      }
+    }
+    if (!bad) out.push(['无重叠、无出界', 'ok', '5 个面']);
+    var free = W - (25 + 320) - (25 + 240), pct = Math.round(free / W * 100);
+    out.push(['舞台中央可见宽度', pct < 55 ? 'warn' : 'ok', free + ' px · ' + pct + '%']);
+    out.push(['提示浮窗', 'plain', open ? '展开 720 × 250' : '胶囊 240 × 60']);
+    $('rep').innerHTML = out.map(function (o) { return '<div>' + tag(o[1], o[1] === 'danger' ? '问题' : o[1] === 'warn' ? '偏窄' : o[1] === 'ok' ? '通过' : '状态') + o[0] + '<code>' + o[2] + '</code></div>'; }).join('');
+  }
+  function seg(id, fn) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; [].forEach.call($(id).children, function (x) { x.setAttribute('aria-pressed', x === b); }); fn(b); S.tips = null; render(); }); }
+  seg('sz', function (b) { S.w = +b.dataset.w; S.h = +b.dataset.h; });
+  seg('rl', function (b) { S.a = +b.dataset.a; });
+  $('f-tips').addEventListener('click', function () { var o = S.tips === null ? !(S.a === 1 && S.h < 900) : S.tips; S.tips = !o; render(); });
+  window.addEventListener('resize', render);
+  render();
+</script>
+</body>
+</html>

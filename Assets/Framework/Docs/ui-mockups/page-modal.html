@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹窗与轻反馈 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: var(--sp-48) var(--sp-32) var(--sp-80); }
+  .kicker { font: var(--fs-11) var(--font-num); letter-spacing: var(--ls-caps); color: var(--brand); text-transform: uppercase; }
+  h1 { margin: var(--sp-10) 0 var(--sp-12); font-size: var(--fs-28); letter-spacing: var(--ls-tight); }
+  .lead { max-width: 74ch; margin: 0; color: var(--fg-2); font-size: var(--fs-14); line-height: var(--lh-body); }
+  .ctl { display: flex; flex-wrap: wrap; gap: var(--sp-16); align-items: center; margin: var(--sp-32) 0 var(--sp-12); }
+  .seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: var(--r-md); background: var(--bg-raised); border: 1px solid var(--line); }
+  .seg button { padding: 6px 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--fg-2); font: 500 var(--fs-12) var(--font-body); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-strong); box-shadow: inset 0 0 0 1px var(--brand); }
+  .seg button:focus-visible { outline: var(--focus-w) solid var(--brand); outline-offset: var(--focus-offset); }
+  .seg--sub button { font-size: var(--fs-11); padding: 4px 10px; }
+  .vp { position: relative; width: 100%; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--line-strong); box-shadow: 0 40px 80px -40px #000; }
+  .dsg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; font-size: 20px; }
+  .dsg .stage { position: absolute; inset: 0; }
+  .gb { position: absolute; left: 0; right: 0; top: 0; height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 32px; font-size: 20px; font-weight: 600; background: linear-gradient(#080c12ee, #080c1299); border-bottom: 1px solid var(--line); }
+  .gb span { color: var(--fg-3); font-weight: 400; }
+  .scrim { position: absolute; inset: 0; background: var(--overlay); backdrop-filter: blur(6px); display: grid; place-items: center; }
+  .seg[hidden] { display: none; }
+  .mdl { padding: 0; --glass-fill: rgba(17, 23, 33, .80); position: relative; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; }
+  .mdl__h { flex: none; display: flex; align-items: center; gap: 14px; height: 80px; padding: 0 36px; font-size: 28px; font-weight: 600; border-bottom: 1px solid var(--line); }
+  .mdl__h .tag { margin-left: auto; font-size: 15px; }
+  .mdl__b { flex: 1; min-height: 0; padding: 28px 36px; color: var(--fg-2); line-height: 1.7; }
+  .mdl__f { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: 96px; padding: 0 36px; border-top: 1px solid var(--line); }
+  .mdl .btn { min-height: 52px; padding: 0 32px; font-size: 20px; border-radius: 10px; }
+  .mdl__f .mut { margin-right: auto; font: 16px var(--font-num); color: var(--fg-3); }
+  .ico { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font: 700 28px var(--font-num); background: var(--k-soft); color: var(--k); }
+  .ph { display: grid; place-items: center; height: 100%; border-radius: 12px; border: 1px dashed var(--line-strong); color: var(--fg-3); font: 16px var(--font-num); background: repeating-linear-gradient(135deg, #ffffff06 0 14px, transparent 14px 28px); }
+  .dots { display: flex; gap: 10px; margin-right: auto; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); }
+  .dots i.on { width: 28px; border-radius: 6px; background: var(--brand); }
+  .opt { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 16px; min-height: 76px; margin-bottom: 14px; padding: 0 22px; border: 1px solid var(--line-strong); border-radius: 12px; color: var(--fg); font-size: 22px; }
+  .opt i { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 600 17px var(--font-num); font-style: normal; border: 2px solid var(--line-strong); }
+  .opt[data-on] { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 4px #2fd8b81f; }
+  .opt[data-on] i { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .tier { display: grid; gap: 8px; padding: 20px; border: 1px solid var(--line-strong); border-radius: 14px; }
+  .tier[data-on] { border-color: var(--brand); background: var(--brand-soft); }
+  .tier b { font-size: 24px; color: var(--fg); } .tier small { font-size: 16px; color: var(--fg-3); line-height: 1.6; }
+  .hw { display: grid; grid-template-columns: 140px 1fr auto; gap: 8px 16px; font-size: 18px; }
+  .hw dt { color: var(--fg-3); } .hw dd { margin: 0; font-family: var(--font-num); color: var(--fg); }
+  .score { --p: 86; position: relative; width: 168px; height: 168px; border-radius: 50%; background: conic-gradient(var(--ok) calc(var(--p) * 1%), var(--bg-active) 0); display: grid; place-items: center; }
+  .score::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: #0e1219; }
+  .score b { position: relative; font: 700 48px var(--font-num); color: var(--fg); }
+  .ts { position: absolute; left: 50%; width: 460px; transform: translateX(-50%); display: grid; grid-template-columns: 44px 1fr 28px; gap: 14px; align-items: center; padding: 14px 18px; border-radius: 14px; font-size: 18px; }
+  .ts .ico { width: 44px; height: 44px; font-size: 22px; } .ts b { display: block; color: var(--fg); font-size: 18px; } .ts small { color: var(--fg-3); font-size: 15px; } .ts u { text-decoration: none; color: var(--fg-3); font-size: 22px; text-align: center; }
+  .float-s { position: absolute; padding: 12px 18px; border-radius: 12px; font-size: 18px; line-height: 1.4; }
+  .note { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: var(--sp-20); }
+  .note div { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); }
+  .note small { display: block; margin-bottom: 4px; font: var(--fs-11) var(--font-num); letter-spacing: var(--ls-wide); color: var(--fg-3); }
+  .note span { font-size: var(--fs-12); color: var(--fg); line-height: 1.6; }
+  .rule { margin-top: var(--sp-32); padding: var(--sp-16) var(--sp-20); border-left: 3px solid var(--brand); background: var(--bg-raised); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: var(--fs-13); line-height: 1.8; color: var(--fg-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">MODALS &amp; FEEDBACK · M4</div>
+  <h1>弹窗要人回答，轻反馈只通知</h1>
+  <p class="lead">判定只有一句：用户是否必须先处理完，才能继续操作三维？必须，是弹窗：有遮罩、一屏一个、锁舞台输入；不必，是浮窗或轻反馈。尺寸取自参考项目的面板锚点，设计基准 1920×1080。</p>
+  <div class="ctl"><div class="seg" id="tabs"></div><div class="seg seg--sub" id="sub" hidden></div></div>
+  <div class="vp" id="vp"><div class="dsg on-stage" id="dsg">
+    <div class="stage"><div class="scene"><i class="o" style="--x:50%;--y:58%;--w:44%;--h:11%;--r:6px"></i><i class="o" style="--x:50%;--y:44%;--w:15%;--h:20%;--r:48% 48% 40% 40%"></i><i class="o" style="--x:50%;--y:33%;--w:2.2%;--h:12%;--r:3px"></i><i class="o o--ring" style="--x:50%;--y:27%;--w:17%;--h:6%"></i></div></div>
+    <div class="gb">Framework_1130 <span>器件展示 · 阀门</span></div>
+    <div id="layer"></div>
+  </div></div>
+  <div class="note" id="note"></div>
+  <div class="rule"><b>Esc 规则：</b>弹窗有“取消”类出口时，Esc 等同取消；必须读完或必须回答的弹窗不响应 Esc。浮窗的 Esc 只收起最上层，不关闭。<br><b>叠放：</b>一屏只开一个弹窗；弹窗打开时，所有浮窗保持原位但失去交互，Tips 自动收成胶囊。<span style="color:var(--fg-3)">（后两句为提案，待裁决）</span></div>
+</div>
+<script>
+  var $ = function (i) { return document.getElementById(i); };
+  var K = { info: ['var(--info)', 'var(--info-soft)', 'i'], warn: ['var(--warn)', 'var(--warn-soft)', '!'], danger: ['var(--danger)', 'var(--danger-soft)', '!'], ok: ['var(--ok)', 'var(--ok-soft)', '&#10003;'] };
+  function ico(k) { return '<span class="ico" style="--k:' + K[k][0] + ';--k-soft:' + K[k][1] + '">' + K[k][2] + '</span>'; }
+  function m(w, h, head, body, foot) { return '<div class="scrim"><div class="mdl panel" style="width:' + w + 'px;height:' + h + 'px">' + head + '<div class="mdl__b">' + body + '</div>' + foot + '</div></div>'; }
+  var H = function (t, tag) { return '<div class="mdl__h">' + t + (tag ? '<span class="tag tag--plain">' + tag + '</span>' : '') + '</div>'; };
+  var F = function (inner, mut) { return '<div class="mdl__f">' + (mut ? '<span class="mut">' + mut + '</span>' : '') + inner + '</div>'; };
+  var CONF = { exit: ['warn', '退出实训？', '当前进度会保存，下次可从第 3 步继续。', '退出', 'btn--primary'], clear: ['danger', '清除学习记录？', '记录清除后无法恢复。', '清除', 'btn--danger'], submit: ['info', '提交答卷？', '还有 2 题未作答，提交后不能修改。', '提交', 'btn--primary'] };
+  var STEP = { text: '<p style="margin:0;font-size:24px;color:var(--fg)">先确认设备已断电并挂牌，再拆卸盖板。</p><p>按对角顺序拧松四颗固定螺丝，不要一次拧到底，避免盖板受力变形。</p><p>拆下的螺丝放入托盘，复位时按原位装回。</p>', image: '<div class="ph" style="height:420px">图 2 / 4 · 螺丝拆卸顺序示意</div><p style="margin:14px 0 0">图注：按 1、3、2、4 的顺序拧松。</p>', video: '<div class="ph" style="height:380px">视频 00:12 / 00:48</div><div class="bar" style="margin-top:20px"><div class="bar__fill" style="--w:25%"></div></div>' };
+  var S = [
+    { id: 'confirm', n: '二次确认', sub: [['exit', '警示'], ['clear', '危险'], ['submit', '提示']], size: '680×300', rows: [['阻塞', '是，遮罩 + 锁舞台输入'], ['尺寸来源', 'DialogPanel 680×300'], ['Esc', '等同取消'], ['出口', '取消 / 确认，危险项默认焦点在取消'], ['消息', '提交答卷 → quiz.submit（规划）']],
+      html: function (s) { var c = CONF[s || 'exit']; return m(680, 300, '', '<div style="display:grid;grid-template-columns:56px 1fr;gap:22px;align-items:start;padding-top:8px">' + ico(c[0]) + '<div><div style="font-size:28px;font-weight:600;color:var(--fg)">' + c[1] + '</div><div style="margin-top:8px;font-size:20px">' + c[2] + '</div></div></div>', F('<button class="btn btn--ghost">取消</button><button class="btn ' + c[4] + '">' + c[3] + '</button>')); } },
+    { id: 'pages', n: '分页说明', sub: [['text', '多页文字'], ['image', '多页图片'], ['video', '多段视频']], size: '920×800', rows: [['阻塞', '是，必须读到末页'], ['尺寸来源', 'StepConditionUIPanel 920×800'], ['Esc', '不响应'], ['出口', '末页按钮变“确定”，其余页为“下一页”'], ['消息', 'step.enter 触发；确定后 step.next']],
+      html: function (s) { return m(920, 800, H('拆卸盖板', '第 2 页 / 共 4 页'), STEP[s || 'text'], F('<button class="btn btn--ghost">上一页</button><button class="btn btn--primary">下一页</button>').replace('<div class="mdl__f">', '<div class="mdl__f"><div class="dots"><i></i><i class="on"></i><i></i><i></i></div>')); } },
+    { id: 'quiz', n: '一页一题', size: '920×800', rows: [['阻塞', '是，必须作答或显式跳过'], ['尺寸来源', 'QuestionPanel 920×800'], ['Esc', '不响应'], ['出口', '上一题 / 下一题，末题“提交”走二次确认'], ['消息', 'quiz.submit → command.result；判分由 Unity 回传']],
+      html: function () { return m(920, 800, H('单选题', '3 / 10'), '<p style="margin:0 0 24px;font-size:26px;color:var(--fg);line-height:1.5">旋转手轮使阀芯压紧阀座，此时阀门处于什么状态？</p><div class="opt"><i>A</i>全开</div><div class="opt" data-on><i>B</i>关闭</div><div class="opt"><i>C</i>半开</div><div class="opt"><i>D</i>无法判断</div>', F('<button class="btn btn--ghost">上一题</button><button class="btn btn--primary">下一题</button>', '已选 1 项')); } },
+    { id: 'quality', n: '首启画质', size: '850×600', rows: [['阻塞', '是，仅首次启动'], ['尺寸来源', 'RenderQualityPanel 850×600'], ['Esc', '不响应'], ['出口', '“进入”，之后可在设置里改'], ['消息', '无，本地设置']],
+      html: function () { return m(850, 600, H('选择画质', '已按硬件推荐'), '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px"><div class="tier"><b>流畅</b><small>关阴影<br>渲染比例 0.75</small></div><div class="tier" data-on><b>均衡</b><small>软阴影<br>渲染比例 1.0 · 推荐</small></div><div class="tier"><b>高质</b><small>全特效<br>渲染比例 1.5</small></div></div><dl class="hw" style="margin:26px 0 0"><dt>GPU</dt><dd>NVIDIA GTX 1650</dd><span class="tag tag--ok">够用</span><dt>显存</dt><dd>4 GB</dd><span></span><dt>内存</dt><dd>16 GB</dd><span></span><dt>分辨率</dt><dd>1920 × 1080</dd><span></span><dt>WebGL</dt><dd>WebGL 2.0</dd><span class="tag tag--ok">支持</span></dl>', F('<button class="btn btn--primary">进入</button>')); } },
+    { id: 'result', n: '成绩结算', size: '800×400', rows: [['阻塞', '是'], ['尺寸来源', 'ResultSummitPanel 800×400'], ['Esc', '等同“返回”'], ['出口', '查看解析 / 返回'], ['消息', '数据来自 Unity 的 quiz.result（规划）；缺席时显示“待判定”']],
+      html: function () { return m(800, 400, H('本次成绩', '及格线 60'), '<div style="display:grid;grid-template-columns:168px 1fr;gap:40px;align-items:center"><div class="score" style="--p:86"><b>86</b></div><dl class="hw" style="grid-template-columns:110px 1fr;font-size:20px"><dt>正确</dt><dd>8 / 10</dd><dt>用时</dt><dd>04:12</dd><dt>结论</dt><dd><span class="tag tag--ok" style="font-size:16px">通过</span></dd></dl></div>', F('<button class="btn btn--ghost">查看解析</button><button class="btn btn--primary">返回</button>')); } },
+    { id: 'scene', n: '场景介绍', sub: [['zh', '中文'], ['en', 'English'], ['long', '超长文案']], size: '920×600', rows: [['阻塞', '是，进入任务前的居中大卡'], ['尺寸来源', 'SceneInfoPanel 920×600'], ['Esc', '不响应'], ['出口', '唯一出口“开始学习”'], ['长文案', '正文区滚动，底部渐隐 + 滚动条，按钮不随文案移动'], ['消息', 'task.start 回执 command.result 后显示；点击后 step.enter（规划）']],
+      html: function (v) { v = v || 'zh'; var zh = ['本场景展示截止阀的基本结构。你将依次认识阀体、手轮与阀杆，并记录阀门当前是开还是关。', '学习目标：说出三个部件的名称与作用；判断阀门的开闭状态。', '预计用时 8 分钟。'], en = ['This scene introduces the basic structure of a globe valve. You will identify the body, handwheel and stem, then record whether the valve is open or closed.', 'Goals: name the three parts and their roles; judge the open or closed state.', 'Estimated time: 8 minutes.'], t = v === 'en' ? en : zh; if (v === 'long') t = zh.concat(zh, zh, zh);
+        var body = '<div style="position:relative;height:100%;overflow:hidden;font-size:21px">' + t.map(function (x) { return '<p style="margin:0 0 16px">' + x + '</p>'; }).join('') + (v === 'long' ? '<i style="position:absolute;right:0;top:0;width:6px;height:36%;border-radius:3px;background:var(--line-strong)"></i><div style="position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,#0e1219ee)"></div>' : '') + '</div>';
+        return m(920, 600, H(v === 'en' ? 'Device Display · Valve' : '器件展示 · 阀门', v === 'en' ? '8 min' : '预计 8 分钟'), body, F('<button class="btn btn--primary">' + (v === 'en' ? 'Start learning' : '开始学习') + '</button>')); } },
+    { id: 'exam', n: '考评结果', size: '920×669', rows: [['阻塞', '是'], ['尺寸来源', 'ExamResultPanel 920×669'], ['Esc', '等同“返回”'], ['出口', '查看解析 / 重考 / 返回'], ['错题', '最多列 3 行，更多进“查看解析”'], ['消息', '数据来自 Unity 的 quiz.result（规划）；缺席时整体显示“待判定”']],
+      html: function () { var w = function (q, t, a) { return '<div style="display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:19px"><span class="tag tag--danger" style="justify-self:start">' + q + '</span><span>' + t + '</span><span style="font:16px var(--font-num);color:var(--fg-3)">' + a + '</span></div>'; };
+        return m(920, 669, H('考评结果', '第 1 次'), '<div style="display:grid;grid-template-columns:168px 1fr;gap:36px;align-items:center"><div class="score" style="--p:72"><b>72</b></div><dl class="hw" style="grid-template-columns:110px 1fr;font-size:20px"><dt>总分</dt><dd>72 / 100</dd><dt>正确率</dt><dd>7 / 10</dd><dt>用时</dt><dd>09:40</dd><dt>结论</dt><dd><span class="tag tag--ok" style="font-size:16px">通过</span></dd></dl></div><div style="margin:26px 0 8px;font-size:16px;color:var(--fg-3)">错题 3 道</div>' + w('Q2', '手轮顺时针旋转时阀杆的运动方向', '你选 A · 应为 B') + w('Q5', '阀体上箭头所指的含义', '你选 C · 应为 A') + w('Q8', '关闭状态下阀芯的位置', '你选 B · 应为 D'), F('<button class="btn btn--ghost">查看解析</button><button class="btn btn--ghost">重考</button><button class="btn btn--primary">返回</button>')); } },
+    { id: 'toast', n: '轻反馈', size: '无遮罩', rows: [['阻塞', '否，不进状态机，不锁输入'], ['时长', '提示 / 成功 3 s，警告 5 s，错误需手动关闭（提案）'], ['尺寸来源', '悬停胶囊 174×60、操作记录 544×100'], ['位置', 'Toast 顶部居中；悬停跟随指针偏移 16 / 18；操作记录左下'], ['消息', 'error.report 触发错误 Toast；其余纯前端']],
+      html: function () { var t = function (k, y, a, b) { return '<div class="ts panel" style="top:' + y + 'px">' + ico(k) + '<div><b>' + a + '</b><small>' + b + '</small></div><u>&times;</u></div>'; }; return '<div>' + t('info', 88, '已选中手轮', 'valve.handwheel') + t('ok', 176, '步骤完成', '观察手轮与阀杆') + t('warn', 264, '桥响应变慢', '延迟 480 ms，仍可操作') + t('danger', 352, '数据对账不一致', 'units/demo.intro.c1.json') + '</div><div class="float-s panel" style="left:1000px;top:318px;width:174px;height:60px;padding:8px 14px;font-size:16px"><b style="color:var(--fg)">手轮</b><br><span style="color:var(--fg-3)">点击查看</span></div><div class="float-s panel" style="left:25px;bottom:25px;width:544px;height:100px;padding:10px 18px;font:15px/1.7 var(--font-num);color:var(--fg-2)">12:04:31 选中 valve.handwheel<br>12:04:33 步骤 s02 完成<br>12:04:40 切换工具 扳手</div><div class="float-s panel" style="right:84px;top:88px;font-size:15px;padding:8px 14px">设置 · S</div>'; } }
+  ];
+  var cur = 0, sub = null;
+  function draw() {
+    var s = S[cur]; $('tabs').innerHTML = S.map(function (x, i) { return '<button data-i="' + i + '" aria-pressed="' + (i === cur) + '">' + x.n + '</button>'; }).join('');
+    var sb = $('sub'); sb.hidden = !s.sub; if (s.sub) { if (!sub) sub = s.sub[0][0]; sb.innerHTML = s.sub.map(function (x) { return '<button data-k="' + x[0] + '" aria-pressed="' + (x[0] === sub) + '">' + x[1] + '</button>'; }).join(''); }
+    $('layer').innerHTML = s.html(sub);
+    $('note').innerHTML = s.rows.map(function (r) { return '<div><small>' + r[0] + '</small><span>' + r[1] + '</span></div>'; }).join('');
+    var vp = $('vp'), sc = vp.clientWidth / 1920; $('dsg').style.transform = 'scale(' + sc + ')'; vp.style.height = (1080 * sc) + 'px';
+  }
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; cur = +b.dataset.i; sub = null; draw(); });
+  $('sub').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; sub = b.dataset.k; draw(); });
+  window.addEventListener('resize', draw); draw();
+</script>
+</body>
+</html>
