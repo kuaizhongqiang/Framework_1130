@@ -33,6 +33,8 @@
 </head>
 <body class="review">
 
+  <div class="k-wrap">
+  <div class="k-ctl" id="kc"></div>
   <div class="browser">
     <div class="browser__chrome">
       <div class="browser__tabs">
@@ -47,79 +49,10 @@
       </div>
     </div>
 
-    <div class="browser__viewport">
-      <div class="screen">
-        <div class="cover">
-          <header class="appbar appbar--flat" style="padding-inline:var(--sp-24)">
-            <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
-            <span class="appbar__sep"></span>
-            <span class="appbar__crumb">运行状态 <b>· 框架调试状态页</b></span>
-            <span class="appbar__spacer"></span>
-            <div class="appbar__right">
-              <span class="tag tag--ok">phase = ready</span>
-              <span class="mono muted">2026-12-01 09:12:44</span>
-              <button class="btn btn--sm" type="button">查询状态</button>
-            </div>
-          </header>
-
-          <div class="cover__body" style="padding:var(--sp-16) var(--sp-24)">
-            <div class="diag">
-
-              <div class="kpis">
-                <div class="kpi"><span class="kpi__num" data-s="ok">128</span><span class="kpi__key">sent</span></div>
-                <div class="kpi"><span class="kpi__num">0</span><span class="kpi__key">dropped</span></div>
-                <div class="kpi"><span class="kpi__num" data-s="warn">1</span><span class="kpi__key">unattached</span></div>
-                <div class="kpi"><span class="kpi__num">0</span><span class="kpi__key">malformed</span></div>
-                <div class="kpi"><span class="kpi__num">0</span><span class="kpi__key">unknown</span></div>
-              </div>
-
-              <div class="cols">
-                <section class="panel panel--solid card-pad">
-                  <div class="panel__head">
-                    <h3 class="panel__title">数据对账 · manifest + sha256</h3>
-                    <span class="tag tag--ok">6 / 6 一致</span>
-                  </div>
-                  <div class="kv" style="margin-bottom:var(--sp-12)">
-                    <div class="kv__row"><span class="kv__key">schemaVersion</span><span class="kv__val">1</span></div>
-                    <div class="kv__row"><span class="kv__key">dataVersion</span><span class="kv__val">9f3c…a11e · 来源 StreamingAssetsSource</span></div>
-                  </div>
-
-                  <div class="row-file" style="border-bottom-color:var(--line-strong)">
-                    <span class="mono muted">path</span><span class="row-file__bytes mono muted">bytes</span><span class="row-file__hash mono muted">sha256</span><span class="mono muted">结果</span>
-                  </div>
-                  <div class="row-file"><span class="row-file__path">manifest.json</span><span class="row-file__bytes">612</span><span class="row-file__hash">3a7f…9c02</span><span class="tag tag--ok">一致</span></div>
-                  <div class="row-file"><span class="row-file__path">task-types.json</span><span class="row-file__bytes">812</span><span class="row-file__hash">8a3f…c21d</span><span class="tag tag--ok">一致</span></div>
-                  <div class="row-file"><span class="row-file__path">catalog.json</span><span class="row-file__bytes">1 204</span><span class="row-file__hash">b10e…447a</span><span class="tag tag--ok">一致</span></div>
-                  <div class="row-file"><span class="row-file__path">clips/demo.intro.c1.json</span><span class="row-file__bytes">2 341</span><span class="row-file__hash">e55c…0d19</span><span class="tag tag--ok">一致</span></div>
-                  <div class="row-file"><span class="row-file__path">quiz/demo.quiz.c1.json</span><span class="row-file__bytes">5 980</span><span class="row-file__hash">77ab…31fe</span><span class="tag tag--ok">一致</span></div>
-                  <div class="row-file"><span class="row-file__path">i18n/zh-CN.json</span><span class="row-file__bytes">3 112</span><span class="row-file__hash">c4d8…6b70</span><span class="tag tag--ok">一致</span></div>
-                </section>
-
-                <section class="panel panel--solid card-pad">
-                  <div class="panel__head">
-                    <h3 class="panel__title">降级矩阵</h3>
-                    <span class="tag tag--plain">7 条</span>
-                  </div>
-                  <div class="matrix">
-                    <div class="matrix__row"><span class="dot"></span><span><b>新 web + 旧 Unity</b><span>未知下行 type 打 Warning 并忽略</span></span><span class="tag tag--ok">通过</span></div>
-                    <div class="matrix__row"><span class="dot"></span><span><b>旧 web + 新 Unity</b><span>缺字段按 null，不当作 0</span></span><span class="tag tag--ok">通过</span></div>
-                    <div class="matrix__row"><span class="dot" data-s="warn"></span><span><b>attach 前下行</b><span>丢弃并计入 unattached</span></span><span class="tag tag--warn">1 次</span></div>
-                    <div class="matrix__row"><span class="dot"></span><span><b>页面崩溃 / 刷新</b><span>看门狗 5s 自动恢复并告警</span></span><span class="tag tag--ok">通过</span></div>
-                    <div class="matrix__row"><span class="dot"></span><span><b>未知 type / 畸形</b><span>整条丢弃，计数 +1，不抛</span></span><span class="tag tag--ok">通过</span></div>
-                  </div>
-                </section>
-              </div>
-
-              <div class="row row--between">
-                <span class="mono muted">统计来自 state.snapshot · 每秒最多查询 1 次 · build 20261201.1</span>
-                <span class="mono muted">task-types 4 项 · 1 项降级</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="browser__viewport" style="position:relative;aspect-ratio:16/9"><div class="screen k-screen" id="k"></div></div>
   </div>
+  <div class="k-note" id="kn"></div>
+</div>
 
   <details class="rv on-stage"><summary>评审信息</summary><div class="rv__b panel"><dl><dt>面层</dt><dd>状态页</dd><dt>数据</dt><dd>manifest.json + 状态快照</dd><dt>桥消息</dt><dd><code>state.query</code> <code>state.snapshot</code> <code>data.loaded</code> <code>error.report</code></dd><dt>四态</dt><dd><span>不适用</span></dd></dl></div></details>
   <div class="review-dock">
@@ -145,5 +78,20 @@
   });
 })();
 </script>
+<script src="./kit.js"></script>
+<script>Kit.mount({
+  nocol: true,
+  states: [['ok', '正常'], ['load', '查询中'], ['fail', '查询失败'], ['bad', '对账不一致']],
+  variants: [
+    { n: '概览', items: [['status']] },
+    { n: '消息日志', items: [['status']] }
+  ],
+  notes: [
+    ['web 的“可观测”角色', '这一页是 web 自己实现的状态页（G3-12）：不依赖 Unity 内部界面，Unity 或页面出问题时也能看到现状'],
+    ['数据来源', '统计来自 state.snapshot，每秒最多查询 1 次；对账是 web 与 Unity 各算一份 sha256 后比对'],
+    ['七行降级矩阵', '旧页标题写“7 条”却只列了 5 条；已按 bridge.md §11 补齐：无页面 / 未挂回调、桥对象缺失两行'],
+    ['查询失败', 'state.query 超时时只显示最后一次成功的数据，并写明时间，不把旧数据当现状'],
+    ['对账不一致', '逐文件列出 web 与 Unity 各自的哈希，不一致的行点红'],
+    ['消息日志', '上行为 Unity → web，下行为 web → Unity；异常行（如 attach 前下行）单独标出。数据为示意']] });</script>
 </body>
 </html>

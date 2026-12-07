@@ -37,6 +37,8 @@
 </head>
 <body class="review">
 
+  <div class="k-wrap">
+  <div class="k-ctl" id="kc"></div>
   <div class="browser">
     <div class="browser__chrome">
       <div class="browser__tabs">
@@ -51,108 +53,10 @@
       </div>
     </div>
 
-    <div class="browser__viewport">
-      <div class="screen">
-        <div class="cover">
-          <header class="appbar appbar--flat" style="padding-inline:var(--sp-32)">
-            <button class="btn btn--sm btn--quiet" type="button">&#8249; 主菜单</button>
-            <span class="appbar__sep"></span>
-            <span class="appbar__crumb">学习记录 <b>· 近 30 天</b></span>
-            <span class="appbar__spacer"></span>
-            <div class="appbar__right">
-              <span class="mono muted">本地存储 · 仅本机</span>
-              <button class="btn btn--sm" type="button">清空记录</button>
-            </div>
-          </header>
-
-          <div class="cover__body">
-            <div class="rec">
-              <aside class="rec__side">
-                <div class="panel panel--solid panel--tight">
-                  <div class="panel__head"><h3 class="panel__title">本月概览</h3><span class="tag tag--plain">11 月</span></div>
-                  <div style="display:grid; gap:var(--sp-16)">
-                    <div class="row" style="gap:var(--sp-24)">
-                      <div class="stat"><span class="stat__num stat__num--brand">14</span><span class="stat__label">实训次数</span></div>
-                      <div class="stat"><span class="stat__num">6.5<small style="font-size:var(--fs-12);color:var(--fg-3)">h</small></span><span class="stat__label">累计时长</span></div>
-                    </div>
-                    <div>
-                      <div class="row row--between" style="margin-bottom:var(--sp-6)"><span class="mono muted">目标 10 小时</span><span class="mono">65%</span></div>
-                      <div class="bar"><div class="bar__fill" style="--w:65%"></div></div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="panel panel--solid panel--tight">
-                  <div class="panel__head"><h3 class="panel__title">活跃度</h3><span class="tag tag--plain">14 周</span></div>
-                  <div class="heat" aria-label="近 14 周活跃度">
-                    <i data-v="0"></i><i data-v="1"></i><i data-v="0"></i><i data-v="2"></i><i data-v="1"></i><i data-v="3"></i><i data-v="0"></i>
-                    <i data-v="1"></i><i data-v="2"></i><i data-v="2"></i><i data-v="0"></i><i data-v="3"></i><i data-v="1"></i><i data-v="2"></i>
-                    <i data-v="2"></i><i data-v="0"></i><i data-v="1"></i><i data-v="3"></i><i data-v="2"></i><i data-v="1"></i><i data-v="0"></i>
-                    <i data-v="3"></i><i data-v="2"></i><i data-v="1"></i><i data-v="2"></i><i data-v="0"></i><i data-v="1"></i><i data-v="3"></i>
-                  </div>
-                </div>
-
-                <div class="note">本期只验证写入通路：记录落在本机，不上传、不参与对账。</div>
-              </aside>
-
-              <div>
-                <div class="row row--between" style="margin-bottom:var(--sp-16)">
-                  <h2 style="margin:var(--zero); font-size:var(--fs-20); font-weight:var(--fw-600)">最近记录</h2>
-                  <div class="row">
-                    <button class="btn btn--sm" type="button">全部</button>
-                    <button class="btn btn--sm btn--ghost" type="button">未通过</button>
-                  </div>
-                </div>
-
-                <div class="rec__list">
-                  <div class="rec__row">
-                    <span class="rec__date">12-01<br>09:12</span>
-                    <span><span class="rec__name">器件展示 · 阀门</span><span class="rec__sub">stepped · 中断于第 2 步</span></span>
-                    <span class="rec__num">04:12<span>用时</span></span>
-                    <span class="rec__num">—<span>得分</span></span>
-                    <span class="tag tag--brand">进行中</span>
-                  </div>
-                  <div class="rec__row">
-                    <span class="rec__date">11-30<br>16:22</span>
-                    <span><span class="rec__name">结构认知 · 断路器</span><span class="rec__sub">static · 2 步全通过</span></span>
-                    <span class="rec__num">03:40<span>用时</span></span>
-                    <span class="rec__num">100<span>得分</span></span>
-                    <span class="tag tag--ok">已完成</span>
-                  </div>
-                  <div class="rec__row">
-                    <span class="rec__date">11-29<br>10:04</span>
-                    <span><span class="rec__name">考核 · 接线判定</span><span class="rec__sub">quiz · 10 题 · 第 2 次尝试</span></span>
-                    <span class="rec__num">07:55<span>用时</span></span>
-                    <span class="rec__num">86<span>得分</span></span>
-                    <span class="tag tag--ok">已完成</span>
-                  </div>
-                  <div class="rec__row">
-                    <span class="rec__date">11-28<br>14:47</span>
-                    <span><span class="rec__name">故障排查 · 短路</span><span class="rec__sub">stepped · 第 5 步未通过</span></span>
-                    <span class="rec__num">05:31<span>用时</span></span>
-                    <span class="rec__num">62<span>得分</span></span>
-                    <span class="tag tag--danger">未通过</span>
-                  </div>
-                  <div class="rec__row">
-                    <span class="rec__date">11-27<br>15:10</span>
-                    <span><span class="rec__name">原理演示 · 接触器</span><span class="rec__sub">browse · 浏览 4 项后退出</span></span>
-                    <span class="rec__num">02:08<span>用时</span></span>
-                    <span class="rec__num">—<span>得分</span></span>
-                    <span class="tag">未完成</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <footer class="cover__foot">
-            <span class="mono muted">共 14 条 · 保留 90 天</span>
-            <div class="row"><button class="btn btn--ghost" type="button">导出</button><button class="btn btn--primary" type="button">继续上次实训</button></div>
-          </footer>
-        </div>
-      </div>
-    </div>
+    <div class="browser__viewport" style="position:relative;aspect-ratio:16/9"><div class="screen k-screen" id="k"></div></div>
   </div>
+  <div class="k-note" id="kn"></div>
+</div>
 
   <details class="rv on-stage"><summary>评审信息</summary><div class="rv__b panel"><dl><dt>面层</dt><dd>整页 · 学习记录</dd><dt>数据</dt><dd>IndexedDB</dd><dt>桥消息</dt><dd><code>progress.update（规划）</code></dd><dt>四态</dt><dd><a href="./page-states.html#r-7">四态与降级 &#8250;</a></dd></dl></div></details>
   <div class="review-dock">
@@ -178,5 +82,20 @@
   });
 })();
 </script>
+<script src="./kit.js"></script>
+<script>Kit.mount({
+  nocol: true,
+  states: [['ok', '正常'], ['load', '加载'], ['empty', '空'], ['fail', '失败'], ['deg', '降级']],
+  variants: [
+    { n: '近 30 天', items: [['records']] },
+    { n: '只看未通过', items: [['records']] }
+  ],
+  notes: [
+    ['web 的“持久”角色', '学习记录由 web 写入本机 IndexedDB，Unity 不参与；本期只验证写入通路，不上传、不参与对账'],
+    ['概览', '本月实训次数、累计时长（对照目标）、14 周活跃度；无记录时数字显示“—”，不显示 0'],
+    ['清空记录', '破坏性操作，应走二次确认弹窗（见 page-modal）；记录为空或存储不可用时置灰'],
+    ['失败', '存储不可用时明示“本次不记录”，不静默丢弃'],
+    ['降级', '桥缺席：记录只存本地，不上报进度（progress.update 为规划消息，未发）'],
+    ['四态', '对应 page-states 第 8 行']] });</script>
 </body>
 </html>
