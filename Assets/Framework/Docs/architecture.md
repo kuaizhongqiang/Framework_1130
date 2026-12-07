@@ -57,6 +57,23 @@ Unity 运行时（团结 WebGL，目标）
 
 `StepDirector`（步骤导演）不在这 7 个之内、也不进等待链：它是场景级静态单例（`SingletonBase` + 静态 `Instance`），由宿主场景放置，未放置时 `Instance` 为 null。
 
+### 3.1 场景结构（2026-12-07 建立）
+
+两个场景，均进 BuildSettings（旧 `SampleScene` 已移除）：
+
+| 场景 | BuildSettings | 根对象 | 职责 |
+|---|---|---|---|
+| `Assets/Scenes/01_Setup.scene` | index 0 | `Setup`（`Framework.Common.Setup`）、`Manager`（7 个管理器 + `MainCamera` + `Directional Light`） | 启动：等 7 个管理器就绪 → Additive 加载内容场景 → 卸载自己 |
+| `Assets/Scenes/02_MainContent.scene` | index 1 | `ContentRoot`（`StepDirector` 挂其下） | 常驻内容场景：业务内容与场景级组件；**不放 Camera / EventSystem** |
+
+不变量：
+- 场景名与 `Models/StructuresModels.cs` 的 `SceneStructure.SetupName` / `ContentName` 一致；改名须同批改常量。
+- 相机、灯光（以及将来的 EventSystem）归启动场景的 `Manager`：`SingletonGlobalMgr` 对 `Manager` 做 `DontDestroyOnLoad`，跨场景常驻；内容场景重复放会出现两份相机。
+- 启动链是「Single 启动 → Additive 内容 → 卸载启动」。切换内容场景只能「先 Additive 加载新的、再卸载旧的」，禁止 `LoadScene(Single)` 覆盖常驻管理器。
+- 卸载启动场景会销毁 `Setup` 组件：卸载之后不得再依赖它（协程挂在被卸载场景上会被一起中断），所以 `UnloadSceneAsync` 之后直接 `yield break`。
+- 内容场景可以是零根空场景（参考 Rehab 的 `2_Roaming_1` 先例）；本期放 `ContentRoot` 便于后续挂业务内容。
+- 实测（2026-12-07）：Play 后 7 个管理器逐个 `[Setup] 管理器就绪`、`内容场景就绪`、`卸载启动场景`，`get_loaded_scenes` 只剩 `02_MainContent` 且为活动场景。
+
 ## 4 事件与任务（G1 / C-04 / C-05）
 
 - **事件总线**：泛型 `EventBus<T> where T:class`（一类型一总线），订阅/退订成对（`OnDestroy` 兜底），不做参数透传与拉取查询。现状更新（2026-12-01）：**已落盘** `Commen/Events/EventBus.cs`（静态泛型 + `Subscribe` / `Unsubscribe` / `Publish` + 快照数组复用优化）与 `CoreEvent.cs`，命名空间 `Framework.Common.Events`；调研期报告（Research/）记录的「无 EventBus」是当时快照，以本文件为准。仍需确认退订兜底与 `moduleId` 分层是否按需求 G3-11 接入。

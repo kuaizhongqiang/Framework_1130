@@ -19,7 +19,7 @@
 ├─ ignore.conf                Plastic 忽略基线（.git 在此排除；2026-11-30 起本文件也进 GitHub）
 ├─ Assets/                    Unity 工程资产，Plastic 管辖（见 §2、§3）
 │  ├─ Framework/              框架代码 + 文档树（9 个 asmdef 目录，见 §2；含 Tests/EditMode）
-│  ├─ Scenes/                 SampleScene.scene（团结 .scene 格式）
+│  ├─ Scenes/                 01_Setup.scene / 02_MainContent.scene（团结 .scene 格式，见 architecture.md §3.1）
 │  ├─ Settings/               URP 等设置 .asset
 │  ├─ StreamingAssets/         随包分发落点：仅 README 入库；`cli/` 是发布产物，双通道忽略
 │  └─ UniversalRenderPipelineGlobalSettings.asset
@@ -85,7 +85,7 @@ Assets/Framework/Docs/
 
 ## 4 命名规则
 
-- **场景扩展名 `.scene`**：团结引擎场景是 `.scene`，不是 Unity 的 `.unity`；当前仅 `Assets/Scenes/SampleScene.scene`。场景 / 预制体 / `.meta` / `EditorBuildSettings.asset` 不手编 YAML，用 Unity / MCP 改（坐标 `overview.md` §2，纪律 `AGENTS.md` §3.8，坑 `pitfalls.md` §4）。
+- **场景扩展名 `.scene`**：团结引擎场景是 `.scene`，不是 Unity 的 `.unity`；当前为 `Assets/Scenes/01_Setup.scene`（启动）与 `02_MainContent.scene`（内容），两场景都必须进 `EditorBuildSettings`。场景 / 预制体 / `.meta` / `EditorBuildSettings.asset` 不手编 YAML，用 Unity / MCP 改（坐标 `overview.md` §2，纪律 `AGENTS.md` §3.8，坑 `pitfalls.md` §4、§9）。
 - **目录名不得用 `Build` / `build` / `Builds` / `builds`**：`ignore.conf` 无前导斜杠、任意深度匹配，这类目录会被 Plastic **静默排除**（`cm add` 只报「已排除」，`cm status` 也不显示）。出包目录另用不会命中该规则的名字（AGENTS.md §3.9）。
 - **组件 / 契约命名沿用既有约定**：命名空间 = 目录语义（`Framework.Utils` / `Framework.ServeBase` / `Framework.Common` / `Framework.Interfaces` / `Framework.Models` / `Framework.Objects`）；交互对象继承 `InteractiveBase` 只覆盖 `Owner*` 保护虚方法，不新增与 `IObj` 同义的公开入口；契约沿用 `design/` 既有键名与消息表，不另造新词（AGENTS.md §3.2、§3.5）。
 - **新概念先写 `design/` 再落代码**：字段、键名、消息表先落契约文档，Unity / web 同批改；只改一端视为未完成（design/README.md §2 约定 4）。

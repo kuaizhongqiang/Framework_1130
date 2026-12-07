@@ -67,3 +67,14 @@
   7. **Q-CLI-07 权限**：本期不启用 `destructive`，仅保留 `permission` 字段与契约位。
 - 出处：负责人 2026-12-07 明确答复（「Q-CLI-01 可改 overview 我们本期搞定 cli / 02 不入库 / 03 可 string / 04 可以 / 05 明确 webgl 不支持 支持 editor 和 windows exe / 06 07 按你想法」）；契约稿 `design/cli.md`；计划与评审记录在仓库根临时区 `docs/2026-12-07-cli-plan.md`。
 - 影响：`overview.md` §5、`README.md` §2/§3、`design/README.md` §1/§4、`design/bridge.md` §6/§7、`design/cli.md`、`structure.md` §1/§2/§3/§5、`architecture.md` §2/§8、`AGENTS.md` §3.18/§5、`contracts/bridge.json`、`.gitignore`、`ignore.conf` 同批回写；`Review/01` D-02 标注部分消解。
+
+## D-20261207-03 场景结构口径（两段式启动）
+
+- 口径：
+  1. 只保留两个场景：`Assets/Scenes/01_Setup.scene`（BuildSettings 0，启动）与 `Assets/Scenes/02_MainContent.scene`（index 1，常驻内容）；旧 `SampleScene.scene` 移除。
+  2. `01_Setup` 根对象固定为 `Setup`（`Framework.Common.Setup`）+ `Manager`（7 个管理器 + `MainCamera` + `Directional Light` 作为子物体）；`02_MainContent` 只放 `ContentRoot` 与场景级组件（`StepDirector` 挂其下）。
+  3. 启动链：Single 启动 → 等 7 个管理器 `Exists && IsInit` → Additive 加载内容场景 → 卸载启动场景；切换内容场景只能先 Additive 加载新的再卸载旧的。
+  4. 相机 / 灯光 / EventSystem 只归启动场景的 `Manager`，内容场景不得重复放。
+  5. 7 个管理器 `DelayInit` 末尾置 `isInit = true`（C-02）。
+- 出处：负责人 2026-12-07 指令（「把 unity 场景结构搞好，现有的 SampleScene 可以移除，具体场景怎么创建你可以去参考项目中调研」）；参考 0802 `0_Setup`/`1_Content`、VRF `0_Setup`/`1_Content`、Rehab `0_Boot`/`1_MainContent` 的两段式形态。
+- 影响：`architecture.md` §3.1、`structure.md` §1/§4、`overview.md` §3、`pitfalls.md` §9 同批回写；`Models/StructuresModels.cs` 的 `SceneStructure.SetupName` / `ContentName` 与场景名一致，未改常量。
