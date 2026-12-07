@@ -4,7 +4,8 @@
     "references": [
         "Framework.ServeBase",
         "Framework.Objects",
-        "Framework.Utils"
+        "Framework.Utils",
+        "Framework.Models"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

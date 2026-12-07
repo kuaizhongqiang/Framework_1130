@@ -95,6 +95,20 @@
 
 - 正文多处引用 `design/`、`web/`、`tools/`、`contracts/`、`BuildTools/`（`:87,153,225-227,328-332`），当前均不存在（核实：Docs 下只有 `Research/`、`raw-requirement.md`）。这是「需求先行、实现后置」的正常状态，但需在实现阶段逐项建立，不可当作既有事实。
 
+### D-14 步骤条件接口未落在需求建议的 `Framework.Interfaces`
+
+- **冲突**：G1 交付物表（`:150`）建议「接口 → `Framework.Interfaces`」；步骤机实现把 `IStepCondition` / `IStepClock` / `IStepConditionContext` 放在 `Framework.Common.Steps`，`Framework.Interfaces` 保持零依赖。
+- **理由**：三个接口的唯一消费者（`StepRunner`）与全部内置实现都在 `Commen`；若放 `Interfaces`，需新增 `Framework.Interfaces → Framework.Models` 依赖边（因为 `Init` 参数是 `StepDefinition`），收益为零。
+- **证据**：`Assets/Framework/Interfaces/Framework.Interfaces.asmdef`（`references: []`）、`Assets/Framework/Commen/Framework.Commen.asmdef`、`design/steps.md` §8。
+- **处置建议**：接受该偏离并保留 `Interfaces` 零依赖；若负责人要求严格按需求落 `Interfaces`，需同批给 `Interfaces` 加 `Models` 引用并更新 `architecture.md` §2。
+
+### D-15 步骤导演的生命周期归属在需求中未定义
+
+- **现象**：需求 C-02 只规定 7 个全局管理器（`SingletonGlobalMgr<T>` + `DontDestroyOnLoad` + 启动等待链）；步骤机宿主 `StepDirector` 需要协程驱动，但不属于这 7 个，需求未定义其形态。
+- **口径**（负责人 2026-12-07 指令）：`StepDirector` 继承 `SingletonBase`，只声明静态 `Instance`，**不自动创建、不 `DontDestroyOnLoad`、随场景销毁清空**；不计入 7 个管理器，不进启动等待链。
+- **证据**：`Assets/Framework/Commen/Managers/StepDirector.cs`（`SingletonBase` + 静态 `Instance` + `Awake`/`OnDestroy`）、`design/steps.md` §8。
+- **处置建议**：`architecture.md` §2 表外补一行说明；7 个管理器的计数保持不变；需求原文不改。
+
 ## 4 未发现偏差的核对项（正面确认）
 
 | 核对项 | 结论 |
@@ -124,3 +138,4 @@
 | 2026-11-30 | D-10 | **已消解**：`CODEBUDDY.md` 已加入 `.gitignore` 白名单，纳入 GitHub 与 Plastic；双通道都管同一批工程文件 | 负责人明确「纯框架设计项目、无大资产，Unity 工程文件也提交 GitHub」；`DECISION.md` D-20261130-05 |
 | 2026-11-30 | D-02（部分） | `Assets/` `Packages/` `ProjectSettings/` 已放行 GitHub；剩余 `web/` `tools/` `contracts/` 仍待 Q-07 落点拍板 | 同上；`.gitignore` 实读含 `!/Assets/` `!/Packages/` `!/ProjectSettings/` |
 | 2026-11-30 | D-01 / D-03 / D-04 | 状态不变，仍待裁决 | 本次变更只涉及仓库通道，不触碰需求真源只读标注、schema 真源双主、`IData` 签名冲突 |
+| 2026-12-07 | D-14 / D-15 | **新增**：步骤条件接口不落 `Interfaces`；`StepDirector` 为场景级静态单例（`SingletonBase`），不计入 7 个全局管理器、不进启动等待链 | 步骤系统落地（G1-12，负责人 2026-12-07 批准 P1/P2 口径与「步骤导演不得是全局单例」） |

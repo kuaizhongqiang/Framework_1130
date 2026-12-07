@@ -127,8 +127,11 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | `stepId` | string | 是 | `<clipId>.s<NN>`，全局唯一，发布后只追加不改名（G1-03/G1-12）；重复或形态错为 Fatal | `"demo.intro.c1.s01"` |
 | `kind` | string | 是 | 条件类型 id；初版 `observe` / `operate` / `quiz`（Q-08 默认，待裁决）；未注册显式报错并停链，不当作立即完成（G1-12） | `"observe"` |
 | `titleKey` | string | 是 | 文案 key（G1-03）；悬空为 Fatal（G1-08） | `"demo.intro.c1.s01.title"` |
+| `param` | object | 否 | 条件私有载荷，可为空。内部字段由 `kind` 自行声明，本期只定义 `observe` 的 `waitSeconds`（必须 `> 0`，缺失或 `<= 0` 为 Fatal）；本期不校验其它 kind 的载荷字段，未知字段会被 `JsonUtility` 静默丢弃；若放文案 key 同受 R3/R6/R7/R11 约束（示意，待裁决） | `{ "waitSeconds": 3 }` |
 
-步骤执行语义（Prepare → Waiting → Complete、协作式打断、`Next`/`Skip`/`Complete` 等价）属运行期行为，由 G1-12 与 `key-naming.md` 约束，本文只固定字段形态。
+步骤执行语义（Prepare → Waiting → Complete、协作式打断、`Next`/`Skip`/`Complete` 等价、跳转、事件时机、未注册条件的处置）属运行期行为，真源是 `steps.md`，本文只固定字段形态。
+
+`steps` 为必填且**不得为空数组**（0 步 = Fatal，见 `steps.md` §2）。
 
 ### 4.5 `quiz/<clipId>.json`（最小形态，示意，待裁决）
 
@@ -187,6 +190,8 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | G1-08 | 悬空引用（题集 / 资源键 / 文案 key / `stepId` 目标），须点名引用方与被引用 id | Fatal | `<file>#/<path>`，消息含引用方与被引用 id |
 | G1-09 | 框架程序集无业务任务类型 id 字面量（样例程序集除外） | Fatal（门禁） | 源码文件 + 行号（静态扫描，非 JSON 路径） |
 | G1-13 | 负例集在构建期脚本、运行期 `Validate`、EditMode 三处结论一致（全检出、级别一致） | Fatal（门禁不通过） | 按负例类别给出三处结论对照，见 §8 |
+| G1-12 | 步骤条件：`kind` 未注册 / `observe` 缺 `param.waitSeconds` 或 `<= 0` / `steps[]` 为空数组 | Fatal | `<file>#/steps/<i>/kind`、`<file>#/steps/<i>/param` 或 `steps` 数组项 |
+| G1-08 | `titleKey` 悬空 | Fatal（需求口径） | `<file>#/steps/<i>/titleKey`；**本期暂不校验**：i18n 全量引用校验随 `DataManager` 落地（`steps.md` §7） |
 
 `Degrade` 场景不得静默：须按 G1-04 / G2-12 产生可见告警（日志 `[WARN]` 或任务置 inactive / 显示「暂未开放」），不刷 404、不空白。
 

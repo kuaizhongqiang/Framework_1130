@@ -32,7 +32,7 @@ Unity 运行时（团结 WebGL，目标）
 |---|---|---|---|---|
 | `Framework.Utils` | `Utils/` | `Framework.Utils` | 无 | `Log` 唯一日志出口 |
 | `Framework.ServeBase` | `ServeBase/` | `Framework.ServeBase` | Utils | `SingletonBase`（生命周期）+ `SingletonGlobalMgr<T>`（实例管理） |
-| `Framework.Commen` | `Commen/`（`Managers/` + `Events/`） | `Framework.Common`（事件类为 `Framework.Common.Events`） | ServeBase | 7 个管理器（2026-12-01 已从根移到 `Commen/Managers/`，仍空壳）：Data / Scene / Assets / Addressable / Connection / Camera / Interactive；`Commen/Events/` 下 `EventBus<T>` + `CoreEvent` 已落盘 |
+| `Framework.Commen` | `Commen/`（`Managers/` + `Events/` + `Steps/` + `Constants/`） | `Framework.Common`（`Events/` 内为 `Framework.Common.Events`，`Steps/` 内为 `Framework.Common.Steps`） | ServeBase、Objects、Utils、Models | 7 个管理器（2026-12-01 已从根移到 `Commen/Managers/`，仍空壳）：Data / Scene / Assets / Addressable / Connection / Camera / Interactive；`Events/` 下 `EventBus<T>` + `CoreEvent` + `StepEvents`；`Steps/` 为步骤机（2026-12-07 落地）；`Managers/StepDirector.cs` 是**场景级静态单例**，不计入这 7 个 |
 | `Framework.Interfaces` | `Interfaces/` | `Framework.Interfaces` | 无 | `IData` / `IObj`（无实现） |
 | `Framework.Models` | `Models/` | `Framework.Models` | 无 | `ProjectData → ProjectClip → DataStructure`、`PathConfig` / `SceneStructure` |
 | `Framework.Objects` | `Objects/` | `Framework.Objects` | Interfaces | `InteractiveBase`（`Owner*` 转发 + 注册） |
@@ -40,7 +40,8 @@ Unity 运行时（团结 WebGL，目标）
 | `Framework.Components` | `Components/` | — | 无 | 空 |
 
 不变量（`AGENTS.md` §3.3）：
-- 依赖方向 `Utils ← ServeBase ← Commen`、`Interfaces ← Objects`；`Models` / `Components` 不反向依赖 `Commen`。
+- 依赖方向 `Utils ← ServeBase ← Commen`、`Interfaces ← Objects`；`Models` / `Components` 不反向依赖 `Commen`。2026-12-07 起 `Commen → Models`（步骤数据模型），`Models` 仍零依赖，不成环。
+- `StepDirector` 不是全局管理器：继承 `SingletonBase`，静态 `Instance` 只在宿主场景内有效，不自动创建、不 `DontDestroyOnLoad`、随场景销毁；因此不参与 §3 的启动等待链（`Review/01` D-15）。
 - 跨模块引用改 `references`，不靠 `Assembly-CSharp` 兜底。
 - 目录 `Commen`、asmdef `Framework.Commen`、命名空间 `Framework.Common` 三者不一致是历史契约，不改。
 
@@ -53,12 +54,14 @@ Unity 运行时（团结 WebGL，目标）
 
 目标（需求 C-02）：7 个管理器 `DelayInit` 末尾置 `isInit = true`；提供**启动等待链**，按依赖顺序等各管理器 `IsInit`，逐项带超时，超时/失败用 `Log.Error` 报管理器名（不是静默卡住）。当前 7 个管理器 `DelayInit` 仅 `yield return null`，等待链未建。
 
+`StepDirector`（步骤导演）不在这 7 个之内、也不进等待链：它是场景级静态单例（`SingletonBase` + 静态 `Instance`），由宿主场景放置，未放置时 `Instance` 为 null。
+
 ## 4 事件与任务（G1 / C-04 / C-05）
 
 - **事件总线**：泛型 `EventBus<T> where T:class`（一类型一总线），订阅/退订成对（`OnDestroy` 兜底），不做参数透传与拉取查询。现状更新（2026-12-01）：**已落盘** `Commen/Events/EventBus.cs`（静态泛型 + `Subscribe` / `Unsubscribe` / `Publish` + 快照数组复用优化）与 `CoreEvent.cs`，命名空间 `Framework.Common.Events`；调研期报告（Research/）记录的「无 EventBus」是当时快照，以本文件为准。仍需确认退订兜底与 `moduleId` 分层是否按需求 G3-11 接入。
 - **任务模型**：`ProjectClip.tasks[] = [{taskType, data}]`，`taskType` 是稳定字符串 id（由 `taskKey` 演进），开集目录 `task-types.json`（`design/data-schema.md`）；数据级任务零 C# 改动，定制任务加 1 个 handler + 1 处注册 + 1 条目录项（G1 完成定义）。
 - **handler 扩展点**：`ITaskHandler { Id, OnEnter(ctx), OnExit(ctx) }` + 显式注册表；内置形态也实现同一接口（G1-10）；未知 id 分级 Fatal/Degrade（G1-04）。
-- **步骤机**（G1-12，Q-08 默认进本期）：三阶段 Prepare → Waiting → Complete；阻塞点支持协作式打断；`stepId = <clipId>.s<NN>` 契约，发布后只追加不改名；未知条件 id 显式报错并停链，不当「立即完成」。
+- **步骤机**（G1-12，2026-12-07 落地）：三阶段 Prepare → Waiting → Complete；阻塞点支持协作式打断；`Next` / `Skip` / `Complete` 等价，`JumpTo` 可回跳；条件走 `StepConditionRegistry` 开集（内置 `observe` / `operate` / `quiz`），未注册即 Fatal + 停链，不当「立即完成」；`stepId = <clipId>.s<NN>` 全局唯一（含跨 clip），发布后只追加不改名。语义真源是 `design/steps.md`，代码在 `Commen/Steps/` 与 `Managers/StepDirector.cs`（场景级单例，见 §2）。旧 `IStep` / `StepData` / `ConditionData` / `StepConstant` 条件 id 已于同日按 P2 移除，不存在第二套步骤通道。
 
 ## 5 数据来源与资源（G2 / C-07）
 
@@ -93,7 +96,7 @@ Unity 运行时（团结 WebGL，目标）
 | 启动等待链 | 无 | 管理器 `isInit` + 等待链 | C-02 |
 | 数据加载/校验/装配 | `IData` 接口无实现 | `DataManager` + `IDataSource` | G1-07 / G2-01~03 |
 | 任务开集 | 无 | `task-types.json` + handler 注册表 | G1-04/10 |
-| 步骤机 | 无 | 最小三阶段 | G1-12 |
+| 步骤机 | `Commen/Steps/` 已落地：三阶段 + 开集条件 + 单点校验 + EditMode 测试 22 项；桥 / UI / 动画未接 | 后接 G3 的 `step.*` 桥映射与任务层 `stepped` 形态 | G1-12 |
 | 资源分派 | `AssetsManager` 空壳 | Default + AB（AA 预留） | G2-06 |
 | 桥 | `ConnectionManager` 空壳 | 三通道 + 注册表 | G3-01~13 |
 | 测试 | 无程序集 | 新建 EditMode 测试程序集 | C-08 |
@@ -105,4 +108,5 @@ gap 的完整证据见 `Research/05` §1。
 - 程序集与单例现状：`architecture.md` §2、代码 `Assets/Framework/**/*.cs`。
 - 历代演进与剥离边界：`Research/01` §1/§5（J1~J3）。
 - 参考范式：`Research/02`（数据 / 步骤）、`Research/03`（桥 / 数据来源）。
+- 步骤机契约：`design/steps.md`（三阶段 / 打断 / 跳转 / 事件 / 条件开集），代码 `Commen/Steps/`。
 - 未决：Q-01（UI 归属）、Q-02（是否出 WebGL 包）、Q-04（是否装 AA）、Q-07（web/tools/contracts 目录与通道）、D-03（真源双主）、D-04（`ValidationReport` 形态）。全部标「待裁决」，不自行拍板。

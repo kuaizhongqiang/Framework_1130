@@ -18,7 +18,7 @@
 ├─ LICENSE                    MIT 许可证
 ├─ ignore.conf                Plastic 忽略基线（.git 在此排除；2026-11-30 起本文件也进 GitHub）
 ├─ Assets/                    Unity 工程资产，Plastic 管辖（见 §2、§3）
-│  ├─ Framework/              框架代码 + 文档树（8 个 asmdef 目录，见 §2）
+│  ├─ Framework/              框架代码 + 文档树（9 个 asmdef 目录，见 §2；含 Tests/EditMode）
 │  ├─ Scenes/                 SampleScene.scene（团结 .scene 格式）
 │  ├─ Settings/               URP 等设置 .asset
 │  └─ UniversalRenderPipelineGlobalSettings.asset
@@ -41,11 +41,12 @@
 |---|---|---|---|
 | `Utils/` | `Framework.Utils` | `Framework.Utils` | 基础设施；`Log.cs` 是统一日志出口，唯一允许直接调 `Debug.*` 的文件。 |
 | `ServeBase/` | `Framework.ServeBase` | `Framework.ServeBase` | 单例基座：`SingletonBase`（生命周期）与泛型全局单例 `SingletonGlobalMgr<T>`。 |
-| `Commen/`（`Managers/` + `Events/`） | `Framework.Commen` | `Framework.Common`（`Events/` 内为 `Framework.Common.Events`） | 7 个管理器空壳（2026-12-01 从根移入 `Managers/`）：`DataManager` / `SceneManager` / `AssetsManager` / `AddressableManager` / `ConnectionManager` / `CameraManager` / `InteractiveManager`，`DelayInit` 待补；`Events/` 下 `EventBus.cs` + `CoreEvent.cs` 已落盘。 |
-| `Interfaces/` | `Framework.Interfaces` | `Framework.Interfaces` | 接口契约：`IObj`（交互对象）、`IData`（无实现）；无依赖。 |
-| `Models/` | `Framework.Models` | `Framework.Models` | 数据模型：`ProjectModels`（任务参数骨架）、`StructuresModels`（路径常量）；独立。 |
+| `Commen/`（`Managers/` + `Events/` + `Steps/` + `Constants/`） | `Framework.Commen` | `Framework.Common`（`Events/` 内为 `Framework.Common.Events`，`Steps/` 内为 `Framework.Common.Steps`） | 7 个管理器空壳（2026-12-01 从根移入 `Managers/`）：`DataManager` / `SceneManager` / `AssetsManager` / `AddressableManager` / `ConnectionManager` / `CameraManager` / `InteractiveManager`，`DelayInit` 待补；`Events/` 下 `EventBus.cs` + `CoreEvent.cs` + `StepEvents.cs`；`Steps/` 为步骤机（2026-12-07 落地，见 `design/steps.md`）；`Managers/StepDirector.cs` 是**场景级静态单例**（不是全局管理器）。 |
+| `Interfaces/` | `Framework.Interfaces` | `Framework.Interfaces` | 接口契约：`IObj`（交互对象）、`IData`（无实现）；无依赖（步骤条件接口按 P1 落在 `Commen/Steps/`，见 `Review/01` D-14）。 |
+| `Models/` | `Framework.Models` | `Framework.Models` | 数据模型：`ProjectModels`（任务参数骨架）、`StructuresModels`（路径常量）、`StepDefinition` / `StepParam`（步骤数据）；独立。 |
 | `Objects/` | `Framework.Objects` | `Framework.Objects` | 交互对象：`InteractiveBase` 实现 `Interfaces/IObj`；依赖 `Interfaces`。 |
-| `Components/` | `Framework.Components` | —（空） | 组件占位，目前仅 asmdef。 |
+| `Components/` | `Framework.Components` | —（空） | 组件占位，目前仅 asmdef（2026-12-07 旧 `Steps/` 空壳已按 P2 移除）。 |
+| `Tests/EditMode/` | `Framework.Tests.EditMode` | `Framework.Tests` | EditMode 契约测试（仅 Editor，`UNITY_INCLUDE_TESTS`）；引用 `Commen` / `Models` / `Utils` + TestRunner。 |
 | `Assets/Framework/` 根 | `Framework.Runtime` | —（空） | 运行时默认程序集，目前仅 `Framework.Runtime.asmdef`；放根目录的新脚本会落进此程序集。 |
 
 - `Commen`（目录名 / asmdef 名）与 `Common`（命名空间）是既有历史拼写差异，**不得改名**：改动会同时破坏 `.meta`、csproj 与已有引用（纪律 `AGENTS.md` §3.2，事实 `pitfalls.md` §6）。
@@ -65,14 +66,15 @@ Assets/Framework/Docs/
 │  ├─ key-naming.md           id / 文案 key / stepId / 任务类型 id 命名
 │  ├─ data-source.md          数据来源 / 版本戳 / 哈希对账 / 缺失降级
 │  ├─ assets.md               资源三链 / 缓存键 / 卸载顺序
-│  └─ bridge.md               桥三通道 / 信封 / 消息表 / 降级矩阵
+│  ├─ bridge.md               桥三通道 / 信封 / 消息表 / 降级矩阵
+│  └─ steps.md                步骤机：三阶段 / 打断 / 跳转 / 事件 / 条件开集
 │     （机器可读契约源在仓库根 contracts/bridge.json，Assets 外）
 ├─ Research/                  调研结论：00-调研计划 + 01~05 报告 + README
 │  └─ Excerpts/               逐字原文摘录（静态快照，按域分文件 + README）
 └─ Review/                    审查与偏差登记：01-raw-requirement-deviation.md
 ```
 
-- `design/` 现有六份 md：五份契约（`data-schema` / `key-naming` / `data-source` / `assets` / `bridge`）+ 一份索引 `README.md`；机器可读契约 `contracts/bridge.json` 单独放 `Assets/` 外。
+- `design/` 现有七份 md：六份契约（`data-schema` / `key-naming` / `data-source` / `assets` / `bridge` / `steps`）+ 一份索引 `README.md`；机器可读契约 `contracts/bridge.json` 单独放 `Assets/` 外。
 - 台账类**不建本地 md**，按 `README.md` §4 走 GitHub：`TODO.md` → issue（open）、待拍板 → issue + label `status/待拍板`、`ROADMAP.md` → milestone、`RECORD.md` → PR merge + tag + commit log、已拍板口径 → issue + label `decision`（closed）。
 - 本工程尚未建立 GitHub issue / milestone 台账（`AGENTS.md` §6）；上述映射是约定，落地前按未决处理，不自行建 issue 冒充已拍板。
 - 写作通用五行头、单一事实源、不发明结论、`.meta` 不手写等约定见 `README.md` §5；按问题查询的指引链见 §2。
@@ -96,4 +98,4 @@ Assets/Framework/Docs/
 
 - `web/`（宿主工程）、`tools/`（工具链）、`BuildTools/`（出包目录）尚不存在；需求 Q-07 的落点与通道待确认，先问负责人，不自行建目录。
 - `Research/Excerpts/` 下各摘录 `.md` 的 `.meta` 未生成；`Assets/Framework/Docs/` 树内多数 `.md` 也尚无配对 `.meta`（目前仅 `raw-requirement.md.meta` 存在）。新增 `.md` 由 Unity / MCP `refresh_unity` 触发生成，提交前确认配对。
-- 其余未闭合项（Addressables 未安装、7 个管理器与 `IData` 未实现、无测试程序集、无 issue 台账）见 `architecture.md` §8、`pitfalls.md` §5 与 `AGENTS.md` §6，均按未决处理。
+- 其余未闭合项（Addressables 未安装、7 个管理器与 `IData` 未实现、无 issue 台账）见 `architecture.md` §8、`pitfalls.md` §5 与 `AGENTS.md` §6，均按未决处理。测试程序集已建（`Framework.Tests.EditMode`）。
