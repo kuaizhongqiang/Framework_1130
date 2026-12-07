@@ -31,7 +31,7 @@
 └─ 生成目录（不入库、不手改、不评审）：Library/ Temp/ Logs/ UserSettings/ obj/ + *.csproj / *.sln
 ```
 
-- 文档树不在仓库根，而在 `Assets/Framework/Docs/`（见 §3）；`contracts/` 是唯一放在 `Assets/` 外的契约文件。
+- 文档树不在仓库根，而在 `Assets/Framework/Docs/`（见 §3）；放在 `Assets/` 外的工程目录只有两个：`contracts/`（契约源，双通道）与 `cli/`（CLI 工具链源码，仅 GitHub）。
 - 双通道同库（2026-11-30 口径）：Plastic 与 GitHub 都管 `Assets/` `Packages/` `ProjectSettings/` + 文本 + 许可证；本工程无大资产，Unity 工程文件也走 GitHub PR。两端根目录相同，生成目录与 `.git/` `.plastic/` 各归各的 VCS，细节见 `AGENTS.md` §4 与 `repo.md`（纪律在 `AGENTS.md`，事实在 `repo.md`）。
 
 ## 2 Assets/Framework 分层
@@ -93,7 +93,7 @@ Assets/Framework/Docs/
 ## 5 生成物与不入库清单
 
 - 目录：`Library/` `Temp/` `Logs/` `UserSettings/` `obj/`，不进改动、评审与提交范围。
-- CLI：`cli/node_modules/`、`cli/dist/`、`Assets/StreamingAssets/cli/`（EXE / zip 发布产物）与 `port.json`（落 `%LOCALAPPDATA%\Framework1130\cli\`）一律不入库，双通道均忽略（`D-20261207-02`，Q-CLI-02）。`cli/src/schema/cli.gen.ts` 与 `Assets/Framework/Cli/CliGen.cs` 虽由脚本生成，但**需要入库**（生成物缺失时门禁红）。
+- CLI：`cli/node_modules/`、`cli/dist/`、`Assets/StreamingAssets/cli/`（EXE / zip 发布产物）与 `port.json`（落 `%LOCALAPPDATA%\Framework1130\cli\`）一律不入库，双通道均忽略（`D-20261207-02`，Q-CLI-02）。`cli/src/schema/cli.gen.mjs` 与 `Assets/Framework/Cli/CliGen.cs` 虽由脚本生成，但**需要入库**（生成物缺失时门禁红）。
 - 文件：`*.csproj` `*.sln` `*.suo` `*.user` `.plastic/`、`Packages/packages-lock.json`（由 Unity 生成，随 `manifest.json` 提交而非手编）。
 - 判据（`acceptance.md` §1，纪律 `AGENTS.md` §4）：Plastic `cm status --all --xml` 无 `Type=PR`，回读 `DstCmPath` 与 `.meta` 配对；Git `git status --short` 只出现白名单路径，`git ls-files` **含** `Assets/` `Packages/` `ProjectSettings/` 源文件与配对 `.meta`，**不含** `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`。
 - 场景与预制体优先用 Unity / MCP 改，不手编 YAML；`.vs/`、`.codely-cli/` 等 IDE 生成目录保留、不要删。
@@ -101,5 +101,5 @@ Assets/Framework/Docs/
 ## 6 当前缺失（如实）
 
 - `web/`（宿主工程）、`tools/`（工具链）、`BuildTools/`（出包目录）尚不存在；需求 Q-07 的落点与通道待确认，先问负责人，不自行建目录。
-- `Research/Excerpts/` 下各摘录 `.md` 的 `.meta` 未生成；`Assets/Framework/Docs/` 树内多数 `.md` 也尚无配对 `.meta`（目前仅 `raw-requirement.md.meta` 存在）。新增 `.md` 由 Unity / MCP `refresh_unity` 触发生成，提交前确认配对。
+- `Assets/Framework/Docs/` 树内 `.md` 的 `.meta` 已于 2026-12-07 由 MCP `refresh_unity` 批量补齐（含 `design/cli.md.meta`）；`Research/Excerpts/` 下的摘录 `.md` 仍未生成，新增 `.md` 一律由 Unity / MCP 触发生成，提交前确认配对。
 - 其余未闭合项（Addressables 未安装、7 个管理器与 `IData` 未实现、无 issue 台账）见 `architecture.md` §8、`pitfalls.md` §5 与 `AGENTS.md` §6，均按未决处理。测试程序集已建（`Framework.Tests.EditMode`）。
