@@ -43,3 +43,14 @@
 - 口径：双通道提交顺序由「先 Plastic → 后 GitHub」改为 **「先 GitHub PR 合并 → 再 Plastic 显式路径提交 → 两边回读」**。
 - 出处：用户已明确指令（2026-11-30）；本轮实测：先 Plastic（`cs:4`）后 GitHub（PR #5 merge）时，`core.autocrlf=true` 在 merge 阶段把工作区改成 LF，Plastic 随即看到 174 个「已更改」，不得不补 `cs:5` 做行尾同步；`AGENTS.md` §4、`repo.md` §3、`skills/01-repo-channels.md` 同批回写。
 - 影响：Plastic 在 GitHub 合并后签入同一份 LF 字节，不再产生二次 CH；GitHub 先提交时 `cs:N` 用占位，Plastic 提交后在 PR 备注回填实际号，保证成对追溯。历史 `cs:4`/`cs:5` 与本轮 PR #5 是先旧顺序后补同步的既成事实，不回改。
+
+## D-20261207-01 步骤机口径（G1-12）
+
+- 口径：
+  1. **只保留一套 step**：旧 `Components/Steps/*`（`StepManager` / `StepHandler` / `ProcessingHandler`）、`Models/StepModels.cs`、`Interfaces/IStep.cs` 与 `Commen/Constants/StepConstant.cs` 的 `StepConstant` 类（旧条件 id 与数据根键）移除；`StepUIConstant` 保留（面板 id 常量，与步骤条件无关）。
+  2. `steps[].param` 为条件私有载荷，本期只定义 `observe.waitSeconds`；`observe` 必须显式 `> 0`，缺失或非正即 Fatal；`operate` / `quiz` 不读 `param`。
+  3. 推进标志贯穿 Prepare / Waiting / Complete；`Waiting → Complete` 时清除本次推进标志，Complete 只响应该阶段自己的请求（Complete 可短接）。
+  4. `StepDirector` 是**场景级静态单例**（`SingletonBase` + 静态 `Instance`）：不自动创建、不 `DontDestroyOnLoad`、随场景销毁、不参与 7 个全局管理器的启动等待链。
+  5. 条件开集以 `StepConditionRegistry.Create(kind) != null` 为唯一判据；未注册即 Fatal + 停链，不降级为「立即完成」。
+- 出处：负责人 2026-12-07 明确指令（「P2 只保留一套 step，可以移除」「P3/P6 你可自行决定」「P7 可以」「StepDirector 不能是全局单例」）；语义真源 `Assets/Framework/Docs/design/steps.md`。
+- 影响：`architecture.md` §2/§3/§4/§8、`structure.md` §1/§2/§3/§6、`pitfalls.md` §8、`Review/01` D-14/D-15 同批回写；需求原文不改。

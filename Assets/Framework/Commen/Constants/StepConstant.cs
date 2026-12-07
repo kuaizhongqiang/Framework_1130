@@ -1,44 +1,8 @@
-
 namespace Framework.Common.Constants
 {
-    /// <summary>步骤数据根键与条件类型 id 常量（命名规则见 design/key-naming.md）。</summary>
-    public static class StepConstant
-    {
-        /// <summary>步骤根键。</summary>
-        public const string StepRoot = "step";
-
-        /// <summary>步骤数据根键。</summary>
-        public const string StepDataRoot = "stepData";
-
-        /// <summary>条件根键。</summary>
-        public const string ConditionRoot = "condition";
-
-        /// <summary>条件数据根键。</summary>
-        public const string ConditionDataRoot = "conditionData";
-
-        /// <summary>默认 / 无条件类型。</summary>
-        public const string ConditionType_Default = "none";
-
-        /// <summary>点击条件。</summary>
-        public const string ConditionType_Click = "click";
-
-        /// <summary>工具条件。</summary>
-        public const string ConditionType_Tool = "tool";
-
-        /// <summary>拖拽条件。</summary>
-        public const string ConditionType_Drag = "drag";
-
-        /// <summary>UI 条件。</summary>
-        public const string ConditionType_UI = "ui";
-
-        /// <summary>开始条件。</summary>
-        public const string ConditionType_Start = "start";
-
-        /// <summary>完成条件。</summary>
-        public const string ConditionType_Finish = "finish";
-    }
-
     /// <summary>步骤 UI 面板 id 常量。</summary>
+    /// <remarks>2026-12-07：旧的 StepConstant 类（条件 id 与 stepData/condition 数据根键）已随场景组件期步骤资产一起移除（P2，见 Docs/design/steps.md §8）；
+    /// 本类与步骤条件无关，保留待 UI 阶段使用。条件 id 的现行常量见 StepConditionIds。</remarks>
     public static class StepUIConstant
     {
         /// <summary>默认面板。</summary>
@@ -61,6 +25,5 @@ namespace Framework.Common.Constants
 
         /// <summary>多选题面板。</summary>
         public const string MultipleQuizPanel = "multipleQuizPanel";
-    }    
-    
+    }
 }

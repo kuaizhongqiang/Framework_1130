@@ -36,6 +36,19 @@
 
 规避口径：**先 GitHub PR 合并 → 再 Plastic 提交**（`AGENTS.md` §4 / `repo.md` §3 / `DECISION.md` D-20261130-06）。Plastic 签入的就是 merge 后的 LF 字节，无二次 CH。GitHub 先提交时 `cs:N` 写占位，Plastic 后在 PR 备注回填。
 
-## 8 更多坑
+## 8 步骤机：四个已证伪的现成做法
+
+参考工程的步骤系统（0802 / VRF / Rehab 同一血脉）有四处做法被实测证明是缺陷，本工程一律反着做（实现见 `design/steps.md`，代码见 `Commen/Steps/`）：
+
+| 现成做法 | 参考项目证据 | 本工程口径 |
+|---|---|---|
+| 未注册条件静默降级为 `ConditionDefault`（立即完成） | 0802 `Steps/StepHandler.cs:146-159`（`default: new ConditionDefault()`）；Rehab `Steps/StepConditionFactory.cs:12-49`（未登记 kind 静默 Default，告警分支是死代码） | `StepValidator` 判 Fatal，`Log.Error` 一次 + 停链，不当作立即完成 |
+| `Complete` 阶段不可打断 | VRF `StepManager.cs:185`（Complete 阶段 `NextStep` 静默早退）；`ConditionBase.cs:74` 裸 `WaitUntil` | 推进标志贯穿 Prepare/Waiting/Complete；Waiting→Complete 时清单次标志，Complete 只响应该阶段自己的请求 |
+| `JumpTo` 不收尾 | Rehab `Managers/Steps/StepManager.cs:397`（`JumpTo` 只置 `Idle`，不发 `AllStepsCompleted`） | 末步跑完必发 `AllStepsCompleted` 一次（含跳转后） |
+| 事件载荷带对象引用、时机错 | VRF/0802 步骤事件全工程 0 订阅（载荷带 `StepHandler`）；Rehab `StepWaitingEvent` 在 Waiting **返回之后**才发 | 载荷只有 `stepId` + 下标 + 字符串；`StepEntered` 在 Prepare 之后、`Waiting` 之前发 |
+
+另：跳转必须能让正在 `Waiting` 的条件退出（标志进 `WaitUntilOrForceComplete`），否则嵌套迭代器里外层「每帧检查」永远轮不到；`stepId` 唯一性在参考项目三份实现里都没有运行期校验，本工程用 `StepValidationSession` 单点校验（含跨 clip）。
+
+## 9 更多坑
 
 跨项目已记录坑（50+ 条，含编码 / 版本控制 / Unity / WebGL-AA / 桥 / 事件数据配置 / 流程八类）见 `Research/04-已知坑与未决项.md`；其中「最可能命中本工程」的排序见该文 §8 与 §9.9，原文摘录见 `Research/Excerpts/04-坑与决策.md` E-PIT-NN。

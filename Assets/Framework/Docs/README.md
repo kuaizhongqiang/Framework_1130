@@ -24,6 +24,7 @@
 | 需求文档与纪律/调研冲突、哪些没拍板 | `Review/01` §1 P0 → §2 P1 → §3 P2 | P0 四项先找负责人裁决；裁决后回写 `raw-requirement.md` 与 `AGENTS.md` | 未裁决不自行拍板（`AGENTS.md` §1） |
 | 数据文件长什么样、字段叫什么 | `design/data-schema.md` §2/§4 | 命名 → `design/key-naming.md`；校验/负例 → `data-schema.md` §6/§7 | 字段级真源只此一份，别处引用不复述 |
 | id / key / stepId 怎么起、什么算违规 | `design/key-naming.md` §1/§3 | 正则 → §4；业务 id 边界 → §2.3 + `raw-requirement` G1-09 | 有正则和负例即可判，不必翻调研 |
+| 步骤机怎么跑（三阶段 / 打断 / 跳转 / 事件 / 未注册条件） | `design/steps.md` | 字段形态 → `design/data-schema.md` §4.4；`stepId` 规则 → `design/key-naming.md` §4 | 读到状态机表与事件时机表即可停 |
 | 数据从哪来、web 怎么保持一致 | `design/data-source.md` §3~§9 | 资源三链 → `design/assets.md`；manifest 字段 → `data-schema.md` §4.1 | Q-02/04/05/07/09/11 未裁决，按默认值开发并标注 |
 | 资源怎么加载、AB 怎么卸载 | `design/assets.md` §1~§5 | 扩展点 → §6；坑 → `Research/04` §9.4.3 | AA 未实现，调用显式报错 |
 | 要加一条桥消息 / 桥出问题 | `design/bridge.md` §6 消息表 → §9 扩展流程 | 改契约 → `contracts/bridge.json`；严格解析 → §4；降级 → §11；纯 http → §13 | 六处同批（契约源+生成物+两端 handler+登记+文档）；只改一端门禁红 |
@@ -49,6 +50,7 @@
 | 做到什么算完成（通用判据） | `acceptance.md`（需求级验收在 `raw-requirement.md` §总验收） |
 | 字段级数据契约 | `design/data-schema.md` |
 | id / 文案 key / `stepId` / 任务类型 id 命名 | `design/key-naming.md` |
+| 步骤机三阶段 / 打断 / 跳转 / 事件 / 条件开集 | `design/steps.md` |
 | 数据来源、web 一致性、版本戳、哈希对账 | `design/data-source.md` |
 | 资源三链（Default / AB / AA）、缓存键、卸载顺序 | `design/assets.md` |
 | 桥三通道、信封、消息表、降级矩阵、扩展流程 | `design/bridge.md` |
