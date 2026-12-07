@@ -40,16 +40,19 @@ node src/index.mjs replay out.jsonl
 
 退出码：0 成功 / 1 未分类 / 2 用法 / 3 超时或 pending / 4 连不上或未就绪 / 5 断言失败 / 6 鉴权失败 / 7 协议不符。
 
-## 单 EXE 发布（交付形态）
+## 单 EXE 发布与随包分发
 
 ```powershell
 cd F:\Project\Framework_1130\cli
+npm run build                              # 只做契约产物生成，没有编译步骤
 npm install --no-save esbuild postject      # 一次性；不进 package.json，无 lockfile
-node scripts/release-exe.mjs                # -> cli/dist/framework-cli.exe + version.json(sha256)
+npm run release -- --to-streaming           # 出 EXE，并按落点拷到 Assets/StreamingAssets/cli/
 ```
 
-产物 88 MB 左右，未签名：Windows SmartScreen / 部分杀软首次运行会拦，先核对 `version.json` 的 sha256。
-分发时只往 Unity 旁边拷 EXE，`cli/dist/` 与 `Assets/StreamingAssets/cli/` 两仓库都不入库。
+- 产物 `cli/dist/framework-cli.exe` 约 88 MB，未签名：SmartScreen / 杀软首次运行会拦，先核对 `version.json` 的 sha256。
+- `--to-streaming` 是**唯一**往 `Assets/StreamingAssets/cli/` 写文件的路径；该目录双通道忽略，手拷会被门禁报红。
+- 谁拉起服务端：Editor 由人/Agent 起（编辑器内不拉起进程）；Windows standalone 由 `CliServiceLauncher` 随包拉起（`server --port auto --parent-pid <playerPid>`）。
+- 工程里**没有** `Assets/Plugins/*CliClient.dll`：客户端是源码 asmdef `Framework.Cli`，随 Player 正常编入。
 
 ## 判据
 
