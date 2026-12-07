@@ -40,6 +40,17 @@ node src/index.mjs replay out.jsonl
 
 退出码：0 成功 / 1 未分类 / 2 用法 / 3 超时或 pending / 4 连不上或未就绪 / 5 断言失败 / 6 鉴权失败 / 7 协议不符。
 
+## 单 EXE 发布（交付形态）
+
+```powershell
+cd F:\Project\Framework_1130\cli
+npm install --no-save esbuild postject      # 一次性；不进 package.json，无 lockfile
+node scripts/release-exe.mjs                # -> cli/dist/framework-cli.exe + version.json(sha256)
+```
+
+产物 88 MB 左右，未签名：Windows SmartScreen / 部分杀软首次运行会拦，先核对 `version.json` 的 sha256。
+分发时只往 Unity 旁边拷 EXE，`cli/dist/` 与 `Assets/StreamingAssets/cli/` 两仓库都不入库。
+
 ## 判据
 
 - `state` 在 Unity 未进 Play 时返回 `not_ready` 并退出 4：这是**正确**行为，不是故障。
@@ -55,6 +66,7 @@ node src/index.mjs replay out.jsonl
 | `duplicate_editor` | 同一工程开了第二个编辑器；关掉一个（纪律 §3.10） |
 | `pending` / 退出 3 | 命令已入队但 Unity 没回；看 `instances` 是否 live、`logs` 有没有报错 |
 | `unknown_command` | 拼写不对；返回里带 did-you-mean 候选 |
+| `send` 报 `payload is not valid json` | PowerShell 传内联 JSON 容易丢引号；改成不带 payload 调用，或把命令写进场景脚本文件 |
 | 门禁 `drifted` | 改了 `contracts/bridge.json` 没跑 `npm run gen` |
 
 ## 不许做

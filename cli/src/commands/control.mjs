@@ -7,13 +7,13 @@ function report(result, options) {
   if (options.json) {
     printJson(result);
   } else if (result.ok) {
-    if (result.data === undefined) printLines([`ok ${result.id ?? ''}`.trim()]);
+    printLines([result.data === undefined ? 'ok' : JSON.stringify(result.data)]);
   } else {
     warn(`${result.code}: ${result.message}`);
   }
   if (result.ok) return EXIT.ok;
-  if (result.code === 'pending') return EXIT.timeout;
-  return exitCodeForErrorCode(result.code) || EXIT.ok;
+  // A rejected command must never look successful to a shell or CI runner.
+  return exitCodeForErrorCode(result.code);
 }
 
 export async function send(client, options, args) {
