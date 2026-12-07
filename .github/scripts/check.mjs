@@ -3,7 +3,7 @@
 // Usage: node .github/scripts/check.mjs [--ci]
 // Maintenance: add new checks here, not in the workflow YAML.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ const SKIP_DIRS = new Set([
 ]);
 const TEXT_EXT = /\.(md|txt|ya?ml|json|cs|asmdef|asmref|shader|hlsl|css|js|mjs|cjs|ts|tsx|html)$/i;
 const ASSET_EXT = /\.(cs|asmdef|asmref|scene|prefab|asset|mat|shader|shadergraph|unity)$/i;
-const SCAN_ROOTS = ['AGENTS.md', 'CLAUDE.md', 'README.md', '.agents', '.github', 'Assets'];
+const SCAN_ROOTS = ['AGENTS.md', 'CLAUDE.md', 'README.md', '.agents', '.github', 'Assets', 'ui-mockups'];
 
 const failures = [];
 const warnings = [];
@@ -209,6 +209,29 @@ for (const file of files) {
   }
 }
 if (secretOk) ok('no obvious secrets in text files');
+
+// 10. ui-mockups gate. Rule bodies live in ui-mockups/tools/check-ui.mjs; this file only invokes it.
+// Both the negative self-test and the full scan must exit 0. A missing script is a failure, never a skip.
+function runUiGate() {
+  const script = 'ui-mockups/tools/check-ui.mjs';
+  const abs = join(ROOT, script);
+  if (!existsSync(abs)) {
+    fail(`ui gate script is missing: ${script}`);
+    return;
+  }
+  for (const args of [['--self-test'], []]) {
+    const label = `node ${script}${args.length ? ` ${args.join(' ')}` : ''}`;
+    const res = spawnSync(process.execPath, [abs, ...args], { cwd: ROOT, encoding: 'utf8' });
+    const out = `${res.stdout ?? ''}${res.stderr ?? ''}`.trimEnd();
+    if (out) console.log(out.split('\n').map((line) => `  | ${line}`).join('\n'));
+    if (res.status !== 0) {
+      fail(`ui gate failed: ${label} (exit ${res.status ?? 'null'})`);
+      return;
+    }
+  }
+  ok('ui-mockups gate passed (self-test + full scan)');
+}
+runUiGate();
 
 console.log('');
 if (failures.length) {

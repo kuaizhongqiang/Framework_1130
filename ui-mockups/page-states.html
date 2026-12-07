@@ -16,6 +16,7 @@
   .grid { display: grid; grid-template-columns: 168px repeat(4, minmax(210px, 1fr)); gap: 10px; min-width: 1060px; }
   .hd { position: sticky; top: 0; padding: 6px 2px; font: 600 var(--fs-11) var(--font-num); letter-spacing: var(--ls-wide); color: var(--fg-3); }
   .rowh { padding-top: 12px; }
+  .rowh:target b { color: var(--brand-strong); }
   .rowh b { display: block; font-size: var(--fs-13); }
   .rowh span { display: block; margin-top: 4px; font: var(--fs-11) var(--font-num); color: var(--fg-3); line-height: 1.5; }
   .cell { --k: var(--fg-3); position: relative; display: grid; gap: 6px; align-content: start; min-height: 112px; padding: 12px 14px 12px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); }
@@ -51,7 +52,7 @@
   var cols = ['加载', '空', '失败', '降级'], keys = ['load', 'empty', 'fail', 'deg'];
   var rows = [
     ['启动', 'page-boot · catalog.json',
-      ['装载中', '按依赖顺序等待管理器就绪，逐项带超时', 'unity 3/7 · catalog 已读', 2],
+      ['装载中', '按依赖顺序等待管理器就绪，逐项带超时', 'managers 2/5 · 目录已读', 2],
       ['na', '不适用：目录为空时进入主菜单的空态'],
       ['装载失败', '指出文件名与重试入口，不白屏', 'units/demo.intro.c1.json 404'],
       ['桥超时 8 s', '按最小能力集进入，仅 web 内容可用', 'bridge.hello 未收到']],
@@ -92,8 +93,8 @@
       ['桥缺席', '记录只存本地，不上报进度', 'progress.update 未发']]
   ];
   var h = '<div></div>' + cols.map(function (c) { return '<div class="hd">' + c.toUpperCase() + ' · ' + c + '</div>'; }).join('');
-  rows.forEach(function (r) {
-    h += '<div class="rowh"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>';
+  rows.forEach(function (r, ri) {
+    h += '<div class="rowh" id="r-' + ri + '"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>';
     for (var i = 0; i < 4; i++) {
       var c = r[2 + i];
       if (c[0] === 'na') { h += '<div class="cell" data-k="na"><p>' + c[1] + '</p></div>'; continue; }

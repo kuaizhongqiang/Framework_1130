@@ -247,3 +247,17 @@ body {
   .sheet__head { grid-template-columns: minmax(var(--zero), var(--fr-1)); }
   .sheet__head p { grid-column: 1; }
 }
+
+/* 评审抽屉：每个整页右下角一个，收起为胶囊；内容是来源 / 数据 / 桥消息 / 四态，不属于产品界面 */
+.browser__url .lock { display: inline-block; width: 9px; height: 7px; margin-right: 3px; border-radius: 1.5px; background: currentColor; position: relative; top: 1px; }
+.browser__url .lock::before { content: ""; position: absolute; left: 1.5px; top: -5px; width: 4px; height: 5px; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 3px 3px 0 0; }
+.rv { position: fixed; right: 16px; bottom: 16px; z-index: 50; font-size: 12px; }
+.rv > summary { list-style: none; cursor: pointer; padding: 9px 16px; border-radius: 999px; color: #e9edf4; background: rgba(10, 13, 19, .82); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(14px); }
+.rv > summary::-webkit-details-marker { display: none; }
+.rv[open] > summary { color: #2fd8b8; }
+.rv .rv__b { position: absolute; right: 0; bottom: calc(100% + 10px); width: 340px; padding: 16px 18px; }
+.rv dl { display: grid; grid-template-columns: 56px 1fr; gap: 10px 12px; margin: 0; line-height: 1.6; }
+.rv dt { color: var(--fg-3); }
+.rv dd { margin: 0; color: var(--fg-2); }
+.rv code { display: inline-block; margin: 0 6px 4px 0; font: 11px var(--font-num); color: var(--brand-strong); }
+.rv a { color: var(--brand-strong); }

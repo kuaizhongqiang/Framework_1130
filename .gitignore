@@ -1,5 +1,6 @@
 # GitHub 通道白名单：框架设计工程，无大资产，Unity 工程文件与文本同库提交。
 # 只忽略生成物与 VCS 元数据；Assets/ Packages/ ProjectSettings/ 随 PR 提交到 GitHub。
+# ui-mockups/ 在 Assets/ 外（静态样张不是 Unity 资产），但两仓库都跟踪，故显式放行。
 /*
 !/.gitignore
 !/.gitattributes
@@ -13,3 +14,4 @@
 !/Assets/
 !/Packages/
 !/ProjectSettings/
+!/ui-mockups/

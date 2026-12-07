@@ -35,4 +35,4 @@
 
 ## 4 落地顺序建议（不自行执行）
 
-按需求 §实现阶段：先 `data-schema` + `key-naming` → 再 `data-source` + `assets` → 再 `bridge` + `contracts/bridge.json`。UI 令牌与组件的真源在 `../ui-mockups/tokens.css` / `components.css`（UI 界面设计阶段产出）；web 骨架的字段类型生成物由 web 壳阶段产出，字段口径仍以 `data-schema.md` 为准。每份契约先写文档、再写门禁与负例，与 C-08 配套。
+按需求 §实现阶段：先 `data-schema` + `key-naming` → 再 `data-source` + `assets` → 再 `bridge` + `contracts/bridge.json`。UI 令牌与组件的真源在仓库根 `../../../../ui-mockups/tokens.css` / `components.css`（UI 界面设计阶段产出）；web 骨架的字段类型生成物由 web 壳阶段产出，字段口径仍以 `data-schema.md` 为准。每份契约先写文档、再写门禁与负例，与 C-08 配套。

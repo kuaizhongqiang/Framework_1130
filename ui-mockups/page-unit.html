@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单元与项目 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .unit-list { display: grid; gap: var(--sp-6); }
+  .unit-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-8);
+    padding: var(--sp-10) var(--sp-12);
+    border: var(--bw-1) solid transparent;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--fg-2);
+    font-family: var(--font-body);
+    font-size: var(--fs-13);
+    text-align: left;
+    cursor: pointer;
+  }
+  .unit-item:hover { background: var(--bg-hover); color: var(--fg); }
+  .unit-item[aria-current="true"] { background: var(--brand-soft); border-color: rgba(47, 216, 184, .32); color: var(--fg); }
+
+  .clips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-16); }
+  .clipcard { position: relative; display: grid; gap: var(--sp-12); padding: var(--sp-20); border: var(--bw-1) solid var(--line); border-radius: var(--r-lg); background: var(--bg-raised); cursor: pointer; transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+  .clipcard:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+  .clipcard__idx { font-family: var(--font-num); font-size: var(--fs-11); color: var(--fg-3); }
+  .clipcard__name { margin: var(--zero); font-size: var(--fs-16); font-weight: var(--fw-600); }
+  .clipcard__meta { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
+  .clipcard__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
+  .clipcard--off { opacity: .6; cursor: not-allowed; }
+  .clipcard--off:hover { transform: none; border-color: var(--line); }
+
+  .pane { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--sp-24); min-height: var(--zero); }
+  .pane__side { display: grid; align-content: start; gap: var(--sp-16); }
+  .pane__main { display: grid; align-content: start; gap: var(--sp-16); min-height: var(--zero); }
+</style>
+</head>
+<body class="review">
+
+  <div class="k-wrap">
+  <div class="k-ctl" id="kc"></div>
+  <div class="browser">
+    <div class="browser__chrome">
+      <div class="browser__tabs">
+        <div class="browser__lights"><i></i><i></i><i></i></div>
+        <div class="browser__tab">单元与项目 · Framework_1130</div>
+        <div class="browser__tab-add">+</div>
+      </div>
+      <div class="browser__toolbar">
+        <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+        <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:7701</b> / units?unit=lv-basic</div>
+        <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+      </div>
+    </div>
+
+    <div class="browser__viewport" style="position:relative;aspect-ratio:16/9"><div class="screen k-screen" id="k"></div></div>
+  </div>
+  <div class="k-note" id="kn"></div>
+</div>
+
+  <details class="rv on-stage"><summary>评审信息</summary><div class="rv__b panel"><dl><dt>面层</dt><dd>整页 · 单元与项目</dd><dt>数据</dt><dd>units/&lt;id&gt;.json</dd><dt>桥消息</dt><dd><code>task.start</code></dd><dt>四态</dt><dd><a href="./page-states.html#r-2">四态与降级 &#8250;</a></dd></dl></div></details>
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-home.html">&#8249; 主菜单</a>
+    <span class="review-dock__name">page-unit.html</span>
+    <a href="./page-session.html">实训会话 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (!t) return;
+  t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+})();
+</script>
+<script src="./kit.js"></script>
+<script>Kit.mount({
+  scene: 'valve', sceneCls: 'sc-u', nocol: true,
+  states: [['ok', '正常'], ['load', '加载'], ['empty', '空'], ['fail', '失败'], ['deg', '降级']],
+  variants: [{ n: '单元与项目', items: [['hdr', { back: '主菜单', sub: '低压电气基础 · 单元 2 / 4', chips: 'cat' }], ['pv', { s: 'left:1320px;top:130px;width:504px;height:320px' }], ['unit']] }],
+  notes: [
+    ['三栏分工', '左栏单元、中栏片段、右栏详情都是 web；右上三维预览窗是 Unity，随选中片段切换'],
+    ['排序', '单元与片段的顺序由 catalog.json 的 order 字段决定，页面不排序'],
+    ['选中', '点击任一片段行，右栏详情随之切换（可试）'],
+    ['加载', '左栏单元先出，中栏片段逐行补，右栏详情骨架'],
+    ['空 / 失败 / 降级', '空：本单元暂无项目；失败：悬空引用点名文件；降级：题库未就绪的片段置灰并标“暂未开放”，其余可用'],
+    ['消息', 'task.start；对应 page-states 第 3 行']] });</script>
+</body>
+</html>

@@ -100,6 +100,8 @@
 </head>
 <body class="review">
 
+  <div class="k-wrap">
+  <div class="k-ctl" id="kc"></div>
   <div class="browser">
     <div class="browser__chrome">
       <div class="browser__tabs">
@@ -109,104 +111,17 @@
       </div>
       <div class="browser__toolbar">
         <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
-        <div class="browser__url"><span class="lock">&#128274;</span> <b>127.0.0.1:7701</b> / home</div>
+        <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:7701</b> / home</div>
         <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
       </div>
     </div>
 
-    <div class="browser__viewport">
-      <div class="screen">
-        <div class="stage">
-          <div class="scene" role="img" aria-label="三维舞台示意：展厅"><i class="o" style="--x:28%;--y:60%;--w:14%;--h:8%;--r:4px;"></i><i class="o" style="--x:50%;--y:60%;--w:14%;--h:8%;--r:4px;"></i><i class="o" style="--x:72%;--y:60%;--w:14%;--h:8%;--r:4px;"></i><i class="o" style="--x:28%;--y:46%;--w:6%;--h:14%;--r:40%;"></i><i class="o" style="--x:50%;--y:44%;--w:8%;--h:16%;--r:6px;"></i><i class="o" style="--x:72%;--y:47%;--w:9%;--h:13%;--r:50%;"></i></div>
-          <div class="stage__veil"></div>
-        </div>
-        <div class="scrim"></div>
-
-        <header class="appbar">
-          <span class="appbar__brand"><span class="appbar__mark">F</span>Framework_1130</span>
-          <span class="appbar__sep"></span>
-          <span class="appbar__crumb">实训平台 · 低压电气</span>
-          <span class="appbar__spacer"></span>
-          <div class="appbar__right">
-            <span class="tag tag--ok">catalog 已加载</span>
-            <span class="mono muted">v1 · 6 个片段</span>
-            <button class="btn btn--sm btn--ghost" type="button">帮助</button>
-          </div>
-        </header>
-
-        <div class="stats">
-          <div class="stats__item"><span class="stats__num">3</span><span class="stats__label">本周实训</span></div>
-          <div class="stats__item"><span class="stats__num">4.2<small style="font-size:var(--fs-12);color:var(--fg-3)">h</small></span><span class="stats__label">累计时长</span></div>
-          <div class="stats__item"><span class="stats__num">68<small style="font-size:var(--fs-12);color:var(--fg-3)">%</small></span><span class="stats__label">完成率</span></div>
-        </div>
-
-        <div class="menu">
-          <div>
-            <h1 class="menu__title">继续你的实训</h1>
-            <p class="menu__sub">选择一个入口，或从上次中断的步骤继续。</p>
-          </div>
-
-          <div class="cont">
-            <div class="cont__head">
-              <span class="tag tag--brand">上次中断</span>
-              <span class="cont__meta">12 分钟前</span>
-            </div>
-            <div>
-              <div class="cont__title">器件展示 · 阀门</div>
-              <div class="cont__meta" style="margin-top:var(--sp-4)">第 2 步 / 共 3 步 · 观察手轮与阀杆</div>
-            </div>
-            <div class="bar"><div class="bar__fill" style="--w:66%"></div></div>
-            <div class="row">
-              <button class="btn btn--primary" type="button">继续实训</button>
-              <button class="btn" type="button">从头开始</button>
-            </div>
-          </div>
-
-          <div class="menu__list">
-            <button class="menu__item" type="button" aria-current="true">
-              <span class="menu__idx">01</span>
-              <span><span class="menu__name">单元与项目</span><span class="menu__meta">6 个片段 · 4 个已完成</span></span>
-              <span class="tag tag--plain">进入</span>
-            </button>
-            <button class="menu__item" type="button">
-              <span class="menu__idx">02</span>
-              <span><span class="menu__name">学习记录</span><span class="menu__meta">最近一次 2026-11-30</span></span>
-              <span class="tag tag--plain">查看</span>
-            </button>
-            <button class="menu__item" type="button">
-              <span class="menu__idx">03</span>
-              <span><span class="menu__name">设置</span><span class="menu__meta">画质 / 字幕 / 音效</span></span>
-              <span class="tag tag--plain">调整</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="map">
-          <div class="clip">
-            <div class="clip__top"><span class="clip__name">器件展示 · 阀门</span><span class="tag tag--brand">进行中</span></div>
-            <span class="clip__meta">stepped · 3 步 · 演示片段</span>
-            <div class="bar" style="height:3px"><div class="bar__fill" style="--w:66%"></div></div>
-          </div>
-          <div class="clip">
-            <div class="clip__top"><span class="clip__name">结构认知 · 断路器</span><span class="tag tag--ok">已完成</span></div>
-            <span class="clip__meta">static · 2 步 · 用时 03:40</span>
-            <div class="bar" style="height:3px"><div class="bar__fill bar__fill--ok" style="--w:100%"></div></div>
-          </div>
-          <div class="clip">
-            <div class="clip__top"><span class="clip__name">原理演示 · 接触器</span><span class="tag">未开始</span></div>
-            <span class="clip__meta">browse · 4 项 · 需前置片段</span>
-            <div class="bar" style="height:3px"><div class="bar__fill" style="--w:0%"></div></div>
-          </div>
-          <div class="clip clip--off">
-            <div class="clip__top"><span class="clip__name">考核 · 接线判定</span><span class="tag tag--warn">暂未开放</span></div>
-            <span class="clip__meta">quiz · 10 题 · 素材缺失降级</span>
-            <div class="bar" style="height:3px"><div class="bar__fill" style="--w:0%"></div></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="browser__viewport" style="position:relative;aspect-ratio:16/9"><div class="screen k-screen" id="k"></div></div>
   </div>
+  <div class="k-note" id="kn"></div>
+</div>
 
+  <details class="rv on-stage"><summary>评审信息</summary><div class="rv__b panel"><dl><dt>面层</dt><dd>整页 · 主菜单</dd><dt>数据</dt><dd>catalog.json</dd><dt>桥消息</dt><dd><code>bridge.hello</code> <code>data.loaded</code> <code>task.start</code></dd><dt>四态</dt><dd><a href="./page-states.html#r-1">四态与降级 &#8250;</a></dd></dl></div></details>
   <div class="review-dock">
     <a href="./index.html">索引</a>
     <a href="./stage.html">&#8249; 舞台与界面</a>
@@ -230,5 +145,20 @@
   });
 })();
 </script>
+<script src="./kit.js"></script>
+<script>Kit.mount({
+  scene: 'valve', sceneCls: 'sc-h', nocol: true,
+  states: [['ok', '正常'], ['load', '加载'], ['empty', '空'], ['fail', '失败'], ['deg', '降级']],
+  variants: [
+    { n: '继续实训', items: [['hdr', { chips: 'cat' }], ['vig'], ['pv', { s: 'left:1010px;top:150px;width:814px;height:520px' }], ['home']] },
+    { n: '首次进入', items: [['hdr', { chips: 'cat' }], ['vig'], ['pv', { s: 'left:1010px;top:150px;width:814px;height:520px' }], ['home']] }
+  ],
+  notes: [
+    ['web 管什么', '入口、续学、课程目录、统计都是 web：数据来自 catalog.json，进度来自记录；Unity 只负责右侧三维预览'],
+    ['Unity 管什么', '右侧三维预览是画布像素，web 不仿制；左侧压一层渐变只为保证文字可读'],
+    ['加载', '目录回来前不显示数字，用骨架代替，避免 0 闪烁'],
+    ['空 / 失败', '空：给出文件路径与门禁提示；失败：指出行列，并回退到上次成功的缓存、标注旧版'],
+    ['降级', '素材缺失时封面换成文字块，课程仍可进入'],
+    ['消息', 'bridge.hello、data.loaded、task.start；对应 page-states 第 2 行']] });</script>
 </body>
 </html>
