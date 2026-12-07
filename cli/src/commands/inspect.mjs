@@ -58,8 +58,18 @@ export async function logs(client, options) {
   }
   const entries = result.data && Array.isArray(result.data.entries) ? result.data.entries : [];
   if (options.json) return printJson(entries), EXIT.ok;
-  printLines(entries.map((entry) => `${timestamp(entry.utcMs)} ${String(entry.level).toUpperCase()} [${entry.tag}] ${entry.message}`));
+  printLines(entries.map(formatEntry));
   return EXIT.ok;
+}
+
+// Log.Write prefixes the caller tag itself ("[Cli] ..."), so avoid printing it twice.
+function formatEntry(entry) {
+  const level = String(entry.level ?? 'info').toUpperCase();
+  const tag = typeof entry.tag === 'string' ? entry.tag : '';
+  let message = String(entry.message ?? '');
+  const prefix = tag ? `[${tag}]` : '';
+  if (prefix && message.startsWith(prefix)) message = message.slice(prefix.length).replace(/^\s+/, '');
+  return [timestamp(entry.utcMs), level, prefix, message].filter((part) => part !== '').join(' ');
 }
 
 export async function events(client, options) {

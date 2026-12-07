@@ -55,7 +55,13 @@ export function exitCodeForErrorCode(code) {
     case 'missing_param':
     case 'bad_param':
       return EXIT.usage;
+    case 'not_ready':
+    case 'duplicate_editor':
+      return EXIT.unreachable;
+    case 'step_mismatch':
+    case 'unknown_step':
+      return EXIT.assertion;
     default:
-      return EXIT.ok;
+      return 1;
   }
 }

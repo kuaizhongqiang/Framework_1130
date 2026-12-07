@@ -210,6 +210,27 @@ test('results page carries a cursor and independent readers do not consume', asy
   }
 });
 
+test('a stale instance is not answered as if it were alive', async () => {
+  const { service, baseUrl } = await startService();
+  try {
+    await postJson(baseUrl, '/v1/instance', { instanceId: 'ed1', kind: 'editor', projectPath: 'F:/P' });
+    await postJson(baseUrl, '/v1/state', { instanceId: 'ed1', state: { phase: 'running', playing: true } });
+
+    const live = await getJson(baseUrl, '/v1/state?instance=ed1');
+    assert.equal(live.status, 200);
+    assert.equal(live.body.state.playing, true);
+
+    // Simulate Play stopping: no heartbeat for longer than the stale window.
+    service.instances.get('ed1').lastHeartbeatMs = Date.now() - 120000;
+    const stale = await getJson(baseUrl, '/v1/state?instance=ed1');
+    assert.equal(stale.status, 404);
+    assert.equal(stale.body.code, 'not_ready');
+    assert.match(stale.body.message, /heartbeat is 1\d\ds old/);
+  } finally {
+    await service.stop();
+  }
+});
+
 test('response with a bad origin is refused', async () => {
   const { service, baseUrl } = await startService();
   try {

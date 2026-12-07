@@ -150,9 +150,9 @@
 | P1 | `cli/` 服务端 + 命令树 + 单测 | `node --test` 全绿（未知命令 / 缺参 / 坏参 / 溢出 / 半截行 / 重复 id）；无 Unity 时 `state` 退出 4 | 完成：33 项全绿（含场景脚本） |
 | P2 | `Framework.Cli` + 注册表 + `Log` 环形 sink + EditMode 测试 | EditMode 全绿；Play 内 `state` 退出 0 | 完成：40 项全绿（22 步骤机 + 18 CLI）；Play 内实机连接待人工确认 |
 | P3 | 场景脚本 + 录制回放 | 样例脚本端到端；录后回放一致 | 完成（`cli/scenarios/editor-smoke.json`） |
-| P4 | `release:exe` + 四方门禁 + 技能件 | 门禁红 / 绿各一例；产物不入库 | 门禁与技能件完成；`release:exe` 脚本就位，SEA 注入需一次性 `npm install --no-save postject`（仓库不引入依赖，故无 lockfile），产物签名/哈希在脚本内生成 |
+| P4 | `release:exe` + 四方门禁 + 技能件 | 门禁红 / 绿各一例；产物不入库 | 完成：`esbuild` 打单文件后 SEA 注入，产出 `framework-cli.exe`（88.7 MB）+ `version.json`（sha256）；已做跨进程实测（EXE 当服务端、node 客户端、Unity 实机 Play、场景脚本） |
 
-实现口径补充：`cli/` 采用**零依赖 ESM JavaScript**（`src/**/*.mjs`），不引入 `typescript` / `esbuild` 运行时依赖；理由是本仓库门禁脚本同样是零依赖 `.mjs`，且 CI（Node 20）无需 `npm ci` 即可跑测试，只有 `release:exe` 需要一次性 `npm install postject`。
+实现口径补充：`cli/` 采用**零依赖 ESM JavaScript**（`src/**/*.mjs`），不引入运行时依赖；理由是本仓库门禁脚本同样是零依赖 `.mjs`，CI（Node 20）无需 `npm ci` 即可跑测试。发布链路需要一次性 `npm install --no-save esbuild postject`（esbuild 打单文件、postject 注入 SEA blob），两者都不进 `package.json` 依赖，故仓库无 lockfile；产物只落 `cli/dist/`，双通道忽略。
 
 ## 13 扩展流程（新增一条命令）
 
@@ -171,6 +171,8 @@
 |---|---|
 | 服务未起 | CLI 退出 4（`unreachable`），提示 `cli server --port auto` |
 | Unity 未连接 / 未进 Play | 命令回 `not_ready`（不排队等），`state` 退出 4 |
+| 心跳超过 60s（Play 已退出、或编辑器正在导入资产而暂停主循环） | `state.query` 回 `not_ready`，不返回过期快照（否则会谎报 `playing=true`） |
+| 多个客户端读命令 | 命令是**单消费者**：`GET /v1/commands` 会把返回项标记为已投递给该实例，别用 curl 探测，否则会抢走 Unity 该拿的命令 |
 | 同工程第二个编辑器 | `duplicate_editor` 拒绝，不改写现有实例快照 |
 | 客户端游标落后于环首 | `X-Overflow: 1`，事件可漏、结果不可漏 |
 | 半截 NDJSON 行 | 丢弃残片且不推进游标 |

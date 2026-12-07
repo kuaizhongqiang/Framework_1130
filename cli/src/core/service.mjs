@@ -345,6 +345,9 @@ export class CliService {
 
   #instanceList() {
     const now = Date.now();
+    for (const [id, instance] of this.instances) {
+      if (now - instance.lastHeartbeatMs > HEARTBEAT_STALE_MS * 10) this.instances.delete(id);
+    }
     return [...this.instances.values()].map((instance) => ({
       instanceId: instance.instanceId,
       kind: instance.kind,
@@ -398,6 +401,17 @@ export class CliService {
     const instance = this.#resolveInstance(url, null);
     if (!instance) {
       this.#sendJson(res, 404, { ok: false, code: 'not_ready', message: 'no connected instance' });
+      return;
+    }
+    const ageMs = Date.now() - instance.lastHeartbeatMs;
+    if (ageMs > HEARTBEAT_STALE_MS) {
+      // A stale snapshot must not answer as if the runtime were alive: after Play stops the last
+      // state still says playing=true, which would be a lie.
+      this.#sendJson(res, 404, {
+        ok: false,
+        code: 'not_ready',
+        message: `instance ${instance.instanceId} heartbeat is ${Math.round(ageMs / 1000)}s old`,
+      });
       return;
     }
     this.#sendJson(res, 200, { ok: true, instanceId: instance.instanceId, state: instance.state ?? { phase: 'not_ready' } });
