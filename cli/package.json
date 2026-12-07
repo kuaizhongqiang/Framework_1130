@@ -1,0 +1,19 @@
+{
+  "name": "framework-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Framework_1130 CLI control channel: local service + client for Unity editor / windows standalone (design/cli.md)",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "framework-cli": "src/index.mjs"
+  },
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "test": "node --test",
+    "start": "node src/index.mjs server",
+    "release": "node scripts/release-exe.mjs"
+  }
+}

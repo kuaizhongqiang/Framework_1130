@@ -29,6 +29,7 @@
 - **影响**：按默认值写的全部 web / 工具 / 契约交付物**既进不了 GitHub，又污染 Plastic**，G2/G3 的门禁与双端同批纪律无法落地。
 - **证据**：`.gitignore:1-9`；`ignore.conf:51-60`；`../raw-requirement.md:225-227,328-329,353`。
 - **处置建议**：在 `AGENTS.md` §4 之外补一次「通道契约变更」——`/.gitignore` 增 `!/web/` `!/tools/` `!/contracts/`，`ignore.conf` 增对应排除；或改 Q-07 默认值为「只放 `Assets/` 内走 Plastic」。属负责人拍板项（改忽略链是纪律）。
+- **状态（2026-12-07）**：`contracts/` 与 `cli/` 已按 `D-20261207-02`（Q-CLI-04）放行——`.gitignore` 增 `!/contracts/` `!/cli/`，`ignore.conf` 增 `/cli`（`contracts/` 实测已在 Plastic 纳管，故不排除，保持双通道）；`cli/node_modules/` `cli/dist/` `Assets/StreamingAssets/cli/` 双通道忽略。**剩余未决**：`web/` 与 `tools/` 仍待 Q-07 拍板。
 
 ### D-03 schema 字段真源出现「双主」
 
@@ -139,3 +140,4 @@
 | 2026-11-30 | D-02（部分） | `Assets/` `Packages/` `ProjectSettings/` 已放行 GitHub；剩余 `web/` `tools/` `contracts/` 仍待 Q-07 落点拍板 | 同上；`.gitignore` 实读含 `!/Assets/` `!/Packages/` `!/ProjectSettings/` |
 | 2026-11-30 | D-01 / D-03 / D-04 | 状态不变，仍待裁决 | 本次变更只涉及仓库通道，不触碰需求真源只读标注、schema 真源双主、`IData` 签名冲突 |
 | 2026-12-07 | D-14 / D-15 | **新增**：步骤条件接口不落 `Interfaces`；`StepDirector` 为场景级静态单例（`SingletonBase`），不计入 7 个全局管理器、不进启动等待链 | 步骤系统落地（G1-12，负责人 2026-12-07 批准 P1/P2 口径与「步骤导演不得是全局单例」） |
+| 2026-12-07 | D-02（部分） | `contracts/` `cli/` 已放行到 GitHub 文本通道、Plastic 排除；剩余 `web/` `tools/` 待 Q-07 | `DECISION.md` `D-20261207-02`（Q-CLI-04）；`.gitignore` 与 `ignore.conf` 实读 |

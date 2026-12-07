@@ -29,6 +29,7 @@
 | 架构分层 / 跨端拓扑 / 当前 gap | `Docs/architecture.md` |
 | 字段 / 键名 / 数据源 / 资源 / 桥契约 | `Docs/design/README.md` 按域取一份 |
 | 桥消息机器契约 | `contracts/bridge.json`（与 `Docs/design/bridge.md` 门禁比对） |
+| CLI 控制通道 / 加一条 CLI 命令 / 场景脚本 | `Docs/design/cli.md`（词表仍登记在 `contracts/bridge.json`） |
 | 为什么这样定 / 历史演进 / 以往坑 | `Docs/Research/README.md` → `01`~`05`，原文在 `Research/Excerpts/` |
 | 需求偏差与未裁决项 | `Docs/Review/01-raw-requirement-deviation.md` |
 | 已拍板口径 / 复盘 / Agent 协作 | `Docs/DECISION.md`、`RETRO.md`、`AGENT-REVIEW.md`、`SUMMARY.md` |
@@ -59,6 +60,7 @@
 15. **无 emoji**：代码、日志、文档、提交说明不出现 emoji；日志用 ASCII 标签 `[OK]` `[WARN]` `[FAIL]`；正文箭头 `→` 属排版符号可用。
 16. **先自查再问人**：能从代码、资产、GUID、MCP 读到的，一律自己查证并给证据；只有产品口径、范围取舍、优先级、外部依赖四类可以问负责人，提问须写明已查范围。
 17. **GitHub 只走 PR + merge**：禁止直接 `git push origin main`，也禁止在网页直接提交 `main`；所有 GitHub 改动先分支 → 提交 → 推送 → `gh pr create` → CI → `gh pr merge` → 本地切回 `main` 并 `git pull --ff-only`。管理员不得绕过。
+18. **CLI 产物不入库**：`cli/node_modules/` `cli/dist/` `Assets/StreamingAssets/cli/` `port.json` 两边都忽略；`cli/` 归 **GitHub 文本通道**（Plastic `ignore.conf` 的 `/cli` 排除），`contracts/` 双通道（口径 `Docs/DECISION.md` `D-20261207-02`）。CLI 命令先改 `contracts/bridge.json` 与 `Docs/design/cli.md`，再跑 `cli` 门禁；只改一端视为未完成。
 
 ## 4 提交纪律
 
@@ -98,6 +100,15 @@ git log -1 --format=%B
 # 静态门禁（含 ui-mockups 门禁；判据维护点 .github/scripts/check.mjs + ui-mockups/tools/check-ui.mjs）
 node .github/scripts/check.mjs
 node ui-mockups/tools/check-ui.mjs --self-test
+
+# CLI（口径见 Docs/design/cli.md；产物不入库）
+cd cli; npm ci
+npm run gen                        # contracts/bridge.json -> TS 与 C# 常量（生成物入库）
+npm test                           # node --test
+node dist/index.js health          # 服务未起则退出 4
+node dist/index.js state --json
+node dist/index.js send step.next '{"stepId":"demo.intro.c1.s01"}'
+node scripts/release-exe.mjs       # 发布态单 EXE；只写 cli/dist，不写 Assets
 ```
 
 MCP 连上后：`refresh_unity` / `read_console`（改脚本后必查）/ `execute_code` / `execute_menu_item` / `manage_scene`。不要凭空跑 `dotnet build` 或 `Unity.exe -batchmode`。

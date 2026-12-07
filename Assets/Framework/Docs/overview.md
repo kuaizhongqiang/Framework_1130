@@ -97,15 +97,17 @@ Framework_1130 是**第五代框架工作区**，不是业务项目。工作副�
 | 人物动画链路（Timeline → Animator） | G1 |
 | 业务 UI 面板与视觉（Q-01 未拍板；本期以日志与 web 状态页为可观测面） | G1 / G3 |
 | 可视化配置编辑器（本期以手写 JSON + 校验为准） | G1 |
-| 第四代编辑器 / EXE 运维桥 | G1 / G3 |
+| 第四代编辑器 / EXE 运维桥（编辑器内资产与运维能力；CLI 只做运行态命令，不在此列） | G1 / G3 |
 | 真实业务资源的打包与迁移 | G2 |
 | CDN 与服务端 | G2 |
 | web 端内容编辑器 | G2 |
 | AA 完整实现（Q-04；仅预留枚举位并显式报「尚未实现」） | G2 |
-| Agent / MCP 服务 | G3 |
+| Agent / MCP 服务（编辑器侧能力；CLI 是运行态确定性通道，不等于 MCP 服务） | G3 |
 | 业务消息（`room.*` 一类） | G3 |
 
 说明：`com.coplaydev.unity-mcp` 只是已声明的编辑器 tooling 依赖，不等于本期交付 Agent / MCP 服务。
+
+例外（2026-12-07 拍板，`DECISION.md` `D-20261207-02`）：本期**纳入** CLI 控制通道（`design/cli.md`），仅 Editor（Play）与 Windows standalone，明确不支持 WebGL。它不属于上表「第四代编辑器 / EXE 运维桥」与「Agent / MCP 服务」两项。
 
 ## 6 读序
 

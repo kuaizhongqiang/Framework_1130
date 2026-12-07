@@ -54,3 +54,16 @@
   5. 条件开集以 `StepConditionRegistry.Create(kind) != null` 为唯一判据；未注册即 Fatal + 停链，不降级为「立即完成」。
 - 出处：负责人 2026-12-07 明确指令（「P2 只保留一套 step，可以移除」「P3/P6 你可自行决定」「P7 可以」「StepDirector 不能是全局单例」）；语义真源 `Assets/Framework/Docs/design/steps.md`。
 - 影响：`architecture.md` §2/§3/§4/§8、`structure.md` §1/§2/§3/§6、`pitfalls.md` §8、`Review/01` D-14/D-15 同批回写；需求原文不改。
+
+## D-20261207-02 本期纳入 CLI 控制通道（Q-CLI-01~07 拍板）
+
+- 口径（逐条对应计划稿 §11 的待裁决项）：
+  1. **Q-CLI-01 进本期**：CLI 控制通道纳入本期范围，定位为验收基础设施（Agent / CI / 人共用）；`overview.md` §5 的「第四代编辑器 / EXE 运维桥」与「Agent / MCP 服务」不覆盖它，§5 加例外说明。
+  2. **Q-CLI-02 产物不入库**：`cli/dist/**`、`Assets/StreamingAssets/cli/**`、`port.json` 双通道均不纳管；只在发布时拷贝到安装位置。
+  3. **Q-CLI-03 回执 `code` 用 string**：`command.result` / `error.report` 的 `code` 由 int 改为稳定字符串码，码表进 `contracts/bridge.json` 的 `errorCodes`。
+  4. **Q-CLI-04 通道放行**：`contracts/` 纳入 `.gitignore` 白名单并**保持 Plastic 双通道**（2026-12-07 实测 `contracts/bridge.json` 已在 Plastic 纳管，原先「孤儿」的记载已过时）；`cli/` 纳入 GitHub 白名单、由 `ignore.conf` 的 `/cli` 排除在 Plastic 之外（文本/工具通道例外，与 `.agents` `.github` 同口径）；`Review/01` D-02 中 `contracts/` 与 `cli/` 的部分就此消解，`web/` `tools/` 仍随 Q-07 未决。
+  5. **Q-CLI-05 平台**：仅 Editor（Play）与 Windows standalone；**明确不支持 WebGL**，不预留页面代投链路。
+  6. **Q-CLI-06 注册表落点**：命令注册表与 `IBridgeHandler` 同处（`Commen`），`Framework.Cli` 只做传输与适配，避免 G3 落地时二次搬家。
+  7. **Q-CLI-07 权限**：本期不启用 `destructive`，仅保留 `permission` 字段与契约位。
+- 出处：负责人 2026-12-07 明确答复（「Q-CLI-01 可改 overview 我们本期搞定 cli / 02 不入库 / 03 可 string / 04 可以 / 05 明确 webgl 不支持 支持 editor 和 windows exe / 06 07 按你想法」）；契约稿 `design/cli.md`；计划与评审记录在仓库根临时区 `docs/2026-12-07-cli-plan.md`。
+- 影响：`overview.md` §5、`README.md` §2/§3、`design/README.md` §1/§4、`design/bridge.md` §6/§7、`design/cli.md`、`structure.md` §1/§2/§3/§5、`architecture.md` §2/§8、`AGENTS.md` §3.18/§5、`contracts/bridge.json`、`.gitignore`、`ignore.conf` 同批回写；`Review/01` D-02 标注部分消解。

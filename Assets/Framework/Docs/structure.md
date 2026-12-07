@@ -24,7 +24,8 @@
 │  └─ UniversalRenderPipelineGlobalSettings.asset
 ├─ Packages/                  manifest.json + packages-lock.json（后者由引擎生成）
 ├─ ProjectSettings/           工程设置（ProjectVersion.txt / EditorBuildSettings.asset 等）
-├─ contracts/                 桥消息机器可读契约源 bridge.json（Assets 外，按文档地图走 GitHub）
+├─ contracts/                 消息机器可读契约源 bridge.json（Assets 外，双通道：GitHub + Plastic）
+├─ cli/                       CLI 控制通道源码（Node/ESM，仅 GitHub 文本通道；node_modules/ dist/ 不入库）
 ├─ .agents/                   场景技能 skills/ + notes/（GitHub 文本通道）
 ├─ .github/                   PR/issue 模板 + workflows + scripts（GitHub 文本通道）
 └─ 生成目录（不入库、不手改、不评审）：Library/ Temp/ Logs/ UserSettings/ obj/ + *.csproj / *.sln
@@ -46,6 +47,7 @@
 | `Models/` | `Framework.Models` | `Framework.Models` | 数据模型：`ProjectModels`（任务参数骨架）、`StructuresModels`（路径常量）、`StepDefinition` / `StepParam`（步骤数据）；独立。 |
 | `Objects/` | `Framework.Objects` | `Framework.Objects` | 交互对象：`InteractiveBase` 实现 `Interfaces/IObj`；依赖 `Interfaces`。 |
 | `Components/` | `Framework.Components` | —（空） | 组件占位，目前仅 asmdef（2026-12-07 旧 `Steps/` 空壳已按 P2 移除）。 |
+| `Cli/` | `Framework.Cli` | `Framework.Cli` | CLI 控制通道的 Unity 客户端：轮询 / 上报 / 传输适配（`ICliTransport`），命令注册表在 `Commen`（`D-20261207-02`，Q-CLI-06）；2026-12-07 起建立。 |
 | `Tests/EditMode/` | `Framework.Tests.EditMode` | `Framework.Tests` | EditMode 契约测试（仅 Editor，`UNITY_INCLUDE_TESTS`）；引用 `Commen` / `Models` / `Utils` + TestRunner。 |
 | `Assets/Framework/` 根 | `Framework.Runtime` | —（空） | 运行时默认程序集，目前仅 `Framework.Runtime.asmdef`；放根目录的新脚本会落进此程序集。 |
 
@@ -67,6 +69,7 @@ Assets/Framework/Docs/
 │  ├─ data-source.md          数据来源 / 版本戳 / 哈希对账 / 缺失降级
 │  ├─ assets.md               资源三链 / 缓存键 / 卸载顺序
 │  ├─ bridge.md               桥三通道 / 信封 / 消息表 / 降级矩阵
+│  ├─ cli.md                  CLI 控制通道：端点 / NDJSON / 命令表 / 错误码 / 场景脚本
 │  └─ steps.md                步骤机：三阶段 / 打断 / 跳转 / 事件 / 条件开集
 │     （机器可读契约源在仓库根 contracts/bridge.json，Assets 外）
 ├─ Research/                  调研结论：00-调研计划 + 01~05 报告 + README
@@ -90,6 +93,7 @@ Assets/Framework/Docs/
 ## 5 生成物与不入库清单
 
 - 目录：`Library/` `Temp/` `Logs/` `UserSettings/` `obj/`，不进改动、评审与提交范围。
+- CLI：`cli/node_modules/`、`cli/dist/`、`Assets/StreamingAssets/cli/`（EXE / zip 发布产物）与 `port.json`（落 `%LOCALAPPDATA%\Framework1130\cli\`）一律不入库，双通道均忽略（`D-20261207-02`，Q-CLI-02）。`cli/src/schema/cli.gen.ts` 与 `Assets/Framework/Cli/CliGen.cs` 虽由脚本生成，但**需要入库**（生成物缺失时门禁红）。
 - 文件：`*.csproj` `*.sln` `*.suo` `*.user` `.plastic/`、`Packages/packages-lock.json`（由 Unity 生成，随 `manifest.json` 提交而非手编）。
 - 判据（`acceptance.md` §1，纪律 `AGENTS.md` §4）：Plastic `cm status --all --xml` 无 `Type=PR`，回读 `DstCmPath` 与 `.meta` 配对；Git `git status --short` 只出现白名单路径，`git ls-files` **含** `Assets/` `Packages/` `ProjectSettings/` 源文件与配对 `.meta`，**不含** `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`。
 - 场景与预制体优先用 Unity / MCP 改，不手编 YAML；`.vs/`、`.codely-cli/` 等 IDE 生成目录保留、不要删。

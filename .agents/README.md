@@ -25,6 +25,7 @@
 | 写 `.ps1` / 写中文提交说明 / 控制台中文乱码 | `skills/02-encoding-safety.md` |
 | 在编辑器里改资产、刷脚本、读编译错误 | `skills/03-unity-mcp.md` |
 | `cm status` 说不清、私有项清不掉、改忽略规则 | `skills/04-plastic-workspace.md` |
+| 用 CLI 驱动 Unity 运行态、跑场景验收、CLI 连不上 | `skills/05-cli.md` |
 
 **读序 ≤ 3 份**：`AGENTS.md` → 上表对应的一份 → 代码。不要为本目录通读全部技能。
 
