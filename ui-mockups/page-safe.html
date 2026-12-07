@@ -20,7 +20,9 @@
   .vp { position: relative; width: 100%; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--line-strong); box-shadow: 0 40px 80px -40px #000; }
   .dsg { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
   .dsg .stage { position: absolute; inset: 0; }
-  .fl { position: absolute; padding: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; font-size: 14px; }
+  .fl--c .fl__b, .fl--c .k-x { display: none; }
+  .fl--c .fl__h { height: 60px; border-bottom: 0; cursor: pointer; }
+  .fl { transition: width .3s var(--ease), height .3s var(--ease); position: absolute; padding: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; font-size: 14px; }
   .fl__h { display: flex; align-items: center; gap: 10px; flex: none; height: 52px; padding: 0 18px; font-weight: 600; letter-spacing: .02em; border-bottom: 1px solid var(--line); }
   .fl__h .tag { margin-left: auto; }
   .fl__b { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
@@ -51,7 +53,7 @@
 <div class="wrap">
   <div class="kicker">FLOATS · M3</div>
   <h1>浮窗合屏：同屏五个面，什么时候会打架</h1>
-  <p class="lead">按参考项目的真实尺寸与锚点摆放（1920×1080 为设计基准）。切到 1280×720，原值会重叠、出界；打开自适应规则后由脚本重新检查。点提示浮窗可展开或收起，收起不丢状态。</p>
+  <p class="lead">按参考项目的真实尺寸与锚点摆放（1920×1080 为设计基准）。切到 1280×720，原值会重叠、出界；打开自适应规则后由脚本重新检查。步骤进程、工具、提示三个浮窗都能收起：点标题栏的减号收起，点胶囊展开。切到 1280×720 看到重叠时，试着收起工具或提示，重叠会随之消失。</p>
 
   <div class="ctl">
     <span>屏幕</span><div class="seg" id="sz"><button data-w="1920" data-h="1080" aria-pressed="true">1920 × 1080</button><button data-w="1280" data-h="720" aria-pressed="false">1280 × 720</button></div>
@@ -62,10 +64,10 @@
     <div class="stage"><div class="scene"><i class="o" style="--x:50%;--y:58%;--w:44%;--h:11%;--r:6px"></i><i class="o" style="--x:50%;--y:44%;--w:15%;--h:20%;--r:48% 48% 40% 40%"></i><i class="o" style="--x:50%;--y:33%;--w:2.2%;--h:12%;--r:3px"></i><i class="o o--ring" style="--x:50%;--y:27%;--w:17%;--h:6%"></i></div></div>
     <div class="fl panel" id="f-title" style="left:25px;top:25px;width:300px;height:48px;flex-direction:row;align-items:center;padding:0 18px;font-weight:600">Framework_1130 <span style="margin-left:10px;color:var(--fg-3);font-weight:400">器件展示</span></div>
     <div class="fl panel" id="f-func" style="right:40px;top:40px;width:220px;height:40px;flex-direction:row;align-items:center;justify-content:space-around;font-size:13px;color:var(--fg-2)"><span>帮助</span><span>设置</span><span>退出</span></div>
-    <div class="fl panel" id="f-proc"><div class="fl__h">步骤进程<span class="tag tag--brand">3 / 6</span></div><div class="fl__b">
+    <div class="fl panel" id="f-proc"><div class="fl__h">步骤进程<span class="tag tag--brand">3 / 6</span><button class="k-x" type="button" data-c="pc" title="收起" aria-label="收起步骤进程">&#8722;</button></div><div class="fl__b">
       <div class="st" data-s="done"><i>&#10003;</i>识别设备<span></span></div><div class="st" data-s="done"><i>&#10003;</i>断电确认<span></span></div><div class="st" data-s="on"><i>3</i>拆卸盖板<span class="tag tag--brand">进行中</span></div>
       <div class="st"><i>4</i>检查接线<span></span></div><div class="st"><i>5</i>复位盖板<span></span></div><div class="st"><i>6</i>通电测试<span></span></div></div></div>
-    <div class="fl panel" id="f-tool"><div class="fl__h">工具<span class="tag tag--plain">单选</span></div><div class="fl__b"><div class="tl"><div data-on>扳手</div><div>螺丝刀</div><div>万用表</div><div>压力表</div><div>卷尺</div><div>手套</div></div></div></div>
+    <div class="fl panel" id="f-tool"><div class="fl__h">工具<span class="tag tag--plain">单选</span><button class="k-x" type="button" data-c="tc" title="收起" aria-label="收起工具">&#8722;</button></div><div class="fl__b"><div class="tl"><div data-on>扳手</div><div>螺丝刀</div><div>万用表</div><div>压力表</div><div>卷尺</div><div>手套</div></div></div></div>
     <div class="fl panel" id="f-tips"></div>
   </div></div>
 
@@ -83,7 +85,7 @@
   </table>
 </div>
 <script>
-  var S = { w: 1920, h: 1080, a: 0, tips: null };
+  var S = { w: 1920, h: 1080, a: 0, tips: null, pc: false, tc: false };
   function $(i) { return document.getElementById(i); }
   function box(id, r) { var e = $(id); e.style.left = r.x + 'px'; e.style.top = r.y + 'px'; e.style.width = r.w + 'px'; e.style.height = r.h + 'px'; e.style.right = 'auto'; }
   function tag(c, t) { return '<span class="tag tag--' + c + '">' + t + '</span>'; }
@@ -95,10 +97,11 @@
     var lim = open ? H - 25 - 250 - 12 : H - 25 - 60 - 12;
     var R = {
       title: { x: 25, y: 25, w: 300, h: 48 }, func: { x: W - 40 - 220, y: 40, w: 220, h: 40 },
-      proc: { x: 25, y: 220, w: 320, h: ad ? Math.min(500, H - 220 - 25) : 500 },
-      tool: { x: W - 25 - 240, y: 220, w: 240, h: ad ? Math.min(520, lim - 220) : 520 }, tips: tips
+      proc: S.pc ? { x: 25, y: 220, w: 240, h: 60 } : { x: 25, y: 220, w: 320, h: ad ? Math.min(500, H - 220 - 25) : 500 },
+      tool: S.tc ? { x: W - 25 - 240, y: 220, w: 240, h: 60 } : { x: W - 25 - 240, y: 220, w: 240, h: ad ? Math.min(520, lim - 220) : 520 }, tips: tips
     };
     box('f-proc', R.proc); box('f-tool', R.tool); box('f-tips', R.tips);
+    $('f-proc').classList.toggle('fl--c', S.pc); $('f-tool').classList.toggle('fl--c', S.tc);
     $('f-tips').className = 'fl panel' + (open ? '' : ' fl--cap');
     $('f-tips').innerHTML = open
       ? '<div class="fl__h">提示<span class="tag tag--info">4 条</span></div><div class="fl__b"><div class="tp">按住左键旋转视角，滚轮缩放。</div><div class="tp">点击盖板螺丝，逐个拆卸。</div><div class="tp" data-w>拆卸前确认已断电并挂牌。</div><div class="tp" data-w>不要用手直接接触裸露端子。</div></div>'
@@ -115,15 +118,19 @@
       }
     }
     if (!bad) out.push(['无重叠、无出界', 'ok', '5 个面']);
-    var free = W - (25 + 320) - (25 + 240), pct = Math.round(free / W * 100);
+    var free = R.tool.x - (R.proc.x + R.proc.w), pct = Math.round(free / W * 100);
     out.push(['舞台中央可见宽度', pct < 55 ? 'warn' : 'ok', free + ' px · ' + pct + '%']);
     out.push(['提示浮窗', 'plain', open ? '展开 720 × 250' : '胶囊 240 × 60']);
     $('rep').innerHTML = out.map(function (o) { return '<div>' + tag(o[1], o[1] === 'danger' ? '问题' : o[1] === 'warn' ? '偏窄' : o[1] === 'ok' ? '通过' : '状态') + o[0] + '<code>' + o[2] + '</code></div>'; }).join('');
   }
-  function seg(id, fn) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; [].forEach.call($(id).children, function (x) { x.setAttribute('aria-pressed', x === b); }); fn(b); S.tips = null; render(); }); }
+  function seg(id, fn) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; [].forEach.call($(id).children, function (x) { x.setAttribute('aria-pressed', x === b); }); fn(b); S.tips = null; S.pc = S.tc = false; render(); }); }
   seg('sz', function (b) { S.w = +b.dataset.w; S.h = +b.dataset.h; });
   seg('rl', function (b) { S.a = +b.dataset.a; });
   $('f-tips').addEventListener('click', function () { var o = S.tips === null ? !(S.a === 1 && S.h < 900) : S.tips; S.tips = !o; render(); });
+  $('dsg').addEventListener('click', function (e) {
+    var x = e.target.closest('.k-x'), h = e.target.closest('.fl--c');
+    if (x) { S[x.getAttribute('data-c')] = true; render(); } else if (h && (h.id === 'f-proc' || h.id === 'f-tool')) { S[h.id === 'f-proc' ? 'pc' : 'tc'] = false; render(); }
+  });
   window.addEventListener('resize', render);
   render();
 </script>

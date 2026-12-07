@@ -60,7 +60,8 @@
 | 项目复盘（调研阶段） | `RETRO.md` |
 | Agent 协作分析（本次 team 调研 / 文档编写） | `AGENT-REVIEW.md` |
 | 阶段性总结（非收尾版） | `SUMMARY.md` |
-| UI 样式规范与交互原型（静态 mockup） | `ui-mockups/index.html`（样式总览）、`stage.html`（三维舞台 + HUD）、`desktop.html`（Desktop EXE 壳）、`app.html`（框架调试状态页）；**按参考工程真实页面重做**的 9 页：`page-boot` / `page-home` / `page-unit` / `page-session` / `page-quiz` / `page-table` / `page-knowledge` / `page-doc` / `page-records`；旧推演页 `page-static` / `page-browse` / `page-stepped` 已标 DEPRECATED。页面依据 `Research/06-参考项目页面清单.md`；令牌/组件/评审外壳在 `tokens.css` / `components.css` / `_shell.css` |
+| UI 样式规范与交互原型（静态 mockup） | 仓库根 `../../../ui-mockups/index.html`（样式总览）、`stage.html`（三维舞台 + HUD）、`desktop.html`（Desktop EXE 壳）、`app.html`（框架调试状态页）；**按参考工程真实页面重做**的 9 页：`page-boot` / `page-home` / `page-unit` / `page-session` / `page-quiz` / `page-table` / `page-knowledge` / `page-doc` / `page-records`；旧推演页 `page-static` / `page-browse` / `page-stepped` 已标 DEPRECATED。页面依据 `Research/06-参考项目页面清单.md`；令牌/组件/评审外壳在 `tokens.css` / `components.css` / `_shell.css` |
+| UI 路径、web 角色提案、页面矩阵与分阶段规划 | `../../../ui-mockups/README.md`（M0~M5；角色分工样张见 `../../../ui-mockups/stage.html`） |
 | 还没做 / 待拍板 | **GitHub issue**（本工程不建 `TODO.md`） |
 | 分期与里程碑、验收口径 | **GitHub milestone** + `raw-requirement.md` §实现阶段 / §总验收（本工程不建 `ROADMAP.md`） |
 | 做完了什么 + 证据 | **GitHub PR merge + tag + commit log**（本工程不建 `RECORD.md`） |

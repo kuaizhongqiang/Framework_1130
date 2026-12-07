@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浮条与轻反馈 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .state-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8); margin-top: var(--sp-16); }
+  .state-bar__label { margin-right: var(--sp-4); color: var(--fg-3); font-size: var(--fs-12); }
+  .titlebar__name { display: block; color: var(--fg); font-size: var(--fs-12); font-weight: var(--fw-600); letter-spacing: var(--ls-tight); }
+  .titlebar__sub { display: block; margin-top: 2px; color: var(--fg-3); font-family: var(--font-num); font-size: var(--fs-10); letter-spacing: var(--ls-wide); }
+  .titlebar__page { margin-left: var(--sp-8); }
+  .icon-btn { display: grid; place-items: center; width: 28px; height: 28px; border: var(--bw-1) solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); cursor: pointer; }
+  .icon-btn:hover { border-color: var(--line-strong); background: var(--bg-hover); color: var(--fg); }
+  .anim__time { font-family: var(--font-num); font-size: var(--fs-11); color: var(--fg-3); }
+  .rule-list { display: grid; gap: var(--sp-10); margin: var(--zero); padding-left: var(--sp-20); color: var(--fg-2); font-size: var(--fs-13); line-height: var(--lh-snug); }
+  .rule-list b { color: var(--fg); font-weight: var(--fw-600); }
+  .size-table td:nth-child(2), .size-table td:nth-child(3) { font-family: var(--font-num); font-size: var(--fs-12); }
+</style>
+</head>
+<body class="review review--doc">
+
+  <div class="doc-block" style="margin-top:0">
+    <p class="eyebrow">Surfaces / 03 · 浮条与轻反馈</p>
+    <h1 style="margin:var(--sp-8) 0 var(--sp-12); font-family:var(--font-head); font-size:var(--fs-34); font-weight:var(--fw-600); letter-spacing:var(--ls-tight)">单行浮条只显示，不决策</h1>
+    <p class="lead">浮条是锚定四角的单行面层：标题、功能入口、视图模式、动画控制、步骤轨、操作记录。它们不承载内容、不弹窗、不进状态机；悬停提示与 Toast 更轻，连焦点都不抢。</p>
+    <ul class="meta-row">
+      <li><span class="num">6</span> 种浮条</li>
+      <li><span class="num">2</span> 种轻反馈</li>
+      <li><span class="num">4</span> 个锚定角</li>
+      <li><span class="num">0</span> 阻塞</li>
+    </ul>
+  </div>
+
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">01</span>
+      <div><h2>产品画面</h2><p>四角定位是这套界面的骨架：左上标题、右上功能、右下次要、下中反馈。用状态条切换四组。</p></div>
+    </div>
+
+    <div class="k-wrap">
+  <div class="k-ctl" id="kc"></div>
+  <div class="browser">
+      <div class="browser__chrome">
+        <div class="browser__tabs">
+          <div class="browser__lights"><i></i><i></i><i></i></div>
+          <div class="browser__tab">实训会话 · 室外机结构 · 浮条</div>
+          <div class="browser__tab-add">+</div>
+        </div>
+        <div class="browser__toolbar">
+          <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+          <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:7701</b> / session?clip=demo.structure.c1&amp;step=s02</div>
+          <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+        </div>
+      </div>
+
+      <div class="browser__viewport" style="position:relative;aspect-ratio:16/9"><div class="screen k-screen" id="k"></div></div>
+    </div>
+  <div class="k-note" id="kn"></div>
+</div>
+
+    <div class="state-bar">
+      <span class="state-bar__label">状态</span>
+      <button class="btn btn--sm" type="button" data-act="bars">四条浮条</button>
+      <button class="btn btn--sm" type="button" data-act="steprail">顶部步骤轨</button>
+      <button class="btn btn--sm" type="button" data-act="hover">悬停提示 + 操作记录</button>
+      <button class="btn btn--sm" type="button" data-act="toast">Toast + Tooltip</button>
+    </div>
+  </div>
+
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">02</span>
+      <div><h2>浮条清单</h2><p>六种浮条，同一套玻璃配方，差别只在宽度、锚点与内部控件。</p></div>
+    </div>
+    <table class="table size-table">
+      <thead><tr><th>浮条</th><th>参考尺寸</th><th>本稿</th><th>锚点</th><th>来源</th></tr></thead>
+      <tbody>
+        <tr><td class="table__cell-strong">标题条</td><td>406×90</td><td>自动</td><td>左上 <span class="mono">25,-25</span></td><td><span class="mono">TitlePanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">功能条</td><td>高 40 / 60</td><td>40</td><td>右上 <span class="mono">-40,-40</span></td><td><span class="mono">FunctionPanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">视图控制条</td><td>高 36</td><td>40</td><td>右上 <span class="mono">-40,-150</span></td><td><span class="mono">ViewControlPanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">爆炸动画浮条</td><td>300×50 / 420×61</td><td>自动</td><td>右上 <span class="mono">-25,-150</span></td><td><span class="mono">StructureAnimPanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">顶部步骤轨</td><td>整宽 × 60</td><td>整宽 × 52</td><td>顶栏下沿</td><td><span class="mono">StepProcessingPanel.prefab</span></td></tr>
+        <tr><td class="table__cell-strong">操作记录</td><td>544×100</td><td>360×72</td><td>右上 <span class="mono">-25,-250</span></td><td><span class="mono">TaskInspectionPanel · OpRecord</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="doc-block">
+    <div class="doc-block__head">
+      <span class="sheet__idx">03</span>
+      <div><h2>纪律</h2><p>浮条只显示状态、只上抛点击，不自己决定开合与步骤推进。</p></div>
+    </div>
+    <ol class="rule-list">
+      <li><b>不决策</b>：视图控制条只抛「请求切换模式」，是否切换由控制器判定（再点一次退出）。</li>
+      <li><b>不推进</b>：步骤轨只显示状态，状态来自 <span class="mono">StepManager</span>，面板不写步骤。</li>
+      <li><b>不抢焦点</b>：悬停提示与 Toast 都 <span class="mono">pointer-events:none</span>，不拦截画布操作。</li>
+      <li><b>不重叠</b>：同一锚点只挂一条；爆炸浮条与视图控制条都占右上时，垂直错开 48px。</li>
+    </ol>
+  </div>
+
+  <details class="rv on-stage"><summary>评审信息</summary><div class="rv__b panel"><dl><dt>面层</dt><dd>浮条 / HUD 条</dd><dt>数据</dt><dd>状态快照</dd><dt>桥消息</dt><dd><code>step.enter</code> <code>app.pause</code> <code>state.snapshot</code></dd><dt>四态</dt><dd><a href="./page-states.html#r-3">四态与降级 &#8250;</a></dd></dl></div></details>
+  <div class="review-dock">
+    <a href="./index.html">索引</a>
+    <a href="./page-float.html">&#8249; 常驻浮窗</a>
+    <span class="review-dock__name">page-hud.html</span>
+    <a href="./page-modal.html">遮罩弹窗 &#8250;</a>
+    <span class="review-dock__sep"></span>
+    <button type="button" data-theme-toggle><span data-theme-label>浅色</span></button>
+  </div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var t = document.querySelector('[data-theme-toggle]');
+  if (t) t.addEventListener('click', function () {
+    var light = root.getAttribute('data-theme') === 'light';
+    root.setAttribute('data-theme', light ? 'dark' : 'light');
+    t.setAttribute('aria-pressed', light ? 'false' : 'true');
+    var l = document.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '浅色' : '深色';
+  });
+
+  var screen = document.getElementById('hud-screen');
+  var scenes = screen.querySelectorAll('[data-scene]');
+  function show(name) {
+    scenes.forEach(function (el) { el.hidden = el.getAttribute('data-scene') !== name; });
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    show(el.getAttribute('data-act'));
+  });
+  show('bars');
+})();
+</script>
+<script src="./kit.js"></script>
+<script>Kit.mount({
+  scene: 'valve',
+  variants: [
+    { n: '常态', items: [['title'], ['func'], ['rail', { s: 'run' }], ['view'], ['proc'], ['toast'], ['cap', { text: '阀杆顺时针旋转时，阀芯向下压紧阀座。' }], ['u-outline', {}], ['u-label', { t: 'valve.handwheel' }], ['u-mini'], ['u-fps']] },
+    { n: '弹窗态', modal: true, items: [['title'], ['func'], ['rail', { s: 'run' }], ['view'], ['proc'], ['cap', { text: '阀杆顺时针旋转时，阀芯向下压紧阀座。' }], ['u-outline', {}], ['u-label', { t: 'valve.handwheel' }], ['u-mini'], ['modal']] },
+    { n: '分层展开', x: true, items: [['title'], ['func'], ['rail', { s: 'run' }], ['view'], ['proc'], ['toast'], ['cap', { text: '阀杆顺时针旋转时，阀芯向下压紧阀座。' }], ['u-outline', {}], ['u-label', { t: 'valve.handwheel' }], ['u-mini'], ['u-fps'], ['modal']] }
+  ],
+  notes: [
+    ['z0 Unity 画布', 'Unity 渲染，接收三维输入，永远在最底'],
+    ['z1 Unity 自绘 HUD', 'Unity 渲染：描边、标注、小地图；硬边、无模糊，不过桥'],
+    ['z2 web 浮窗与浮条', 'web DOM，玻璃材质；容器不拦截输入，只有面板自身可点'],
+    ['z3 弹窗', 'web DOM，带遮罩，锁舞台输入；一屏一个，z2 失去交互并压暗'],
+    ['z4 轻反馈', 'web DOM，不阻塞、不进状态机，自动消失'],
+    ['收展', 'z2 的浮窗可收起为胶囊，弹窗与轻反馈不可收起；弹窗态下浮窗保持原状但失去交互'], ['怎么看', '点“分层展开”把五层拆开；再开“角色透镜”看每块的渲染方']] });</script>
+</body>
+</html>

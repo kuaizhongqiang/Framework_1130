@@ -6,7 +6,7 @@
 状态：2026-11-30 蒸馏；原 §0 坐标 / §2.1 架构 / §6 深坑 / §7 验收已迁入 `Assets/Framework/Docs/`，本文件只留指针
 依赖：`Assets/Framework/Docs/README.md`（文档地图与指引链）、`.agents/README.md`（场景技能索引）
 
-本文件只写**纪律、路由、命令**。工程是什么 → `Docs/overview.md`；架构怎么分层 → `Docs/architecture.md`；字段/键名/消息 → `Docs/design/`；坑 → `Docs/pitfalls.md`；验收 → `Docs/acceptance.md`。`Docs/` = `Assets/Framework/Docs/`。
+本文件只写**纪律、路由、命令**。工程是什么 → `Docs/overview.md`；架构怎么分层 → `Docs/architecture.md`；字段/键名/消息 → `Docs/design/`；坑 → `Docs/pitfalls.md`；验收 → `Docs/acceptance.md`。`Docs/` 一律指 `Assets/Framework/Docs/`；仓库根 `docs/` 是**两仓库都不纳管的临时区**，不要往里放事实源。UI 静态样张在仓库根 `ui-mockups/`（`Assets/` 外，非 Unity 资产，两仓库都跟踪）。
 
 ## 1 唯一手册与文档分工
 
@@ -95,8 +95,9 @@ git switch main
 git pull --ff-only
 git log -1 --format=%B
 
-# 静态门禁
+# 静态门禁（含 ui-mockups 门禁；判据维护点 .github/scripts/check.mjs + ui-mockups/tools/check-ui.mjs）
 node .github/scripts/check.mjs
+node ui-mockups/tools/check-ui.mjs --self-test
 ```
 
 MCP 连上后：`refresh_unity` / `read_console`（改脚本后必查）/ `execute_code` / `execute_menu_item` / `manage_scene`。不要凭空跑 `dotnet build` 或 `Unity.exe -batchmode`。

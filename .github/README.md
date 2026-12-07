@@ -41,6 +41,7 @@ node .github/scripts/check.mjs
 | 日志 | 除 `Log.cs` 外不直接调用 `Debug.Log*` |
 | 技能索引 | `.agents/skills` / `.agents/notes` 与 `.agents/README.md` 双向一致 |
 | 密钥 | 无 `ghp_` / `github_pat_` / `AKIA` / 私钥头 |
+| ui-mockups | `ui-mockups/tools/check-ui.mjs` 的 `--self-test` 与全量扫描都 exit 0；规则本体在该脚本，`check.mjs` 只调用 |
 
 未初始化 git 时，脚本只扫描 `AGENTS.md` `CLAUDE.md` `README.md` `.agents/` `.github/` `Assets/`，并跳过「被跟踪文件」类检查。
 
@@ -58,5 +59,6 @@ node .github/scripts/check.mjs
 - GitHub 侧只允许 PR + merge：禁止直接 push `main`；分支合并后删除，详见 `../.agents/skills/01-repo-channels.md`。
 - `main` 已启用分支保护：必需 PR + `static-gate`，合并后自动删除源分支；管理员同样受限。
 - 新增检查只改 `scripts/check.mjs`；`workflows/gate.yml` 保持「只调用一次」。
+- 例外：ui-mockups 的 8 条规则本体在 `ui-mockups/tools/check-ui.mjs`（只扫该目录，故 emoji 规则不会误伤全仓允许的箭头）；`check.mjs` 只负责调用，不复制规则。
 - 新增 issue 模板必须同时确认 `labels` 已存在；标签用 `gh label create --force` 维护。
 - 本目录归 GitHub 文本通道；Unity 资产与场景仍在 Plastic，不要因为加了 `.github` 就把整个工作区推上 GitHub。

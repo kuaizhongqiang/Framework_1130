@@ -22,7 +22,7 @@
   .vp { position: relative; width: 100%; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--line-strong); box-shadow: 0 40px 80px -40px #000; }
   .dsg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; font-size: 18px; }
   .dsg .stage { position: absolute; inset: 0; }
-  .fbar { position: absolute; display: flex; align-items: center; box-sizing: border-box; padding: 0; border-radius: 14px; overflow: hidden; color: var(--fg-2); }
+  .bar { position: absolute; display: flex; align-items: center; padding: 0; border-radius: 14px; overflow: hidden; color: var(--fg-2); }
   .mk { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); font: 700 16px var(--font-num); }
   .sp { width: 1px; height: 18px; background: var(--line-strong); }
   .fi { padding: 0 16px; }
@@ -44,10 +44,10 @@
   .cur[data-w] { background: var(--warn-soft); box-shadow: inset 0 0 0 1px var(--warn); color: var(--warn); }
   .cur[data-ok] { background: var(--ok-soft); box-shadow: inset 0 0 0 1px var(--ok); color: var(--ok); }
   .tt { position: absolute; padding: 8px 14px; border-radius: 10px; font-size: 15px; }
-  .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: var(--sp-20); }
-  .notes div { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); }
-  .notes small { display: block; margin-bottom: 4px; font: var(--fs-11) var(--font-num); letter-spacing: var(--ls-wide); color: var(--fg-3); }
-  .notes span { font-size: var(--fs-12); color: var(--fg); line-height: 1.6; }
+  .note { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: var(--sp-20); }
+  .note div { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); }
+  .note small { display: block; margin-bottom: 4px; font: var(--fs-11) var(--font-num); letter-spacing: var(--ls-wide); color: var(--fg-3); }
+  .note span { font-size: var(--fs-12); color: var(--fg); line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -60,15 +60,15 @@
     <div class="stage"><div class="scene"><i class="o" style="--x:50%;--y:58%;--w:44%;--h:11%;--r:6px"></i><i class="o" style="--x:50%;--y:44%;--w:15%;--h:20%;--r:48% 48% 40% 40%"></i><i class="o" style="--x:50%;--y:33%;--w:2.2%;--h:12%;--r:3px"></i><i class="o o--ring" style="--x:50%;--y:27%;--w:17%;--h:6%"></i></div></div>
     <div id="layer"></div>
   </div></div>
-  <div class="notes" id="note"></div>
+  <div class="note" id="note"></div>
 </div>
 <script>
   var $ = function (i) { return document.getElementById(i); };
-  var T = '<div class="fbar panel" style="left:25px;top:25px;height:48px;padding:0 20px;gap:14px"><span class="mk">F</span><b style="color:var(--fg)">Framework_1130</b><i class="sp"></i><span>器件展示</span></div>';
-  var Fn = '<div class="fbar panel" style="right:40px;top:40px;height:40px;padding:0 8px;font-size:16px"><span class="fi" style="display:flex;align-items:center;gap:8px"><i class="live"></i>桥 12 ms</span><i class="sp"></i><span class="fi">帮助</span><i class="sp"></i><span class="fi">设置</span><i class="sp"></i><span class="fi">退出</span></div>';
-  var V = function (s) { return '<div class="fbar panel' + (s === 'dis' ? ' dis' : '') + '" style="right:40px;top:150px;height:36px"><div class="vs"><span data-on>环绕</span><span' + (s === 'hov' ? ' style="background:var(--bg-hover);color:var(--fg)"' : '') + '>漫游</span></div></div>' + (s === 'hov' ? '<div class="tt panel" style="right:40px;top:196px">切换为漫游视角 · Tab</div>' : ''); };
-  var A = function (s) { var p = s === 'end' ? '100%' : '40%'; return '<div class="fbar panel" style="right:25px;top:150px;width:300px;height:50px"><span class="pb">' + (s === 'play' ? '&#10074;&#10074;' : '&#9654;') + '</span><div class="tr" style="--p:' + p + '"><i></i><b></b></div><span class="lb">' + (s === 'end' ? '已拆解' : '拆解 40%') + '</span></div>'; };
-  var R = function (s) { var h = '', i, c = s === 'end' ? 7 : 3; for (i = 1; i <= 6; i++) { var st = i < c ? 'done' : ''; if (i === c) h += '<b class="cur"' + (s === 'pause' ? ' data-w' : '') + '>' + i + ' 拆卸盖板' + (s === 'pause' ? ' · 已暂停' : '') + '</b>'; else h += '<i class="sd" data-s="' + st + '">' + (st ? '&#10003;' : i) + '</i>'; if (i < 6) h += '<u class="sl" data-s="' + (i < c ? 'done' : '') + '"></u>'; } if (s === 'end') h += '<b class="cur" data-ok style="margin-left:12px">完成</b>'; return '<div class="fbar panel" style="left:580px;top:25px;width:760px;height:60px;padding:0 24px">' + h + '</div>'; };
+  var T = '<div class="bar panel" style="left:25px;top:25px;height:48px;padding:0 20px;gap:14px"><span class="mk">F</span><b style="color:var(--fg)">Framework_1130</b><i class="sp"></i><span>器件展示</span></div>';
+  var Fn = '<div class="bar panel" style="right:40px;top:40px;height:40px;padding:0 8px;font-size:16px"><span class="fi" style="display:flex;align-items:center;gap:8px"><i class="live"></i>桥 12 ms</span><i class="sp"></i><span class="fi">帮助</span><i class="sp"></i><span class="fi">设置</span><i class="sp"></i><span class="fi">退出</span></div>';
+  var V = function (s) { return '<div class="bar panel' + (s === 'dis' ? ' dis' : '') + '" style="right:40px;top:150px;height:36px"><div class="vs"><span data-on>环绕</span><span' + (s === 'hov' ? ' style="background:var(--bg-hover);color:var(--fg)"' : '') + '>漫游</span></div></div>' + (s === 'hov' ? '<div class="tt panel" style="right:40px;top:196px">切换为漫游视角 · Tab</div>' : ''); };
+  var A = function (s) { var p = s === 'end' ? '100%' : '40%'; return '<div class="bar panel" style="right:25px;top:150px;width:300px;height:50px"><span class="pb">' + (s === 'play' ? '&#10074;&#10074;' : '&#9658;') + '</span><div class="tr" style="--p:' + p + '"><i></i><b></b></div><span class="lb">' + (s === 'end' ? '已拆解' : '拆解 40%') + '</span></div>'; };
+  var R = function (s) { var h = '', i, c = s === 'end' ? 7 : 3; for (i = 1; i <= 6; i++) { var st = i < c ? 'done' : ''; if (i === c) h += '<b class="cur"' + (s === 'pause' ? ' data-w' : '') + '>' + i + ' 拆卸盖板' + (s === 'pause' ? ' · 已暂停' : '') + '</b>'; else h += '<i class="sd" data-s="' + st + '">' + (st ? '&#10003;' : i) + '</i>'; if (i < 6) h += '<u class="sl" data-s="' + (i < c ? 'done' : '') + '"></u>'; } if (s === 'end') h += '<b class="cur" data-ok style="margin-left:12px">完成</b>'; return '<div class="bar panel" style="left:580px;top:25px;width:760px;height:60px;padding:0 24px">' + h + '</div>'; };
   var S = [
     { n: '合屏', html: function () { return T + Fn + R('run') + V(); }, rows: [['同屏关系', '标题条 / 功能条 / 步骤轨 / 视图控制条互不重叠'], ['距上沿', '25 / 40 / 25 / 150 px'], ['与浮窗', '浮窗列顶 220，距视图控制条下沿 34 px'], ['输入', '容器不拦截三维输入，只有条内可点'], ['出现条件', '步骤轨与视图控制仅任务页出现']] },
     { n: '标题与功能条', html: function () { return T + Fn; }, rows: [['锚点', '标题 左上 (25, 25)；功能 右上 (-40, -40)'], ['尺寸', '功能条高 40；标题条高 48'], ['状态', '桥状态点：绿 ok / 黄 变慢 / 红 断线'], ['交互', '帮助、设置开浮窗；退出走二次确认'], ['消息', 'bridge.hello 后点亮；state.snapshot 刷新延迟']] },

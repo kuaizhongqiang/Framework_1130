@@ -393,7 +393,7 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 ### UI 界面设计
 
 - 按 G1 四种任务形态（Q-03）与 web 可观测面做视觉设计与组件规范，产出可评审的静态 mockup；本期不做业务 UI（Q-01 默认），但**四种形态的界面骨架都要有**，不能只做游览 / 展示类。
-- 产出（统一在 `Assets/Framework/Docs/ui-mockups/`）：
+- 产出（统一在仓库根 `ui-mockups/`，在 `Assets/` 外，静态样张不是 Unity 资产）：
   - 三层基座：`tokens.css`（唯一令牌真源）、`components.css`（唯一组件真源）、`_shell.css`（评审外壳，产品不得 import）。
   - `index.html`：样式总览（令牌 / 组件样张）。
   - **`stage.html`：三维舞台 + HUD 版式**（本工程核心形态）——Unity canvas 是全局唯一 `fixed` 底画布（z0），web UI 是透明 HUD 覆盖层（容器 `pointer-events:none`、子块 `auto`）；画顶栏 / 步骤轨 / 操作提示 / 字幕 / 状态卡 / 加载遮罩 / Float / Modal 八个态，舞台占位只画取景框与说明、不画伪 UI。画布不锁 16:9。
