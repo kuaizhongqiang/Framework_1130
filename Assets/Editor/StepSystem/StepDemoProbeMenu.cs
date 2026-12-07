@@ -1,3 +1,4 @@
+using Framework.Utils;
 using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -34,7 +35,7 @@ namespace Framework.EditorTools.StepSystem
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[M1Probe] 构建完成 { clip=" + ClipPath + ", vcam=" + VcamPath + ", brain=" + MainCameraPath + " }");
+            Log.Info("[M1Probe] 构建完成 { clip=" + ClipPath + ", vcam=" + VcamPath + ", brain=" + MainCameraPath + " }");
         }
 
         private static AnimationClip BuildOverviewClip()

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Framework.Common.Constants;
 using Framework.Common.Steps;
 using Framework.Common.Steps.Binding;
+using Framework.Utils;
 using UnityEditor;
 using UnityEngine;
 
@@ -286,7 +287,7 @@ namespace Framework.EditorTools.StepSystem
             if (result.IsFatal)
             {
                 for (int i = 0; i < result.Report.Errors.Count; i++)
-                    Debug.LogError("[StepTree] " + result.Report.Errors[i]);
+                    Log.Error("[StepTree] " + result.Report.Errors[i]);
 
                 return;
             }
@@ -300,12 +301,12 @@ namespace Framework.EditorTools.StepSystem
             if (structural.IsFatal)
             {
                 for (int i = 0; i < structural.Errors.Count; i++)
-                    Debug.LogError("[StepTree] " + structural.Errors[i]);
+                    Log.Error("[StepTree] " + structural.Errors[i]);
 
                 return;
             }
 
-            Debug.Log("[StepTree] 校验通过 { clipId=" + clipId + ", processes=" + result.Processes.Count +
+            Log.Info("[StepTree] 校验通过 { clipId=" + clipId + ", processes=" + result.Processes.Count +
                       ", steps=" + result.Units.Count + " }");
         }
     }

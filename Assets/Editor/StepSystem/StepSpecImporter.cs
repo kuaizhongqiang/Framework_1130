@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Framework.Common.Steps;
+using Framework.Utils;
 using UnityEditor;
 using UnityEngine;
 
@@ -39,14 +40,14 @@ namespace Framework.EditorTools.StepSystem
             string absolutePath = System.IO.Path.GetFullPath(specPath);
             if (!System.IO.File.Exists(absolutePath))
             {
-                Debug.LogError("[StepSpec] spec 不存在 { path=" + specPath + " }");
+                Log.Error("[StepSpec] spec 不存在 { path=" + specPath + " }");
                 return;
             }
 
             ClipSpec spec = JsonUtility.FromJson<ClipSpec>(System.IO.File.ReadAllText(absolutePath));
             if (spec == null || string.IsNullOrEmpty(spec.clipId))
             {
-                Debug.LogError("[StepSpec] spec 解析失败或缺 clipId { path=" + specPath + " }");
+                Log.Error("[StepSpec] spec 解析失败或缺 clipId { path=" + specPath + " }");
                 return;
             }
 
@@ -65,7 +66,7 @@ namespace Framework.EditorTools.StepSystem
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log("[StepSpec] 生成完成 { clipId=" + spec.clipId + ", prefab=" + prefabPath +
+            Log.Info("[StepSpec] 生成完成 { clipId=" + spec.clipId + ", prefab=" + prefabPath +
                       ", processes=" + (spec.processes != null ? spec.processes.Length : 0) + " }");
         }
 
@@ -100,7 +101,7 @@ namespace Framework.EditorTools.StepSystem
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(item.prefab);
                     if (prefab == null)
                     {
-                        Debug.LogWarning("[StepSpec] 相机预制体不存在 { name=" + item.name + ", path=" + item.prefab + " }");
+                        Log.Warning("[StepSpec] 相机预制体不存在 { name=" + item.name + ", path=" + item.prefab + " }");
                         continue;
                     }
 
@@ -180,7 +181,7 @@ namespace Framework.EditorTools.StepSystem
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(spec.prefab);
                 if (asset == null)
                 {
-                    Debug.LogWarning("[StepSpec] 对象预制体不存在 { name=" + spec.name + ", path=" + spec.prefab + " }");
+                    Log.Warning("[StepSpec] 对象预制体不存在 { name=" + spec.name + ", path=" + spec.prefab + " }");
                     return null;
                 }
 
@@ -207,7 +208,7 @@ namespace Framework.EditorTools.StepSystem
                 var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(spec.controller);
                 if (controller == null)
                 {
-                    Debug.LogWarning("[StepSpec] AnimatorController 不存在 { path=" + spec.controller + " }");
+                    Log.Warning("[StepSpec] AnimatorController 不存在 { path=" + spec.controller + " }");
                 }
                 else
                 {
@@ -283,7 +284,7 @@ namespace Framework.EditorTools.StepSystem
                 component = owner.GetComponentInChildren<T>(true);
 
             if (component == null)
-                Debug.LogWarning("[StepSpec] 对象缺少组件 { name=" + name + ", component=" + typeof(T).Name + " }");
+                Log.Warning("[StepSpec] 对象缺少组件 { name=" + name + ", component=" + typeof(T).Name + " }");
 
             return component;
         }
@@ -312,7 +313,7 @@ namespace Framework.EditorTools.StepSystem
             if (byName.TryGetValue(name, out found))
                 return found;
 
-            Debug.LogWarning("[StepSpec] 引用的对象不存在 { name=" + name + " }");
+            Log.Warning("[StepSpec] 引用的对象不存在 { name=" + name + " }");
             return null;
         }
 
@@ -343,7 +344,7 @@ namespace Framework.EditorTools.StepSystem
             }
             catch (ArgumentException)
             {
-                Debug.LogWarning("[StepSpec] 枚举值无效 { property=" + propertyName + ", value=" + value + " }");
+                Log.Warning("[StepSpec] 枚举值无效 { property=" + propertyName + ", value=" + value + " }");
                 return;
             }
 
@@ -403,7 +404,7 @@ namespace Framework.EditorTools.StepSystem
                 Animator animator = owner != null ? owner.GetComponent<Animator>() : null;
 
                 if (animator == null && owner != null)
-                    Debug.LogWarning("[StepSpec] 动画目标没有 Animator { name=" + values[i].objectName + " }");
+                    Log.Warning("[StepSpec] 动画目标没有 Animator { name=" + values[i].objectName + " }");
 
                 element.FindPropertyRelative("animator").objectReferenceValue = animator;
                 element.FindPropertyRelative("stateName").stringValue = values[i].state ?? string.Empty;

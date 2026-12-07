@@ -1,4 +1,5 @@
 using Framework.Components.InputController;
+using Framework.Utils;
 using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -36,7 +37,7 @@ namespace Framework.EditorTools.StepSystem
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[StepDemoAssets] 生成完成 { fpsRig=" + FpsRigPath + ", valveShot=" + ValveShotPath + " }");
+            Log.Info("[StepDemoAssets] 生成完成 { fpsRig=" + FpsRigPath + ", valveShot=" + ValveShotPath + " }");
         }
 
         /// <summary>FPS 胶囊：CharacterController + FpsInputController + CameraTarget + 内嵌跟随机位。</summary>
