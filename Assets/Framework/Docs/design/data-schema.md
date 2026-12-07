@@ -96,6 +96,13 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 
 ### 4.4 `clips/<clipId>.json`（`ProjectClip`）
 
+> **[2026-12-07 变更] 步骤结构已移出 JSON。** 本节 `Step` 表与 `steps[]` 字段**被 `design/step-demo.md` 取代**：
+> 进程/步骤的层级、顺序、动作槽引用与条件目标都在内容预制体（`StepProcessUnit` / `StepUnit`）上，
+> 运行期由 `StepBinder` 装配成 `StepProcessDefinition[]`；`stepId` 字段作废，改运行时派生 `displayId`（`<clipId>.pNN.sMM`）。
+> 文案与题库改由内容表 `Config/content/<clipId>.json` 承载（见 `step-demo.md` §6）。
+> 本节下表保留作历史对照，**不再作为实现依据**。
+
+
 | 名称 | 类型 | 必填 | 约束 | 示例 |
 |---|---|---|---|---|
 | `schemaVersion` | int | 是 | `= 1`（§3） | `1` |

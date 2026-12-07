@@ -8,6 +8,15 @@ namespace Framework.Objects
     /// <remarks>集成类只覆盖 Owner* 方法（AGENTS.md §5）；勿重写 Awake / OnDestroy，否则会丢掉注册 / 注销。</remarks>
     public abstract class InteractiveBase : MonoBehaviour,IObj
     {
+        [SerializeField, Tooltip("是否可交互（Inspector 可配、运行期可切）；为 false 时管理器在派发前过滤，等同「没被点到」。")]
+        protected bool interactable = true;
+
+        /// <summary>是否可交互；`InteractiveManager` 在拾取后按它过滤。</summary>
+        public bool IsInteractable
+        {
+            get { return interactable; }
+        }
+
         #region 生命周期
         /// <summary>Awake 中注册对象到交互系统（转调 OwnerRegister）。</summary>
         protected void Awake()
@@ -36,8 +45,15 @@ namespace Framework.Objects
         public virtual void Register() => OwnerRegister();
         /// <summary>注销对象（等价 OwnerUnregister）。</summary>
         public virtual void Unregister() => OwnerUnregister();
-        /// <summary>设置可交互状态。</summary>
-        public virtual void SetInteractable(bool interactable) => OwnerSetInteractable(interactable);
+        /// <summary>设置可交互状态：先落状态再通知（状态是管理器过滤的依据，必须先改）。</summary>
+        public virtual void SetInteractable(bool value)
+        {
+            if (interactable == value)
+                return;
+
+            interactable = value;
+            OwnerSetInteractable(value);
+        }
         /// <summary>初始化高亮配置。</summary>
         public virtual void HighlightInit(string profileName = "Highlight") => OwnerHighlightInit(profileName);
         /// <summary>鼠标进入 / 离开回调。</summary>

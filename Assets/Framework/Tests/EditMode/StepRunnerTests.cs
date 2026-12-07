@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 using Framework.Common.Constants;
 using Framework.Common.Steps;
 using Framework.Common.Steps.Conditions;
-using Framework.Models;
 using Framework.Tests.Support;
 using Framework.Utils;
 using NUnit.Framework;
@@ -48,7 +47,7 @@ namespace Framework.Tests
             StepRunner runner = NewRunner(StepSamples.ThreeSteps());
             var pump = new StepPump(runner.RunAll());
 
-            pump.RunUntil(() => Entered(ClipId + ".s02"), "进入 s02");
+            pump.RunUntil(() => Entered(S01(2)), "进入 s02");
             Assert.AreEqual(StepLifecycle.Waiting, runner.Lifecycle, "s02 是 operate，应在 Waiting");
 
             StepAdvanceResult next = runner.RequestNext();
@@ -61,13 +60,15 @@ namespace Framework.Tests
             Assert.AreEqual(3, CountSignal(StepSignal.Entered));
             Assert.AreEqual(3, CountSignal(StepSignal.Completed));
             Assert.AreEqual(1, CountSignal(StepSignal.AllCompleted));
-            Assert.AreEqual(ClipId + ".s03", _signals.FindAll(s => s.Signal == StepSignal.Entered)[2].StepId);
+            Assert.AreEqual(S01(3), _signals.FindAll(s => s.Signal == StepSignal.Entered)[2].StepId);
+            Assert.AreEqual(1, CountSignal(StepSignal.ProcessEntered), "单进程只发一次进程进入");
+            Assert.AreEqual(1, CountSignal(StepSignal.ProcessCompleted), "单进程结束时发一次进程完成");
         }
 
         [Test]
         public void Observe_WaitSeconds_DrivesExactlyFourFrames()
         {
-            StepRunner runner = NewRunner(new[] { StepSamples.Observe(ClipId + ".s01", 0.5f) });
+            StepRunner runner = NewRunner(new[] { StepSamples.Observe(S01(1), 0.5f) });
             var pump = new StepPump(runner.RunAll());
 
             pump.RunToEnd();
@@ -81,8 +82,8 @@ namespace Framework.Tests
         {
             StepRunner runner = NewRunner(new[]
             {
-                StepSamples.Observe(ClipId + ".s01", 0.1f),
-                StepSamples.Operate(ClipId + ".s02"),
+                StepSamples.Observe(S01(1), 0.1f),
+                StepSamples.Operate(S01(2)),
             });
 
             var pump = new StepPump(runner.RunAll());
@@ -98,7 +99,7 @@ namespace Framework.Tests
         [Test]
         public void Quiz_WaitingCanBeInterruptedByRequestNext()
         {
-            StepRunner runner = NewRunner(new[] { StepSamples.Quiz(ClipId + ".s01") });
+            StepRunner runner = NewRunner(new[] { StepSamples.Quiz(S01(1)) });
 
             var pump = new StepPump(runner.RunAll());
             pump.RunUntil(() => runner.Lifecycle == StepLifecycle.Waiting, "quiz Waiting");
@@ -112,7 +113,7 @@ namespace Framework.Tests
         [Test]
         public void Observe_WaitingCanBeInterruptedByRequestNext()
         {
-            StepRunner runner = NewRunner(new[] { StepSamples.Observe(ClipId + ".s01", 10f) });
+            StepRunner runner = NewRunner(new[] { StepSamples.Observe(S01(1), 10f) });
 
             var pump = new StepPump(runner.RunAll());
             pump.RunUntil(() => runner.Lifecycle == StepLifecycle.Waiting, "observe Waiting");
@@ -125,20 +126,20 @@ namespace Framework.Tests
         }
 
         [Test]
-        public void RequestNext_WrongStepId_IsRejected()
+        public void RequestNext_WrongDisplayId_IsRejected()
         {
             StepRunner runner = NewRunner(StepSamples.ThreeSteps());
             var pump = new StepPump(runner.RunAll());
             pump.RunUntil(() => runner.Lifecycle == StepLifecycle.Waiting, "s01 Waiting");
 
             LogAssert.Expect(LogType.Warning, new Regex("推进被拒"));
-            StepAdvanceResult result = runner.RequestNext(ClipId + ".s99");
+            StepAdvanceResult result = runner.RequestNext(ClipId + ".p01.s99");
 
             Assert.IsFalse(result.Ok);
             Assert.AreEqual(StepAdvanceCodes.StepMismatch, result.Code);
             Assert.AreEqual(0, CountSignal(StepSignal.Completed), "被拒的请求不得推进");
 
-            pump.RunUntil(() => Entered(ClipId + ".s02"), "s01 自然完成后进入 s02");
+            pump.RunUntil(() => Entered(S01(2)), "s01 自然完成后进入 s02");
             Assert.AreEqual(1, CountSignal(StepSignal.Completed), "只有 s01 自然完成这一次");
 
             Assert.IsTrue(runner.RequestNext().Ok);
@@ -153,18 +154,18 @@ namespace Framework.Tests
 
             pump.RunUntil(() => runner.Lifecycle == StepLifecycle.Waiting && CurrentIndexIs(runner, 1), "s02 Waiting");
 
-            StepAdvanceResult jump = runner.JumpTo(ClipId + ".s01");
+            StepAdvanceResult jump = runner.JumpTo(S01(1));
             Assert.IsTrue(jump.Ok, jump.Message);
 
-            pump.RunUntil(() => CountEntered(ClipId + ".s01") == 2, "回到 s01");
-            pump.RunUntil(() => CountEntered(ClipId + ".s02") == 2 && runner.Lifecycle == StepLifecycle.Waiting,
+            pump.RunUntil(() => CountEntered(S01(1)) == 2, "回到 s01");
+            pump.RunUntil(() => CountEntered(S01(2)) == 2 && runner.Lifecycle == StepLifecycle.Waiting,
                 "再次到达 s02");
 
             Assert.IsTrue(runner.RequestNext().Ok);
             pump.RunToEnd();
 
-            Assert.AreEqual(2, CountEntered(ClipId + ".s01"));
-            Assert.AreEqual(2, CountEntered(ClipId + ".s02"));
+            Assert.AreEqual(2, CountEntered(S01(1)));
+            Assert.AreEqual(2, CountEntered(S01(2)));
             Assert.AreEqual(1, CountSignal(StepSignal.AllCompleted), "整链只结束一次");
             Assert.IsTrue(runner.IsFinished);
         }
@@ -175,12 +176,7 @@ namespace Framework.Tests
             _registry.Register("test-block", () => new BlockingCompleteCondition());
             StepRunner runner = NewRunner(new[]
             {
-                new StepDefinition
-                {
-                    stepId = ClipId + ".s01",
-                    kind = "test-block",
-                    titleKey = ClipId + ".s01.title",
-                },
+                new StepDefinition("test-block", ClipId + ".p01.s01.title"),
             });
 
             var pump = new StepPump(runner.RunAll());
@@ -203,16 +199,11 @@ namespace Framework.Tests
 
             var steps = new[]
             {
-                new StepDefinition
-                {
-                    stepId = ClipId + ".s01",
-                    kind = "nope",
-                    titleKey = ClipId + ".s01.title",
-                },
+                new StepDefinition("nope", ClipId + ".p01.s01.title"),
             };
 
             var context = new StepConditionContext(_clock);
-            var runner = new StepRunner(steps, _registry, context, _signals.Add);
+            var runner = new StepRunner(new[] { StepSamples.Process(steps) }, _registry, context, _signals.Add);
 
             LogAssert.Expect(LogType.Error, new Regex("未注册"));
             StepValidationReport report = runner.Load(SourceFile, ClipId, new StepValidationSession());
@@ -231,10 +222,24 @@ namespace Framework.Tests
         private StepRunner NewRunner(IReadOnlyList<StepDefinition> steps)
         {
             var context = new StepConditionContext(_clock);
-            var runner = new StepRunner(steps, _registry, context, _signals.Add);
+            var runner = new StepRunner(new[] { StepSamples.Process(ToArray(steps)) }, _registry, context, _signals.Add);
             StepValidationReport report = runner.Load(SourceFile, ClipId, _session);
             Assert.IsFalse(report.IsFatal, "样例应通过校验：" + report);
             return runner;
+        }
+
+        private static StepDefinition[] ToArray(IReadOnlyList<StepDefinition> steps)
+        {
+            var array = new StepDefinition[steps.Count];
+            for (int i = 0; i < steps.Count; i++)
+                array[i] = steps[i];
+
+            return array;
+        }
+
+        private static string S01(int stepIndex)
+        {
+            return ClipId + ".p01.s" + stepIndex.ToString("D2");
         }
 
         private static bool CurrentIndexIs(StepRunner runner, int index)
@@ -242,17 +247,17 @@ namespace Framework.Tests
             return runner.CurrentIndex == index;
         }
 
-        private bool Entered(string stepId)
+        private bool Entered(string displayId)
         {
-            return CountEntered(stepId) > 0;
+            return CountEntered(displayId) > 0;
         }
 
-        private int CountEntered(string stepId)
+        private int CountEntered(string displayId)
         {
             int count = 0;
             for (int i = 0; i < _signals.Count; i++)
             {
-                if (_signals[i].Signal == StepSignal.Entered && _signals[i].StepId == stepId)
+                if (_signals[i].Signal == StepSignal.Entered && _signals[i].StepId == displayId)
                     count++;
             }
 

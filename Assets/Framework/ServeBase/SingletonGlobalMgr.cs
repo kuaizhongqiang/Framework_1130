@@ -83,11 +83,16 @@ namespace Framework.ServeBase
             s_AppQuitting = true;
         }
 
-        /// <summary>自身销毁时标记退出状态</summary>
+        /// <summary>自身销毁时清空静态实例（**不置退出标记**）。</summary>
+        /// <remarks>WHY 不在这里置 `s_AppQuitting`：编辑器「退出播放」与场景切换都会走到这里，
+        /// 而如果本次会话没有发生域重载（Enter Play Mode Options 关了 Reload Domain），静态字段会保留 ——
+        /// 一旦置位，下一次播放里所有 `Instance` 访问都永久返回 null，
+        /// 表现为「7 个管理器一个都没初始化、`Awake` 里的服务装配全 NRE、步骤链永远不启动」。
+        /// 真正的应用退出由 <see cref="OnApplicationQuit"/> 负责。</remarks>
         protected virtual void OnDestroy()
         {
             if (s_Instance == this)
-                s_AppQuitting = true;
+                s_Instance = null;
         }
     }
 

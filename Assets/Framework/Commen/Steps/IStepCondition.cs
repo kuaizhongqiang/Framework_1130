@@ -1,5 +1,4 @@
 using System.Collections;
-using Framework.Models;
 
 namespace Framework.Common.Steps
 {

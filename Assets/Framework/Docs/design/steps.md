@@ -1,144 +1,267 @@
-# 步骤机契约（G1-12 最小步骤模型）
+# 步骤机契约（进程 → 步骤 → 动作槽 + 条件）
 
 读者：AI / 人
-类型：契约事实源（步骤机状态机、条件开集、打断、跳转、事件、校验归属）
-权威：本文件是步骤**运行期语义**的唯一真源；步骤字段形态在 `data-schema.md` §4.4，`stepId` 命名与校验规则在 `key-naming.md` §1/§4，两者不在本文件复述
-状态：2026-12-07 建立（依据需求 G1-12 / S1-4、Q-08 默认「步骤系统进本期」、审核后定案的 P2/P3/P6/P7）
-依赖：`../raw-requirement.md`（需求真源）、`data-schema.md`（字段）、`key-naming.md`（命名与正则）、`../architecture.md`（程序集分层）、`../Research/02-参考项目-任务与数据.md` §2（参考实现）
+类型：契约事实源（状态机、进程层、寻址、条件开集、打断、跳转、事件、校验归属）
+权威：本文件是步骤**运行期语义**的唯一真源；结构与编辑模型见 `step-demo.md`，字段形态见 `data-schema.md`
+状态：2026-12-07 v2（进程层补回 + 索引寻址 + 动作槽；替代同日 v1 的「只有 steps[]」形态）
+依赖：`../raw-requirement.md`（需求真源：G1-12）、`data-schema.md`、`key-naming.md`、`../DECISION.md`、`../architecture.md`
 
-## 1 条件开集与载荷
+---
+
+## 1 条件开集与动作槽
+
+### 1.1 条件（Waiting 只等条件，恰好 1 个）
 
 | 条件 id | 常量 | 等待什么 | 载荷 |
 |---|---|---|---|
-| `observe` | `StepConditionIds.Observe` | 固定时长（`param.waitSeconds`，秒；用注入时钟的 `DeltaTime` 累加） | **必填**：`param.waitSeconds > 0`；缺失或 `<= 0` 为 Fatal |
-| `operate` | `StepConditionIds.Operate` | 外部推进请求（桥 `step.next` / 调试热键 / 宿主调用）；不读 `param` | 无 |
-| `quiz` | `StepConditionIds.Quiz` | 判定结果回传（同 `operate` 的推进通道，语义上是「答题判定完成」）；不读 `param` | 无 |
+| `observe` | `StepConditionIds.Observe` | 固定时长（`WaitSeconds`，**必须 > 0**；用注入时钟累加） | 步骤字段 `WaitSeconds` |
+| `operate` | `Operate` | 外部推进请求（桥 `step.next` / 热键 / 宿主调用） | 无 |
+| `quiz` | `Quiz` | 作答正确（`QuizUiCondition`：发 `quiz.show` + 等 `AnswerQuiz`；空格/CLI 可短接） | `questionId` |
+| `click` | `Click` | 3D 目标被点中（`ClickCondition`，订阅 `GlobalInteractionEventData`） | 组件引用 `clickTarget` |
+| `drag.world` | `DragWorld` | 在源物体按下、落到目标物体上抬起（`DragWorldCondition`，比较 `Up` 事件的 `Target`） | 两个 `InteractiveBase`：`dragSource` + `dragTarget` |
+| `drag.ui` | `DragUi` | web 报归一化落点后由 Unity raycast 命中（**M7 实现，当前未提供**） | `dragTarget` + `iconId` |
+| `area` | `Area` | 胶囊体中心进入区域包围盒（`AreaCondition`，逐帧判 `bounds.Contains`） | `areaTrigger` + `areaPlayer` |
+| `hud` | `Hud` | 界面卡确认（`HudCondition`：发 `hud.panel.show` + 等 `ConfirmPanel`） | `panelId` / `contentId` / `imageId` |
+
+**硬规则**：所有条件的 `Waiting` 必须走 `StepConditionBase.WaitUntilOrForceComplete`，因此**任何一个 Waiting 步都能被一次推进请求或一次跳转立即短接**（M2 用例 `StepProcessTests.Waiting_OneRequestAdvancesExactlyOneStep` 锁死）。
 
 开集规则（C-05）：
-- 合法性的唯一判据是**注册表里能创建出实例**（`StepConditionRegistry.Create(kind) != null`）。`StepConditionIds` 只登记框架内置三个，**不构成白名单**；宿主与测试可以注册自定义 id。
-- 未注册 id：**Fatal**，`Log.Error` 一次并停链；不得当作「立即完成」降级（参考实现 0802/VRF/Rehab 都静默降级成 `ConditionDefault`，本工程反着做）。
-- 重复注册同一 id：拒绝后者，计数 +1；不抛异常、不覆盖前者。
+- 合法性唯一判据 = `IStepConditionProvider.Supports(kind)`；默认 provider 走 `StepConditionRegistry.Contains(kind)`。
+- 宿主可用 `StepDirector.RegisterCondition(kind, factory)` 注册自定义 kind（**每次 Begin 重建注册表**，覆盖同名，避免重复注册被拒导致静默失效）。
+- 未注册 → **Fatal**，`Log.Error` 一次并停链；不降级为「立即完成」。
+- 预制体装配走 `IStepConditionProvider`：组件创建实例并注入引用；合法性仍先过 `Supports`。
 
-`param` 的字段由条件自行解释；本期只定义 `waitSeconds`。其它 kind 若在 `param` 里写字段而 C# 模型没有对应成员，`JsonUtility` 会**静默丢弃**（不报错），属已知限制。
+### 1.1.1 交互驱动与消息中枢（M4）
 
-## 2 状态机与实例生命周期
+- **交互条件不自己读输入**：`InteractiveManager` 每帧射线拾取并发布 `GlobalInteractionEventData`（Down/Up/Click/Enter/Exit/Move），条件只订阅总线。好处：条件可在 EditMode 用「发一条事件」驱动，不需要 Play 与真实鼠标。
+- **3D 拾取只有一处实现**：`InteractiveManager.PickInteractive()`（主相机 + `Physics.Raycast` + 命中物自身 `GetComponent<InteractiveBase>` + `IsInteractable` 过滤）。条件、桥、后续 UI 拖拽落点判定一律调它，**禁止再写第二份射线**——两份射线的层遮罩/距离/父级查找口径一旦不同，点击与拖拽会互相打架。
+- **拾取的六道前置**（对齐参考实现 `GlobalInteractiveMgr.CoreDetect`，少一道就出坑）：
+  1. `isInit` 门禁：相机未就绪不射线；
+  2. 鼠标静止且无按键时**不射线**（省每帧 Raycast；代价：物体在静止光标下移动要等下次输入才更新）；
+  3. 指针被界面挡住时暂停拾取并清悬停态——本工程 UI 全在 web，等价物是 `SetPointerBlocked(bool)`，由桥（M7）或宿主在面板打开时置位；
+  4. `InteractiveBase.IsInteractable` 为 false 等同「没被点到」（运行期可切，步骤可据此禁用目标）；
+  5. 只查**命中 Collider 自身**的组件，不向父级查找（避免点到装饰子物体也算命中）——交互组件必须与 Collider 同物体；
+  6. 命中/按下/抬起/双击/移动都要派发给物体自身的 `OnMo*`，否则物体高亮与业务钩子永不触发。
+- **与参考的两处有意差异**：① `Click` 要求「按下与抬起落在同一物体」（参考无此闸，但它没有 3D 拖拽条件；我们有，不区分就会让「拖到目标松手」误触发目标上的点击步）；② 双击只发事件，demo 不消费。
+- **界面消息走 `StepMessageHub`**：条件发 `StepMessageEvent`（只带 id），界面确认走 `StepMessageHub.ConfirmPanel` / `AnswerQuiz`。M7 只需把这两个方向接到桥，条件代码零改动。
+- **订阅生命周期**：订阅放 `Prepare`、退订放 `Complete` 与 `Reset`；被跳过的步只走 `Forward`，不会留下悬挂订阅。
+- `drag.ui` 与 `fps`（相机模式）分别在 M7 / M5 落地；当前对这两个 kind 的装配会因「provider 不支持」判 Fatal。
+
+### 1.2 动作槽（`IStepAction`）
+
+| 时机 | 方法 | 说明 |
+|---|---|---|
+| 进入该步（Prepare） | `Prepare()` | 显隐 OnEnter / 动画起播 / 机位激活 / 模式切换 |
+| 离开该步（Complete） | `Complete()` | 显隐 OnExit / 动画收尾 |
+| 前缀快进 | `ApplyFinalState()` | **摆到「该步 Complete 之后」的场景态** = `Prepare` 的 Enter 槽 **+** `Complete` 的 Exit 槽都生效（漏 Enter 槽会让「进入该步隐藏罩子」在跳转后失效） |
+| 回滚 | `RestoreInitial()` | 回到初始快照；跳转前对全部动作槽**逆序**调用 |
+
+- 四个方法**全部同步**（禁止在动作槽里等动画）：跳转成本必须与距离线性且可预测。
+- 三者互不调用：`Forward()` 只碰条件内部状态，`ApplyFinalState()` 只碰场景对象。
+- 需要等待表现的（等动画播完）属条件职责，用 `observe` 或条件内部 predicate。
+
+四类槽（预制体字段见 `step-demo.md` §4.2，实现见 `Commen/Steps/Actions/`）：
+
+| 槽 | Prepare | Complete | ApplyFinalState | RestoreInitial |
+|---|---|---|---|---|
+| 显隐 `VisibilityAction` | Enter 槽显隐 | Exit 槽显隐 | = Complete（Exit 槽） | 回初始 `activeSelf` |
+| 动画 `AnimationAction` | Enter 动画从 0 播 | Exit 动画从 0 播 | 两槽都摆到末帧 | 回初始状态与归一化时间 |
+| 机位 `CameraShotAction` | 只激活本步机位 | 保持 | 本步机位活跃 | 回初始启用态 |
+| 模式 `StepCameraModeAction` | 切 Animated/Fps | 保持 | 目标模式 | 回 Animated（规定视角是默认态） |
+
+- 装配顺序固定为「显隐 → 动画 → 机位 → 模式」：模式切换会开关输入控制器，必须排在机位之后，否则控制器在旧机位上先响应一帧。
+- 模式槽通过 `RuntimeServices.CameraMode`（由 `CameraManager` 装配）调用，不直接抓单例：EditMode 才能注入假实现。
+
+---
+
+## 2 结构与寻址
 
 ```
-Idle ──Load 成功 + 进首步──► Prepare ──► Waiting ──► Complete ──┐
-  │                                   │        │                │
-  │Load 失败                           │推进    │跳转             │末步
-  ▼                                   ▼        ▼                ▼
-Failed ◄────────────────────────── Complete  跳转消费        Idle + AllStepsCompleted
+clip（预制体实例）→ processes[]（进程）→ steps[]（步骤）
 ```
 
-| 阶段 | 进入条件 | 退出条件 | 副作用 |
+| 项 | 规则 |
+|---|---|
+| 采集顺序 | 直接子物体遍历，按 `childIndex` 升序；未挂组件的子物体忽略但仍参与排序（插空物体不错位）；含未激活节点 |
+| 进程 id | 非空、点号分层小写 key（`p01` 或 `demo.p01`），本 clip 内唯一 |
+| 步骤寻址 | **`(processIndex, stepIndex)` 双下标**；对外另给全链扁平下标 `CurrentIndex` |
+| 展示 id | 运行时派生 `displayId = "<clipId>.pNN.sMM"`（1 基两位）；只用于日志/事件/桥，**不是数据字段** |
+| 排序即 id | 插入/拖动步骤会改变其后所有 displayId；脚本断言请用 `(p,s)` |
+
+状态机（每步）：
+
+```
+Prepare ──► Waiting ──► Complete ──┐
+   │            │            │      │
+   │推进/跳转    │推进/跳转    │      │ 末步
+   ▼            ▼            ▼      ▼
+ Complete    跳转消费      Complete  Idle + AllCompleted
+```
+
+| 阶段 | 进入 | 退出 | 副作用 |
 |---|---|---|---|
-| `Prepare` | `Load` 成功；`RunAll` 进入某步 | 条件 `Prepare()` 迭代器结束 | 发 `StepEntered`（**在 Waiting 之前**） |
-| `Waiting` | `Prepare` 结束 | 条件 predicate 成立，或收到推进请求，或收到跳转请求 | 无 |
-| `Complete` | `Waiting` 因 predicate / 推进请求退出 | 条件 `Complete()` 迭代器结束 | 发 `StepCompleted` |
-| `Failed` | `Load` 校验失败；运行期条件 `ReportError` | —（停链） | 发 `StepFailed`，只发一次 |
+| `Prepare` | 进入某步 | 动作槽 `Prepare()` + 条件 `Prepare()` 结束 | 发 `ProcessEntered`（进程变化时）、`StepEntered`（在 Waiting 之前） |
+| `Waiting` | Prepare 结束 | 条件 predicate / 推进请求 / 跳转请求 | 无 |
+| `Complete` | Waiting 因 predicate 或推进退出 | 动作槽 `Complete()` + 条件 `Complete()` 结束 | 发 `StepCompleted` |
+| `Failed` | 校验失败 / 条件 `ReportError` / 动作槽抛异常 | —（停链） | 发 `StepFailed`，只发一次 |
 
-实例生命周期：
-- `Load` 时**一次性创建全部 `steps` 的条件实例**（按 `kind` 从注册表取），任一失败即整链 `Failed`（不进 `Prepare`）。不允许「走到第 N 步才发现未知 kind」的半途崩。
-- `JumpTo` 复用同一批实例，不用重建；跳转前对全部实例 `Reset()`。
-- 空 `steps[]`（0 步）为 **Fatal**（`data-schema.md` §4.4 已把 `steps` 定为必填，空数组视为无意义数据）。
-- 进入每一步之前调 `StepConditionContext.BeginStep()`：清 `IsJumpRequested`、把 `Prepare` 期收到的推进 pending 转为生效，避免上一步请求泄漏到下一步。
+- `Load` 一次性校验 + 创建全部条件实例；任一失败整链 `Failed`（不进 Prepare），并清空已建实例。
+- `JumpTo` 复用同一批实例，跳转前 `ResetAll()`。
+- 空进程 / 空步骤为 **Fatal**（§6）。
+- 进入每一步前 `StepConditionContext.BeginStep()`：清推进标志**与**跳转标志（跳转请求已由 runner 用 pending 字段捕获）。
+
+---
 
 ## 3 打断与短接
 
-唯一通道（不许第二套）：
-- `IStepConditionContext.IsCompletionRequested`：推进 / 短接信号。
-- `IStepConditionContext.IsJumpRequested`：跳转信号。
-- 条件基类 `WaitUntilOrForceComplete(Func<bool> predicate)` 内部同时检查 predicate 与这两个标志；**所有 Waiting 阻塞点必须走这个原语**，条件自己写 `while` 就「打不断」。
+唯一通道：`IStepConditionContext.IsCompletionRequested` / `IsJumpRequested`；条件基类 `WaitUntilOrForceComplete` 同时检查两者。**所有 Waiting 阻塞点必须走这个原语**。
 
-定义：**打断 = 让当前阶段的剩余等待立即返回，不从中段跳出**。已进入的代码路径（`OnPrepare` / `OnWaiting` 的清理、`OnComplete` 的收尾）仍要执行完；不存在「迭代器中间被掐断」的情况。
+- 定义：**打断 = 让当前阶段的剩余等待立即返回，不从中段跳出**；已进入的路径照常执行完。
+- `Waiting`：predicate / 推进 / 跳转三者任一即可退出。
+- `Complete`：本期 Complete 无等待，但模板仍按可短接编写；`Waiting→Complete` 时清单次推进标志，Complete 只响应该阶段自己的请求。
+- `Prepare`：不是阻塞点；此期间的推进请求记为 pending，进 Waiting 后立即生效。
+- `Reset()`：清条件自身状态，不退订事件。
+- **一跳一转**：一次推进请求只让一步 `Completed` 恰 +1（不得推两步）。
 
-阶段差异：
-- `Waiting`：predicate 成立、推进请求、跳转请求三者任一即可退出。
-- `Complete`：本工程 Complete 无动画、无阻塞等待，因此**没有可短接的等待点**；模板仍按可短接编写（未来加收尾等待时不必改契约），并用测试锁死「Complete 阶段收到推进请求不丢失、不重复推进」。
-- `Prepare`：不是阻塞点。此期间收到的推进请求只记为 pending，进入 `Waiting` 后立即生效（避免半初始化状态被跳过）。
+---
 
-`Reset()`：清条件自身状态，不做事件退订（数据级条件不订阅任何东西）。
+## 4 推进、跳转与结果码
 
-## 4 推进与结果码
+### 4.1 入口
 
-`Next` / `Skip` / `Complete` 三个入口**语义等价**（G1-12 原话），实现上都是 `RequestNext`。
+| API | 语义 |
+|---|---|
+| `RequestNext()` / `Next` / `Skip` / `Complete` | 语义等价：让当前 Waiting 退出 |
+| `RequestNext(expectedDisplayId)` | 带防错步校验：与当前 displayId 不等则 `step_mismatch` |
+| `RequestNext(p, s)` | 同上，但用双下标比对 |
+| `JumpTo(p, s)` / `JumpTo(displayId)` | 跨进程跳；越界**拒绝**（不钳制） |
+| `JumpToProcess(p)` | 跳到该进程第一步 |
+| `NextProcess()` / `PrevProcess()` | 下一 / 上一进程的**第一步** |
+| `PrevStep()` | 同进程上一步；进程首步 → 上一进程末步；第 0 进程第 0 步 → `at_start` |
 
-| 结果码 | 常量 | 触发 |
-|---|---|---|
-| `ok` | — | 请求已受理 |
-| `step_mismatch` | `StepAdvanceCodes.StepMismatch` | 调用方给了 `expectedStepId` 且与当前步不符（防错步，对齐桥 `step.next`） |
-| `unknown_step` | `StepAdvanceCodes.UnknownStep` | `JumpTo` 的目标 `stepId` 不在本链 |
-| `not_running` | `StepAdvanceCodes.NotRunning` | `Lifecycle` 为 `Idle` 或 `Failed` |
+### 4.2 结果码（`StepAdvanceCodes`）
 
-返回值形态：`StepAdvanceResult { bool Ok; string Code; string Message; }`。返回 `false` 时同时 `Log.Warning`（不进 Error，避免一次用户误操作变成故障告警）。
+| 码 | 触发 |
+|---|---|
+| `ok` | 已受理 |
+| `step_mismatch` | 期望步与当前步不符 |
+| `unknown_step` | 步骤下标越界 / displayId 不存在 |
+| `unknown_process` | 进程下标越界 / `NextProcess` 越过末进程 |
+| `at_start` | 已在链首（无上一步 / 无上一进程） |
+| `chain_failed` | 链 `Failed` 或已被 `Abort`（与「没启动」区分，便于 CLI 判故障） |
+| `not_running` | 未启动 / 已结束 |
 
-`expectedStepId` 缺省值（null / 空）只供测试与调试热键使用；桥入口**必须**带 `stepId`。
+拒绝一律 `Log.Warning`（不进 Error），且**不改变状态、不发事件**。
+
+---
 
 ## 5 跳转与前缀快进
 
-- `JumpTo(stepId)` 只置 `IsJumpRequested`，不直接改索引。**正在 `Waiting` 的条件会因该标志立即退出**——这是跳转能生效的前提（若只在 `RunAll` 外层检查，嵌套迭代器会一直等到条件自然结束）。
-- `RunStep` 检测到 `IsJumpRequested` 时直接结束当前步，**不发 `StepCompleted`**（用户主动跳走，不是「完成」）。
-- `RunAll` 在本步结束后消费跳转：`ResetAll()`（全部条件 `Reset` + 清标志）→ 目标之前的每一步 `Forward()` → 从目标索引继续。
-- `Forward()`（前缀快进）只**重建「已完成」状态**，不发 `StepEntered` / `StepCompleted`。本期无条件持有场景对象，默认实现 = `Reset()` + 零让帧。
-- 跳转代价与距离成正比（全量归位 + 前缀快进），与 0802/VRF/Rehab 一致。
-- 指引末步跑完时发 `AllStepsCompleted`，**只发一次**（修 Rehab `JumpTo` 不收尾的缺陷）。
+**核心：状态是「重放」出来的，不是「存」出来的。** 全链不保存运行期快照，撤销副作用的唯一手段是
+「归零 → 按前缀重放到终态」。这与四个参考工程一致（VRF 全仓无状态记录器；StepSystem 的 `InitialStateRecorder` 被整段注释掉）。
+
+三段式（顺序不可换）：
+
+1. **归零**：`ResetAll()`（条件 `Reset` + 清标志）→ 全部动作槽 `RestoreInitial()`（**逆序**）。
+2. **前缀重放**：严格前缀 `(p<tp) || (p==tp && s<ts)` 升序 `Forward()` + `ApplyFinalState()`，同步、不播、不发事件。
+3. **目标执行**：从目标步起走完整的 `Prepare → Waiting → Complete`。
+
+| 点 | 口径 | 为什么 |
+|---|---|---|
+| `JumpTo` 的形态 | 只置 `(p,s)` 请求（后者胜）+ `IsJumpRequested`，由 `RunAll` 在**下一个检查点**消费 | 参考实现用 `StopCoroutine + StartCoroutine` 同步抢占；我们用标志位，好处是当前步能走完 `Complete` 的退订，不硬杀协程（硬杀要靠 Reset 的防御性退订兜底） |
+| `RunStep` 检测到跳转 | 直接结束当前步，**不发 `StepCompleted`** | 被跳过的步不该有"完成"语义 |
+| 归零粒度 | **全量**（所有步的动作槽都回初始，含目标之后的步） | 否则回跳会残留后面步的显隐/姿态 |
+| 快进粒度 | **严格前缀**，按步升序；后写覆盖先写（"最后一步赢"） | 与正序跑完的终态一致 |
+| `ApplyFinalState()` 定义 | 该步 `Complete` 之后的状态 = `Prepare` 的 Enter 槽 **+** `Complete` 的 Exit 槽都生效 | 若只应用 Exit 槽，`hideOnEnter`（进入时隐藏罩子）在跳转后永不生效 |
+| 事件 | 前缀阶段**静默**；目标步照常发 `StepEntered/Completed`；进程变化发 `ProcessEntered` | 页面轨不能因为快进而刷事件 |
+| 失败 | 归零或补前缀任一环节报错即 `Failed` 停链 | 不带着半套场景态进目标步，否则演示"看起来绿但不可解释" |
+
+边界：
+
+- 跳转到当前步 = **重跑**（`observe` 从 0 重新计时，不是续跑）；参考实现同样无短路。
+- 越界（p 或 s）= **拒绝**（`unknown_process` / `unknown_step`），**不钳制**。VRF 用 `Mathf.Clamp` 静默钳到边界，是已知坑，不学。
+- 连按两下 = **后者覆盖**（单槽 + `_pendingSeq`）；StepSystem 是"先到者胜"，Timeline 与 VRF 是后者覆盖。
+- 末步跑完发 `AllCompleted`，**每个 run 一次**；结束后再 `RequestNext` 返回 `not_running`，不补发事件。
+- 链结束后仍允许 `JumpTo` / `PrevStep`（宿主重新驱动协程），`AllCompleted` 按 run 计数不重复。
+
+### 5.1 动画槽的重放语义（最容易踩）
+
+| 时机 | 对 Animator 做什么 | 为什么 |
+|---|---|---|
+| `Prepare` / `Complete` | `speed=1` → `Play(hash, 0, 0)` → `Update(0)` | 正常播放 |
+| `ApplyFinalState` | **先** `speed=0` **再** `Play(hash, 0, 1)` → `Update(0)`，**保持 0** | 只摆末帧不冻结的话，带 `Has Exit Time` 的过渡会在下一帧把状态切走，物体从 B 又跑掉。顺序反过来时，那一帧里过渡可能已经触发，`Update(0)` 求值到的是下一个状态的首帧 |
+| `RestoreInitial` | **优先重放配置的 `initialStateName` 的第 0 帧并冻结**（`speed=0`），没有配置才用装配快照，两者都没有则只冻结 | ① 装配发生在 Play 早期，Animator 可能还没播任何状态，快照会整个缺失；② **回滚若设 `speed=1`，它会自己把动画播完**（实测跳回动画步之前，阀门反而转开了 90°） |
+
+`AnimatorStateInfo.normalizedTime` 不可用于判进度（VRF `StructureRoomDynamicMgr.cs:41-43` 实测：刚 Play 的下一帧读到的是上一个状态的累计值，非循环状态不给 1 封顶）。我们只用它做定位，不做判定。
+
+---
 
 ## 6 事件与日志
 
-| 事件 | 载荷 | 时机 | 丢了会怎样 |
-|---|---|---|---|
-| `StepEnteredEvent` | `ClipId` / `StepId` / `Index` / `Total` | `Prepare` 结束、进入 `Waiting` 之前 | 页面轨滞后一步 |
-| `StepCompletedEvent` | 同上 | `Complete` 结束之后 | 页面轨不推进 |
-| `StepFailedEvent` | 同上 + `Message` | `Load` 失败或运行期 `ReportError` | 页面停在遮罩里 |
-| `AllStepsCompletedEvent` | `ClipId` / `Total` | 末步 `Complete` 之后（含跳转到末步后正常跑完） | 页面不知道流程结束 |
-
-- 4 条事件**必须是 `class`**（`EventBus<T> where T : class` 约束），载荷只用值类型与字符串，**不许带对象引用**（参考实现的事件载荷带 `StepHandler`，全工程 0 订阅）。
-- 前缀快进不发事件；跳转不产生 `StepCompleted`。
-
-日志分工（C-03 的 `[类名] 描述 { key=value }`）：
-
-| 产生方 | 记录什么 | 样例 |
+| 事件 | 载荷 | 时机 |
 |---|---|---|
-| `StepRunner` | 状态事实 | `[StepRunner] 步骤进入 { clipId=demo.intro.c1, stepId=demo.intro.c1.s01, index=0, total=3 }` |
-| `StepRunner` | 失败 | `[StepRunner] 步骤链失败 { clipId=..., stepId=..., reason=... }` |
-| `StepDirector` | 编排事实 | `[StepDirector] 步骤链启动 { clipId=..., steps=3 }` |
+| `StepChainStartedEvent` | `ClipId` / `ProcessCount` / `TotalSteps` | 每个 run 开始一次 |
+| `ProcessEnteredEvent` | `ClipId` / `ProcessIndex` / `ProcessId` / `TitleKey` | 进入某进程（首个步骤执行前），每进程一次 |
+| `ProcessCompletedEvent` | `ClipId` / `ProcessIndex` / `ProcessId` | 离开某进程（末步完成后），每进程一次 |
+| `StepEnteredEvent` | `ClipId` / `StepId`(=displayId) / `DisplayId` / `Index` / `Total` / `ProcessIndex` / `StepIndex` | Prepare 结束、Waiting 之前 |
+| `StepCompletedEvent` | 同上 | Complete 结束之后 |
+| `StepFailedEvent` | 同上 + `Message` | 失败停链，只发一次 |
+| `AllStepsCompletedEvent` | `ClipId` / `Total` | 每个 run 末步完成之后一次 |
+
+- 全部为 `class`（`EventBus<T> where T : class`），载荷只用值类型与字符串，**不带对象引用**。
+- 旧 ctor（只有扁平信息）保留，旧消费者继续读 `StepId`（= displayId）；新消费者读 `ProcessIndex` / `StepIndex` / `DisplayId`。
+- 事件只在 `runId` 匹配时发布（`Begin` 重入时旧协程漏发的信号被丢弃）。
+
+日志分工（C-03 `[类名] 描述 { key=value }`）：
+
+| 产生方 | 记录 |
+|---|---|
+| `StepRunner` | 进程进入/完成、步骤进入/完成、链结束 |
+| `StepRunner.Fail` | 失败（一次故障只报一次 Error） |
+| `StepRunner` | 请求被拒（Warning） |
+| `StepDirector` | 链启动 / 启动失败 |
+
+---
 
 ## 7 校验与报错归属
 
-校验规则引用 `key-naming.md`（R4 形态 / R5 前缀一致性 / R10 全局唯一）与 `data-schema.md` §4.4，本文件不复制正则。
+`StepValidator.Validate(session, file, clipId, processes, canCreate)`：
 
-- `stepId` 全局唯一：用 `StepValidationSession` 记录 `stepId → 首次出现位置`，**跨 clip 也查**；重复时报错须指出重复值与首次出现位置（`key-naming.md` §3 负例 7 的消息格式）。
-- `kind`：非空且 `registry.Create(kind) != null`。
-- `titleKey`：非空且合 R3 / R6 / R7 形态。**i18n 悬空（R11）本期不查**——G1-08 的全量引用校验随 `DataManager` 落地，届时在此补一行。
-- `observe` 的 `param.waitSeconds`：缺失或 `<= 0` 为 Fatal。
-- 空 `steps[]`：Fatal。
+| 规则 | 级别 |
+|---|---|
+| 进程列表非空、每个进程步骤非空 | Fatal |
+| `ProcessId` 非空、合法 key、本 clip 内唯一 | Fatal |
+| `kind` 非空且 `canCreate(kind)` | Fatal |
+| `TitleKey` 非空且合 key 形态（无中文、无空白） | Fatal |
+| `observe` 的 `WaitSeconds > 0` | Fatal |
+| 同一会话重复装载同一 displayId | Fatal（`Load` 前 `Reset` 会话，故同一 clip 可重复 Begin） |
+| 文案 key 悬空 | 宿主职责（`StepBinder` / 编辑器），本类不查 |
 
-报错归属（**一次故障只报一次 Error**）：
-- `StepRunner.Load` 是唯一 Error 产生方（校验失败、条件创建失败、`kind` 未注册）。
-- `StepDirector.Begin` 失败时只发 `StepFailedEvent` 并返回 `false`，不重复打日志。
-- 推进被拒（`step_mismatch` 等）是 `Warning`，不是 Error。
+报错归属：`StepRunner.Load` 是唯一 Error 产生方（校验失败 / 条件创建失败）；`StepDirector.Begin` 失败只返回 `false`，不重复打日志；推进被拒是 Warning。
 
-错误信息格式沿用 `data-schema.md` §6：`<文件>#<JSON 指针路径>`，步骤相关写 `clips/<clipId>.json#/steps/<i>/stepId` 等。
+---
 
 ## 8 边界
 
-- **只保留一套 step 契约**（P2，2026-12-07 拍板）：旧 `Components/Steps/*`（`StepManager` / `StepHandler` / `ProcessingHandler`）、`Interfaces/IStep`、`Models/StepData` / `ConditionData` / `AnimatorStructure`、`Commen/Constants/StepConstant` 的旧条件 id 已移除，不存在「场景组件通道」与「数据通道」两套。`StepUIConstant`（面板 id 常量）保留，但与步骤条件无关。
-- 步骤机**不碰场景对象**：不做显隐、动画、音视频、相机、prefab 镜像；这些属后续任务层/展示层，接入时通过条件实现扩展，不改本契约的状态机。
-- 不接桥（G3）、不接 UI（Q-01）、不接数据装配（G1-07）：`StepRunner` 只接受已装配好的 `IReadOnlyList<StepDefinition>`；桥与装配只通过 `StepDirector.RequestNext` / `Begin` 两个入口对接。
-- 程序集落点：纯逻辑与接口在 `Framework.Common.Steps`，宿主 `StepDirector` 在 `Framework.Common.Managers`，数据模型在 `Framework.Models`。`Framework.Interfaces` 保持零依赖（偏离 `raw-requirement.md` 交付物建议「接口 → `Framework.Interfaces`」，已登记 `../Review/01` D-14）。
-- **`StepDirector` 是场景级静态单例，不是全局管理器**：继承 `SingletonBase`（`MonoBehaviour` + `isInit` / `DelayInit`），静态 `Instance` 指向宿主场景里放置的那个实例；**不自动创建、不 `DontDestroyOnLoad`、随场景销毁清空**。因此它不参与 C-02 的 7 个全局管理器等待链，也不出现在 `SingletonGlobalMgr<T>` 的常驻集合里。宿主未放置时 `Instance` 为 null，调用方须判空；`Begin` 内部 `EnsureRegistry()` 兜底初始化，不依赖 `Start` 已跑。
+- **只保留一套 step 契约**（P2）：旧的 `Components/Steps/*`、`Interfaces/IStep`、`Models/StepDefinition|StepParam`（2026-12-07 v2 起改由 `Commen/Steps/Definitions/` 承载）、`StepConstant` 旧条件 id 全部不存在第二套。
+- 步骤机**不直接碰场景对象**：显隐/动画/相机/UI 一律经 `IStepAction`（动作槽）与条件实现；状态机本身只认 `(p,s)`、条件实例与动作槽接口。
+- **数据绑定不进框架程序集**：`StepDefinition` / `StepProcessDefinition` 由 `StepBinder` 从预制体生成（M3）；框架不引用预制体类型。
+- 不接桥（M7）、不接数据装配（G1-07）：`StepRunner` 只接受已装配好的 `IReadOnlyList<StepProcessDefinition>`。
+- 程序集落点：纯逻辑与接口在 `Framework.Common.Steps`；宿主 `StepDirector` 在 `Framework.Common.Managers`；模型在 `Commen/Steps/Definitions`（`Framework.Models` 保持零依赖）。
+- **`StepDirector` 是场景级静态单例**：不自动创建、不 `DontDestroyOnLoad`、随场景销毁；不参与 7 个管理器的等待链。
+
+---
 
 ## 9 已定项与后续
 
 | 项 | 结论 | 依据 |
 |---|---|---|
-| 旧资产 | 移除，只保留一套 step | 负责人 2026-12-07 指令（P2） |
-| `observe` 载荷 | 必须显式 `waitSeconds > 0` | 本文件 §1（P3，AI 定） |
-| Complete 可短接 | 允许 | 本文件 §3（P6，AI 定） |
-| 构建期校验脚本 | 本期不做第三入口，等 Q-07 | 本文件 §7（P7，负责人批准） |
+| 进程层 | 补回（`StepProcessDefinition` + 双下标 + 5 个跳转 API） | 负责人 2026-12-07 拍板 |
+| `stepId` 字段 | 删除；改运行时派生 `displayId` | 同上（索引寻址） |
+| 动作槽 | 四类槽 + `IStepAction` 四方法 | 参考实现「一步 = 动作组 + 1 条件」 |
+| 结果码 | 新增 `unknown_process` / `at_start` / `chain_failed` | M2 边界矩阵 |
 
-后续接入点（不在本期）：
-- 桥：`step.next` / `step.jump` 下行 → `StepDirector.RequestNext` / `JumpTo`；`StepEnteredEvent` / `StepCompletedEvent` → 上行 `step.enter` / `step.complete`（G3-11 映射表）。
-- 装配：`DataManager` 校验整份 `clips/<id>.json` 后把 `steps[]` 交给 `StepDirector.Begin`；`StepValidationSession` 由 `DataManager` 持有（跨 clip 唯一）。
-- `task-types.json` 的 `stepped` archetype：由任务层调用 `Begin`，不新增步骤语义。
+后续接入点：
+- 桥（M7）：`step.next` / `step.jump` / `process.jump` 下行 → 对应 API；`StepEntered/Completed`、`ProcessEntered/Completed` → 上行。
+- 预制体装配（M3）：`StepBinder` 遍历层级 → `StepProcessDefinition[]`；条件由组件创建（`IStepConditionProvider`）。
+- CLI 快照（M7）：`stepId` 键保留 = displayId，新增 `processIndex` / `stepIndex` / `displayId` / `processDisplayId`。

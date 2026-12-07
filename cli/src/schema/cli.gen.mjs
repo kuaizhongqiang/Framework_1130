@@ -12,6 +12,8 @@ export const COMMANDS = {
   'step.next': {"kind":"command","permission":"control","requiresId":true,"resultType":"command.result","channel":"both"},
   'app.pause': {"kind":"expected","permission":"control","requiresId":false,"resultType":"","channel":"both"},
   'log.query': {"kind":"query","permission":"read","requiresId":true,"resultType":"command.result","channel":"cli"},
+  'step.jump': {"kind":"command","permission":"control","requiresId":true,"resultType":"command.result","channel":"both"},
+  'process.jump': {"kind":"command","permission":"control","requiresId":true,"resultType":"command.result","channel":"both"},
 };
 
 /** Messages Unity sends up to the CLI. */
@@ -29,6 +31,14 @@ export const EVENTS = {
   'loading.end': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
   'error.report': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
   'log.entries': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"cli"},
+  'chain.started': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
+  'chain.completed': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
+  'process.enter': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
+  'hud.panel.show': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
+  'hud.drag.start': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
+  'interact.drop.result': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
+  'quiz.show': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
+  'quiz.result': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
 };
 
 export const ERROR_CODES = [
@@ -40,6 +50,9 @@ export const ERROR_CODES = [
   'duplicate_editor',
   'step_mismatch',
   'unknown_step',
+  'unknown_process',
+  'at_start',
+  'chain_failed',
   'permission_denied',
   'pending',
   'timeout',

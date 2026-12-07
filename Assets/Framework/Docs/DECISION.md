@@ -78,3 +78,44 @@
   5. 7 个管理器 `DelayInit` 末尾置 `isInit = true`（C-02）。
 - 出处：负责人 2026-12-07 指令（「把 unity 场景结构搞好，现有的 SampleScene 可以移除，具体场景怎么创建你可以去参考项目中调研」）；参考 0802 `0_Setup`/`1_Content`、VRF `0_Setup`/`1_Content`、Rehab `0_Boot`/`1_MainContent` 的两段式形态。
 - 影响：`architecture.md` §3.1、`structure.md` §1/§4、`overview.md` §3、`pitfalls.md` §9 同批回写；`Models/StructuresModels.cs` 的 `SceneStructure.SetupName` / `ContentName` 与场景名一致，未改常量。
+
+## D-20261207-04 步骤结构与编辑口径（预制体 + 内容表 + 索引寻址）
+
+- 口径：
+  1. **结构在预制体**：进程/步骤的层级、顺序、动作槽引用（显隐对象 / Animator / 机位）与条件目标（Collider / InteractiveBase）都由 `StepProcessUnit` / `StepUnit` 组件承载；运行期由 `StepBinder` 装配成 `StepProcessDefinition[]`。
+  2. **内容在 JSON**：文案（标题/正文/提示）与题库在 `StreamingAssets/Config/content/<clipId>.json`；预制体只存 id（`titleKey` / `contentId` / `questionId` / `imageId` / `panelId` / `iconId`）。
+  3. **寻址用双下标**：`(processIndex, stepIndex)` + 全链扁平下标；`stepId` 字段删除，显示 id `displayId = "<clipId>.pNN.sMM"` 由运行时派生，只用于日志/事件/桥。
+  4. **编辑走生成器**：`Assets/Framework/Steps/Specs/<clipId>.spec.json` 是结构真源，`StepSpecImporter` 生成预制体（先删后建）；日常微调用 `StepUnitEditor`，整树校验用 `StepProcessUnitEditor`。
+  5. **两级校验分工**：`StepBinder` 报引用级（缺目标/缺 id），`StepValidator` 报结构级（进程/步骤非空、processId 唯一、kind 可创建、waitSeconds > 0）。
+- 出处：负责人 2026-12-07 拍板（「物体引用/资产引用/延迟时间/数据 id 放预制体，具体数据放 json」「应有 StepUnitEditor」「一切要建立在完整正确的步骤系统上」）；契约 `design/step-demo.md`、`design/steps.md` v2。
+- 影响：`steps.md`（改 v2）、`step-demo.md`（新建）、`data-schema.md` §4.4（指向 step-demo，`steps[]` 形态作废）、`key-naming.md`（`stepId` 形态条款待同批作废）、`structure.md`（新增目录）、`architecture.md`（`Commen` 增 `Unity.Cinemachine` 引用）。
+
+## D-20261207-05 包锁文件由 Unity 生成，随批提交（§3.8 例外）
+
+- 口径：`Packages/packages-lock.json` 由 Unity 解析包时生成；**禁止手改内容**，但包安装/升级导致的变更必须随同批提交（否则工作区永远脏、且还原后解析结果不可复现）。
+- 出处：`AGENTS.md` §3.8 禁改生成文件；2026-12-07 安装 `com.unity.cinemachine` 3.1.8 时实际触发重写。
+- 影响：`AGENTS.md` §3.8 的适用边界（「禁手改」而非「禁提交」）在 `repo.md` 与 `.agents/skills/01-repo-channels.md` 中说明；本工程不加忽略规则。
+
+## D-20261207-06 UI 全在 web，Unity 不出 2D 界面
+
+- 口径：所有 2D 界面（HUD / 图文卡 / 答题 / 拖拽图标）都在 web；Unity canvas 是唯一底画布，web UI 是透明 HUD 覆盖层（`pointer-events` 白名单）。步骤 demo 期内**不做 web 页面**，Unity 只把桥消息发出去（对端收不收不管），无 web 时用空格 / CLI `step.next` 短接等待；答题判定仍在 Unity。
+- 出处：`raw-requirement.md`「UI 界面设计」阶段口径（`stage.html`）；负责人 2026-12-07 指令（「项目要求的 ui 全部是 web ui」「先把 web bridge 做好，保证消息发得出去」「用 cli 把样例跑全」）。
+- 影响：`overview.md` §1（Q-01 落定为 web-only UI）、`design/step-demo.md` §9、`design/bridge.md` §6（新增 `hud.panel.show` / `quiz.*` / `interact.drop` 等消息，web 侧本期不实现）。
+
+## D-20261207-07 输入系统切到 Input System Package
+
+- 口径：
+  1. `Packages/manifest.json` 装 `com.unity.inputsystem`，版本 **≥ 1.8.2**（Cinemachine 3.1.8 内部用到 `InputAction.activeValueType`，该属性 1.8.0 才有；1.7.x 会让 Cinemachine 直接编不过）。
+  2. `ProjectSettings` 的 Active Input Handling 设为 **Both**（`activeInputHandler: 2`）——业务代码已全部改走新 API，保留旧后端只为兼容仍依赖它的第三方包。
+  3. 业务侧**禁止**直接用 `UnityEngine.Input`；统一走 `Framework/Utils/InputDevices.cs`（`Mouse.current` / `Keyboard.current` + 设备判空）。
+  4. 鼠标量纲变了：`Mouse.current.delta` 是**本帧像素位移**，不是旧 `GetAxis("Mouse X")` 的 -1..1 归一轴，灵敏度按「度/像素」重标（`FpsInputController` 0.12、`FocusRotationControl` 0.15）。
+- 出处：负责人 2026-12-07 指令（「我们用新的输入系统 不用旧的」）；Cinemachine 编译错误 `CS1061 activeValueType` 实测触发。
+- 影响：`Utils/InputDevices.cs`（新增）、`Commen/Managers/InteractiveManager.cs`、`Commen/Steps/StepDebugHotkeys.cs`、`Components/Input/InputControllerBase.cs`、`Components/Input/FpsInputController.cs`、`Components/Camera/FocusRotationControl.cs`、`Resources/Manager.prefab`（`StandaloneInputModule` → `InputSystemUIInputModule`）、`pitfalls.md` §10 三条。
+
+## D-20261207-08 演示覆盖层是开发者工具，不算产品 UI
+
+- 口径：`Commen/Steps/StepDebugOverlay.cs` 用 **IMGUI** 在 Play 时显示「当前步 / 本步要求玩家做什么 / 内容表正文 / 键位 / 进度」，整体包在 `UNITY_EDITOR || DEVELOPMENT_BUILD` 内，**发布包不编译**。它不改变 `D-20261207-06`：产品 UI 仍全在 web，Unity 只出 3D 底画布。
+- 为什么要单独立一条：`D-06` 写的是「Unity 不出 2D 界面」，而这是 Unity 里的 2D 覆盖层，容易被误读成违反契约；它本质是**验收工具**（没有它，验收时得靠 Console 猜"这一步该点什么"）。
+- 技术取舍：不用 uGUI/TMP（TMP Essentials 会导入上百资产，工程已弃用）；中文靠 `Font.CreateDynamicFontFromOSFont`（默认 Arial 不含中文字形），WebGL 下退回默认字体。
+- 出处：负责人 2026-12-07 指令（「给这个demo做一个gui 把如何操作和本步应如何操作写进去」）。
+- 影响：`design/step-demo.md` §8.3、`02_MainContent/ContentRoot` 上多挂一个 `StepDebugOverlay`。

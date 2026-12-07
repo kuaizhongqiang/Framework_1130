@@ -14,6 +14,14 @@ namespace Framework.Cli
         public const string PortEnv = "FRAMEWORK_CLI_PORT";
         public const string TokenEnv = "FRAMEWORK_CLI_TOKEN";
 
+        // WHY 单独注册快照源：快照是「读事实」，与是否连上 CLI 服务无关；放进 AutoStart 会导致
+        // 没有端点时 state.query 永远回 not_ready，明明步骤链在跑。
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterSnapshotSource()
+        {
+            CliSnapshotRegistry.Register(new StepDirectorSnapshotSource());
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void AutoStart()
         {

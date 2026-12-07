@@ -64,4 +64,11 @@
 
 ## 10 更多坑
 
+| 坑 | 症状 | 正确做法 |
+|---|---|---|
+| 退出期用 `Exists ? Instance : null` 取全局管理器 | 退出播放/退出应用时 NRE，栈落在 `OnDestroy` → 某个 `Uninstall`（案例：`StepDirector.OnDestroy` → `StepBridgeMapper.Uninstall`，`StepBridgeMapper.cs:73`） | `SingletonGlobalMgr` 的 `OnDestroy` 会把静态 `s_AppQuitting` 置 `true`；此后 `Exists`（判 `s_Instance != null`）仍为 `true`，但 `Instance` getter 直接返回 `null`。**退出期一律用 `SafeInstance` 并判空**（它就是为此设计的）。2026-12-07 已修根因：`OnDestroy` 只清 `s_Instance`，不再置 `s_AppQuitting`（否则下次 Play 若不发生域重载，所有 `Instance` 永久为 null） |
+| 切到 Input System (New) 后 Cinemachine 编译报 `InputAction.activeValueType` 不存在 | 包内部编译失败，与业务代码无关 | Cinemachine 3.1.8 用到 `activeValueType`，该属性 **Input System 1.8.0** 才引入。`manifest.json` 的 `com.unity.inputsystem` 必须 ≥ 1.8.2；1.7.x 会让 Cinemachine 直接编不过 |
+| 切到 Input System (New) 后 `StandaloneInputModule` 运行期抛异常 / 卡住进入 Play | Play 一直停在 `playmode_transition`（`frameCount` 不涨） | `Manager.prefab` 的 `EventSystem` 必须换成 `InputSystemUIInputModule`（已换）。旧模块在新输入后端下每次 `Process()` 都抛 `InvalidOperationException` |
+| 新旧输入系统的鼠标轴量纲不同 | 切过去后转头/环绕「一碰就飞」 | 旧 `Input.GetAxis("Mouse X")` 是 -1..1 归一轴；新 `Mouse.current.delta` 是**本帧像素位移**。灵敏度要按「度/像素」重标（见 `FpsInputController` / `FocusRotationControl` 的 `DegreesPerPixel`）；`InteractiveManager` 的静止判定本来就用像素阈值，不受影响 |
+
 跨项目已记录坑（50+ 条，含编码 / 版本控制 / Unity / WebGL-AA / 桥 / 事件数据配置 / 流程八类）见 `Research/04-已知坑与未决项.md`；其中「最可能命中本工程」的排序见该文 §8 与 §9.9，原文摘录见 `Research/Excerpts/04-坑与决策.md` E-PIT-NN。

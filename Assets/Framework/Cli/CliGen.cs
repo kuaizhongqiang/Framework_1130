@@ -20,6 +20,8 @@ namespace Framework.Cli
             public const string StepNext = "step.next";
             public const string AppPause = "app.pause";
             public const string LogQuery = "log.query";
+            public const string StepJump = "step.jump";
+            public const string ProcessJump = "process.jump";
         }
 
         /// <summary>Events Unity may send up to the CLI.</summary>
@@ -38,6 +40,14 @@ namespace Framework.Cli
             public const string LoadingEnd = "loading.end";
             public const string ErrorReport = "error.report";
             public const string LogEntries = "log.entries";
+            public const string ChainStarted = "chain.started";
+            public const string ChainCompleted = "chain.completed";
+            public const string ProcessEnter = "process.enter";
+            public const string HudPanelShow = "hud.panel.show";
+            public const string HudDragStart = "hud.drag.start";
+            public const string InteractDropResult = "interact.drop.result";
+            public const string QuizShow = "quiz.show";
+            public const string QuizResult = "quiz.result";
         }
 
         /// <summary>Stable string error codes (Q-CLI-03).</summary>
@@ -51,6 +61,9 @@ namespace Framework.Cli
             public const string DuplicateEditor = "duplicate_editor";
             public const string StepMismatch = "step_mismatch";
             public const string UnknownStep = "unknown_step";
+            public const string UnknownProcess = "unknown_process";
+            public const string AtStart = "at_start";
+            public const string ChainFailed = "chain_failed";
             public const string PermissionDenied = "permission_denied";
             public const string Pending = "pending";
             public const string Timeout = "timeout";

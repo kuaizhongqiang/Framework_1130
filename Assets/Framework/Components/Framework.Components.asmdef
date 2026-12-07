@@ -3,7 +3,10 @@
     "rootNamespace": "Framework.Runtime",
     "references": [
         "Framework.Interfaces",
-        "Framework.Models"
+        "Framework.Models",
+        "Framework.Utils",
+        "Unity.Cinemachine",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

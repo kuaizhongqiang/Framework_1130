@@ -1,0 +1,52 @@
+{
+  "clipId": "crane",
+  "objects": [
+    { "name": "Ground", "primitive": "Cube", "position": [0, -0.5, 0], "rotation": [0, 0, 0], "scale": [20, 1, 20], "active": true },
+    { "name": "Cover", "primitive": "Cube", "position": [0, 1.5, 0], "rotation": [0, 0, 0], "scale": [2, 3, 2], "active": true },
+    { "name": "Valve", "primitive": "Cylinder", "position": [0, 1.2, 0], "rotation": [0, 0, 0], "scale": [0.8, 0.4, 0.8], "active": false, "interactive": true, "controller": "Assets/Framework/Steps/Shots/ValveOpen.controller" },
+    { "name": "Gauge", "primitive": "Sphere", "position": [1.2, 1.6, 0], "rotation": [0, 0, 0], "scale": [0.3, 0.3, 0.3], "active": false },
+    { "name": "Handle", "primitive": "Cube", "position": [-1.2, 1.2, 0], "rotation": [0, 0, 0], "scale": [0.15, 0.4, 0.15], "active": false, "interactive": true },
+    { "name": "Slot", "primitive": "Cube", "position": [-1.2, 1.0, 0], "rotation": [0, 0, 0], "scale": [0.45, 0.05, 0.45], "active": false, "interactive": true },
+    { "name": "Area_Work", "primitive": "Cube", "position": [0, 0.1, 3], "rotation": [0, 0, 0], "scale": [2, 0.2, 2], "active": true },
+    { "name": "Player", "prefab": "Assets/Framework/Steps/FpsRig.prefab", "position": [0, 0, -2], "rotation": [0, 0, 0], "scale": [1, 1, 1], "active": false }
+  ],
+  "cameras": [
+    { "name": "Vcam_Animated", "prefab": "Assets/Framework/Steps/Vcam_Animated.prefab" },
+    { "name": "Vcam_Valve", "prefab": "Assets/Framework/Steps/Vcam_Valve.prefab" }
+  ],
+  "processes": [
+    {
+      "processId": "p01",
+      "titleKey": "crane.p01.title",
+      "steps": [
+        { "name": "Step_01", "kind": "observe", "titleKey": "crane.p01.s01.title", "waitSeconds": 1, "cameraShot": "Vcam_Animated", "cameraMode": "Animated" },
+        { "name": "Step_02", "kind": "hud", "titleKey": "crane.p01.s02.title", "panelId": "intro", "contentId": "crane.p01.intro" },
+        { "name": "Step_03", "kind": "observe", "titleKey": "crane.p01.s03.title", "waitSeconds": 2, "hideOnEnter": ["Cover"] }
+      ]
+    },
+    {
+      "processId": "p02",
+      "titleKey": "crane.p02.title",
+      "steps": [
+        { "name": "Step_01", "kind": "operate", "titleKey": "crane.p02.s01.title", "showOnEnter": ["Valve", "Gauge", "Handle", "Slot"] },
+        { "name": "Step_02", "kind": "observe", "titleKey": "crane.p02.s02.title", "waitSeconds": 1, "cameraShot": "Vcam_Valve" },
+        { "name": "Step_03", "kind": "click", "titleKey": "crane.p02.s03.title", "clickTarget": "Valve" },
+        { "name": "Step_04", "kind": "operate", "titleKey": "crane.p02.s04.title", "playOnEnter": [ { "objectName": "Valve", "state": "Open", "initialState": "Open" } ] },
+        { "name": "Step_05", "kind": "hud", "titleKey": "crane.p02.s05.title", "panelId": "structure", "contentId": "crane.p02.structure", "imageId": "valve_structure" }
+      ]
+    },
+    {
+      "processId": "p03",
+      "titleKey": "crane.p03.title",
+      "steps": [
+        { "name": "Step_01", "kind": "drag.ui", "titleKey": "crane.p03.s01.title", "iconId": "wrench", "dragTarget": "Valve" },
+        { "name": "Step_02", "kind": "drag.world", "titleKey": "crane.p03.s02.title", "dragSource": "Handle", "dragTarget": "Slot" },
+        { "name": "Step_03", "kind": "operate", "titleKey": "crane.p03.s03.title", "cameraMode": "Fps", "cameraShot": "Vcam_Fps", "showOnEnter": ["Player"] },
+        { "name": "Step_04", "kind": "area", "titleKey": "crane.p03.s04.title", "areaTrigger": "Area_Work", "areaPlayer": "Player" },
+        { "name": "Step_05", "kind": "operate", "titleKey": "crane.p03.s05.title", "cameraMode": "Animated", "cameraShot": "Vcam_Animated", "hideOnEnter": ["Player"] },
+        { "name": "Step_06", "kind": "quiz", "titleKey": "crane.p03.s06.title", "questionId": "q1" },
+        { "name": "Step_07", "kind": "operate", "titleKey": "crane.p03.s07.title", "showOnExit": ["Cover"], "hideOnExit": ["Valve", "Gauge", "Handle", "Slot"] }
+      ]
+    }
+  ]
+}

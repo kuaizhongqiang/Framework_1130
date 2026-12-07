@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "clipId": "crane",
+  "texts": [
+    {
+      "key": "crane.p01.intro",
+      "title": "阀门检修",
+      "body": "观察设备外观，确认无泄漏后再开始操作。"
+    },
+    {
+      "key": "crane.p02.structure",
+      "title": "阀门结构",
+      "body": "阀体与手轮位置如图所示，开阀前须先泄压。"
+    }
+  ],
+  "images": [],
+  "quizzes": [
+    {
+      "id": "q1",
+      "stem": "开启阀门前应先做什么？",
+      "options": [
+        { "key": "a", "text": "泄压" },
+        { "key": "b", "text": "直接拧手轮" }
+      ],
+      "answers": ["a"]
+    }
+  ]
+}

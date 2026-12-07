@@ -98,11 +98,14 @@
 | `bridge.hello` | `{protocol, buildId, capabilities[]}` | handshake | read | 能力协商；CLI 侧 `capabilities` 含 `cli.v1` | both |
 | `state.query` | `{}` | query | read | 回 `state.snapshot`；未进 Play 回 `not_ready` | both |
 | `log.query` | `{since, level}` | query | read | 回 `log.entries`（`Log.cs` 环形 sink 为唯一数据源） | cli |
-| `step.next` | `{stepId?}` | command | control | 未接步骤链回 `not_ready` | both |
+| `step.next` | `{process?, step?, stepId?}` | command | control | 未接步骤链回 `not_ready`；带定位信息时必须与当前步一致，否则 `step_mismatch` | both |
+| `step.jump` | `{process, step}` | command | control | 0 基双下标；越界回 `unknown_process` / `unknown_step`，**不钳制** | both |
+| `process.jump` | `{process}` | command | control | 落在该进程第一步；越界回 `unknown_process` | both |
 | `task.start` | `{clipId}` | command | control | 未接任务层回 `not_ready` | both |
 
 - 预留命名空间（只回 `unknown_command` + did-you-mean，不实现）：`asset.*` `scene.*` `camera.*` `input.*` `build.*` `scenario.*` `replay.*`。
-- 同义 type 不并存：无 `bridge.stat`（并进 `state.snapshot.bridge`）、无 `step.jump`（`step.next` 带 `stepId` 即跳转）、无 `cli.hello`（并进 `bridge.hello`）。
+- 同义 type 不并存：无 `bridge.stat`（并进 `state.snapshot.bridge`）、无 `cli.hello`（并进 `bridge.hello`）。
+- **[2026-12-07 修正]** 原「无 `step.jump`，`step.next` 带 `stepId` 即跳转」自相矛盾：步骤机规定 `step.next` 的 `stepId` 必须等于当前步，用它跳转必被 `step_mismatch` 拒。现已新增 `step.jump` / `process.jump`，CLI 侧命令为 `step jump <process> <step>`（也接受 `p02.s03`）与 `process jump <process>`。
 
 ## 7 事件（上行）
 
