@@ -1,7 +1,15 @@
 {
     "name": "Framework.Editor",
-    "rootNamespace": "",
-    "references": [],
+    "rootNamespace": "Framework.EditorTools",
+    "references": [
+        "Framework.Commen",
+        "Framework.Components",
+        "Framework.Models",
+        "Framework.Objects",
+        "Framework.Utils",
+        "Framework.Interfaces",
+        "Unity.Cinemachine"
+    ],
     "includePlatforms": [
         "Editor"
     ],

@@ -1,7 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Framework.Common.Cli;
+using Framework.Common.Managers;
+using Framework.Common.Steps;
 using Framework.Utils;
+using UnityEngine;
 
 namespace Framework.Cli
 {
@@ -15,6 +19,8 @@ namespace Framework.Cli
             RegisterIfMissing(new StateQueryHandler());
             RegisterIfMissing(new LogQueryHandler());
             RegisterIfMissing(new StepNextHandler());
+            RegisterIfMissing(new StepJumpHandler());
+            RegisterIfMissing(new ProcessJumpHandler());
             RegisterIfMissing(new TaskStartHandler());
         }
 
@@ -86,7 +92,10 @@ namespace Framework.Cli
         }
     }
 
-    /// <summary>step.next：步骤链与本通道尚未接线，回 not_ready。</summary>
+    /// <summary>step.next：推进当前步（可带 `stepId` 或 `process`+`step` 做防错步校验）。</summary>
+    /// <remarks>语义与步骤机一致：`step.next` 只「推进」，不跨步跳转；跳转走 M7 的 `step.jump` / `process.jump`。
+    /// 载荷三种形态：空（推进当前步）、`{"stepId":"crane.p01.s02"}`（必须等于当前步，否则 `step_mismatch`）、
+    /// `{"process":0,"step":1}`（同上，用双下标比对）。</remarks>
     public sealed class StepNextHandler : ICliCommandHandler
     {
         public string Type
@@ -96,7 +105,174 @@ namespace Framework.Cli
 
         public CliReply Handle(CliCommand command)
         {
-            return CliReply.NotReady("step machine");
+            StepDirector director = StepDirector.Exists ? StepDirector.Instance : null;
+            if (director == null)
+                return CliReply.NotReady("step director");
+
+            string stepId;
+            int process;
+            int step;
+            ParsePayload(command.PayloadJson, out stepId, out process, out step);
+
+            if (process >= 0 && step >= 0)
+                return FromResult(director.RequestNext(process, step));
+
+            if (!string.IsNullOrEmpty(stepId))
+                return FromResult(director.RequestNext(stepId));
+
+            return FromResult(director.Next());
+        }
+
+        private static CliReply FromResult(StepAdvanceResult result)
+        {
+            return result.Ok ? CliReply.Success() : CliReply.Fail(result.Code, result.Message);
+        }
+
+        private static void ParsePayload(string payloadJson, out string stepId, out int process, out int step)
+        {
+            stepId = null;
+            process = -1;
+            step = -1;
+
+            if (string.IsNullOrEmpty(payloadJson))
+                return;
+
+            StepNextPayload payload;
+            try
+            {
+                payload = JsonUtility.FromJson<StepNextPayload>(payloadJson);
+            }
+            catch (Exception error)
+            {
+                Log.Warning("[Cli] step.next 载荷解析失败 { payload=" + payloadJson + ", reason=" + error.Message + " }");
+                return;
+            }
+
+            if (payload == null)
+                return;
+
+            if (!string.IsNullOrEmpty(payload.stepId))
+                stepId = payload.stepId;
+
+            // WHY 用子串探测而不是「默认 -1」：JsonUtility 对缺失的 int 给 0，会把「没给」误判成「进程 0」。
+            if (payloadJson.IndexOf("\"process\"", StringComparison.Ordinal) >= 0)
+                process = payload.process;
+
+            if (payloadJson.IndexOf("\"step\"", StringComparison.Ordinal) >= 0)
+                step = payload.step;
+        }
+
+        [Serializable]
+        private sealed class StepNextPayload
+        {
+            public string stepId;
+            public int process;
+            public int step;
+        }
+    }
+
+    /// <summary>step.jump：跳到指定 (进程, 步骤)；越界拒绝（不钳制）。</summary>
+    public sealed class StepJumpHandler : ICliCommandHandler
+    {
+        public string Type
+        {
+            get { return CliGen.Commands.StepJump; }
+        }
+
+        public CliReply Handle(CliCommand command)
+        {
+            StepDirector director = StepDirector.Exists ? StepDirector.Instance : null;
+            if (director == null)
+                return CliReply.NotReady("step director");
+
+            StepCoordinatePayload payload;
+            if (!StepCoordinatePayload.TryParse(command.PayloadJson, out payload))
+                return CliReply.Fail("missing_param", "step.jump requires process and step");
+
+            StepAdvanceResult result = director.JumpTo(payload.process, payload.step);
+            return result.Ok ? CliReply.Success() : CliReply.Fail(result.Code, result.Message);
+        }
+    }
+
+    /// <summary>process.jump：跳到指定进程的第一步。</summary>
+    public sealed class ProcessJumpHandler : ICliCommandHandler
+    {
+        public string Type
+        {
+            get { return CliGen.Commands.ProcessJump; }
+        }
+
+        public CliReply Handle(CliCommand command)
+        {
+            StepDirector director = StepDirector.Exists ? StepDirector.Instance : null;
+            if (director == null)
+                return CliReply.NotReady("step director");
+
+            ProcessCoordinatePayload payload;
+            if (!ProcessCoordinatePayload.TryParse(command.PayloadJson, out payload))
+                return CliReply.Fail("missing_param", "process.jump requires process");
+
+            StepAdvanceResult result = director.JumpToProcess(payload.process);
+            return result.Ok ? CliReply.Success() : CliReply.Fail(result.Code, result.Message);
+        }
+    }
+
+    /// <summary>`{process,step}` 载荷解析（两个字段都必须存在）。</summary>
+    [Serializable]
+    internal sealed class StepCoordinatePayload
+    {
+        public int process;
+        public int step;
+
+        public static bool TryParse(string payloadJson, out StepCoordinatePayload payload)
+        {
+            payload = null;
+
+            if (string.IsNullOrEmpty(payloadJson)
+                || payloadJson.IndexOf("\"process\"", StringComparison.Ordinal) < 0
+                || payloadJson.IndexOf("\"step\"", StringComparison.Ordinal) < 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                payload = JsonUtility.FromJson<StepCoordinatePayload>(payloadJson);
+            }
+            catch (Exception error)
+            {
+                Log.Warning("[Cli] step.jump 载荷解析失败 { payload=" + payloadJson + ", reason=" + error.Message + " }");
+                return false;
+            }
+
+            return payload != null;
+        }
+    }
+
+    /// <summary>`{process}` 载荷解析。</summary>
+    [Serializable]
+    internal sealed class ProcessCoordinatePayload
+    {
+        public int process;
+
+        public static bool TryParse(string payloadJson, out ProcessCoordinatePayload payload)
+        {
+            payload = null;
+
+            if (string.IsNullOrEmpty(payloadJson) || payloadJson.IndexOf("\"process\"", StringComparison.Ordinal) < 0)
+                return false;
+
+            try
+            {
+                payload = JsonUtility.FromJson<ProcessCoordinatePayload>(payloadJson);
+            }
+            catch (Exception error)
+            {
+                Log.Warning("[Cli] process.jump 载荷解析失败 { payload=" + payloadJson + ", reason=" + error.Message + " }");
+                return false;
+            }
+
+            return payload != null;
         }
     }
 

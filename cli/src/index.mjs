@@ -123,6 +123,12 @@ async function main(argv) {
       return control.send(client, options, rest.slice(1));
     case 'step':
       return control.step(client, options, rest.slice(1));
+    case 'process':
+      if ((rest[1] ?? '') !== 'jump') {
+        warn('process requires: jump <process>');
+        return EXIT.usage;
+      }
+      return control.processJump(client, options, rest.slice(2));
     case 'task':
       return control.task(client, options, rest.slice(1));
     case 'scenario': {

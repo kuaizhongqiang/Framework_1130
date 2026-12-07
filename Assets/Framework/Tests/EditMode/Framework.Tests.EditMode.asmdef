@@ -4,8 +4,12 @@
     "references": [
         "Framework.Commen",
         "Framework.Cli",
+        "Framework.Components",
+        "Framework.Interfaces",
         "Framework.Models",
+        "Framework.Objects",
         "Framework.Utils",
+        "Unity.Cinemachine",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

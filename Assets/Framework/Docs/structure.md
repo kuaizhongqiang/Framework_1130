@@ -49,6 +49,11 @@
 | `Objects/` | `Framework.Objects` | `Framework.Objects` | 交互对象：`InteractiveBase` 实现 `Interfaces/IObj`；依赖 `Interfaces`。 |
 | `Components/` | `Framework.Components` | —（空） | 组件占位，目前仅 asmdef（2026-12-07 旧 `Steps/` 空壳已按 P2 移除）。 |
 | `Cli/` | `Framework.Cli` | `Framework.Cli` | CLI 控制通道的 Unity 客户端：轮询 / 上报 / 传输适配（`ICliTransport`），命令注册表在 `Commen`（`D-20261207-02`，Q-CLI-06）；2026-12-07 起建立。 |
+| `Assets/Editor/` | `Framework.Editor` | `Framework.EditorTools` | 编辑器工具：`CSProjectPostprocessor`（既有）与 `StepSystem/`（`StepUnitEditor` / `StepSpecImporter`，`D-20261207-04`）。 |
+| `Assets/Framework/Steps/` | —（资产，不是程序集） | — | 步骤演示资产：`Clip_<clipId>.prefab`、`Vcam_Animated.prefab`、`Shots/*.anim`、`Shots/*.controller`、`Specs/<clipId>.spec.json`（结构真源）。 |
+| `Assets/StreamingAssets/Config/content/` | —（数据） | — | 内容表 `<clipId>.json`（文案 + 题库），字段见 `design/step-demo.md` §6。 |
+| `Assets/Plugins/WebGL/` | —（资产） | — | `BridgeEmit.jslib`：桥上行出口，把信封字符串交给页面 `window.__frameworkBridge`（`design/bridge.md` §2）。 |
+| `Assets/Resources/` | —（资产） | — | `MainCamera.prefab`（含 `CinemachineBrain`，`DefaultBlend=Cut`）与 `Manager.prefab`（7 个全局管理器 + `EventSystem` 用 `InputSystemUIInputModule`）。 |
 | `Tests/EditMode/` | `Framework.Tests.EditMode` | `Framework.Tests` | EditMode 契约测试（仅 Editor，`UNITY_INCLUDE_TESTS`）；引用 `Commen` / `Models` / `Utils` + TestRunner。 |
 | `Assets/Framework/` 根 | `Framework.Runtime` | —（空） | 运行时默认程序集，目前仅 `Framework.Runtime.asmdef`；放根目录的新脚本会落进此程序集。 |
 

@@ -5,7 +5,10 @@
         "Framework.ServeBase",
         "Framework.Objects",
         "Framework.Utils",
-        "Framework.Models"
+        "Framework.Models",
+        "Framework.Interfaces",
+        "Unity.Cinemachine",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

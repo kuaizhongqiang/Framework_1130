@@ -27,7 +27,7 @@ namespace Framework.Common.Steps.Conditions
         protected override IEnumerator OnPrepare()
         {
             _elapsed = 0f;
-            _waitSeconds = Definition != null && Definition.param != null ? Definition.param.waitSeconds : 0f;
+            _waitSeconds = Definition != null ? Definition.WaitSeconds : 0f;
             yield break;
         }
 

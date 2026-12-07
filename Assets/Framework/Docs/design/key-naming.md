@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | 任务类型 id | 小写 kebab-case：全小写，单词间用单个 `-`，无下划线、无连续/首尾连字符，首字符为小写字母 | `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` | `note`、`static-display`、`stepped` | `task-types.json#/types/*/id`；`clips/<clipId>.json#/tasks/*/taskType` |
 | 内容 id / 文案 key | 点号分层；每段匹配 `[a-z][a-z0-9_]*`（以小写字母开头，只允许小写字母、数字、下划线）；禁用大写、中文、空格、连字符 | 段：`^[a-z][a-z0-9_]*$`；整体：`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$` | `demo.intro.c1`、`demo.intro.c1.d1`、`demo.intro.c1.note.t1`、`task.note.name` | 全部 id 与文案 key 字段：`catalog.json#/*/id`、`clips/<clipId>.json#/id`、`#/datas/*/id`、`#/tasks/*/data/*Key`、`#/steps/*/titleKey`、`task-types.json#/types/*/displayNameKey` / `descKey` |
-| `stepId` | 形如 `<clipId>.s<NN>`；前缀必须是所在 clip 的 `id`；`NN` 严格两位数字（`s1` / `s001` 违规） | 形态：`^([a-z][a-z0-9_]*\.)+s[0-9]{2}$`；前缀一致性：按所在 clip id 动态拼 `^` + 转义后 clipId + `\.s[0-9]{2}$` | `demo.intro.c1.s01` | `clips/<clipId>.json#/steps/*/stepId` |
+| `stepId`（**2026-12-07 作废**，见 `DECISION.md` D-20261207-04） | 形如 `<clipId>.s<NN>`；前缀必须是所在 clip 的 `id`；`NN` 严格两位数字（`s1` / `s001` 违规）。现行口径：`stepId` 字段删除，改运行时派生 `displayId = <clipId>.pNN.sMM`，形态与唯一性由 `StepRunner`/`StepBinder` 保证 | 形态：`^([a-z][a-z0-9_]*\.)+s[0-9]{2}$`；前缀一致性：按所在 clip id 动态拼 `^` + 转义后 clipId + `\.s[0-9]{2}$` | `demo.intro.c1.s01` | `clips/<clipId>.json#/steps/*/stepId` |
 | 资源键 | 存 id 或相对地址；不用路径、GUID、URL（G1-08） | 禁用前缀：`^(?:[a-zA-Z]:[\\/]\|\\\\\|/\|[a-zA-Z][a-zA-Z0-9+.-]*://)`；禁用 GUID：`^[0-9a-fA-F]{32}$` | `model.demo.valve` | `clips/<clipId>.json#/datas/*/assetsPath` |
 | 中文 | 中文不进 id / key，只进 i18n 文案表；文案 key ↔ 中文存 `i18n/<lang>.json`（如 `i18n/zh-CN.json`） | 禁用中文（命中即违规）：`[\u3400-\u4dbf\u4e00-\u9fff]` | 文案 key `demo.intro.c1.s01.title` → `i18n/zh-CN.json` 中对应的中文文本 | 全部 id / key 字段（命中即违规）；中文文本只在 `i18n/<lang>.json` |
 
@@ -76,8 +76,8 @@
 | R1 | 任务类型 id | `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` | `task-types.json#/types/*/id`、`clips/*.json#/tasks/*/taskType` | 不匹配即违规 |
 | R2 | 内容 id / 文案 key 单段 | `^[a-z][a-z0-9_]*$` | 按 `.` 拆分后的每一段 | 不匹配即违规 |
 | R3 | 内容 id / 文案 key 整体 | `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$` | 全部 id / 文案 key 字段 | 不匹配即违规 |
-| R4 | `stepId` 形态 | `^([a-z][a-z0-9_]*\.)+s[0-9]{2}$` | `steps[].stepId` | 不匹配即违规（同时拦住 `s1` / `s001`） |
-| R5 | `stepId` 前缀一致性 | `^<escapedClipId>\.s[0-9]{2}$`（`<escapedClipId>` = 所在 clip 的 `id`，其 `.` 转义为 `\.`） | `steps[].stepId`，逐 clip 动态生成 | 不匹配即违规（跨层越级） |
+| R4（**已作废**） | `stepId` 形态 | `^([a-z][a-z0-9_]*\.)+s[0-9]{2}$` | ~~`steps[].stepId`~~（字段已删除） | 不再校验 |
+| R5（**已作废**） | `stepId` 前缀一致性 | `^<escapedClipId>\.s[0-9]{2}$` | ~~`steps[].stepId`~~ | 不再校验 |
 | R6 | 中文字符（禁用） | `[\u3400-\u4dbf\u4e00-\u9fff]` | 全部 id / key 字段 | 命中即违规 |
 | R7 | 空白字符（禁用） | `\s` | 全部 id / key 字段 | 命中即违规 |
 | R8 | 资源键禁用前缀（绝对路径 / UNC / URL） | `^(?:[a-zA-Z]:[\\/]\|\\\\\|/\|[a-zA-Z][a-zA-Z0-9+.-]*://)` | `datas[].assetsPath` | 命中即违规 |

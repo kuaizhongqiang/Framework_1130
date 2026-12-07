@@ -1,7 +1,9 @@
 {
     "name": "Framework.Utils",
     "rootNamespace": "Framework.Runtime",
-    "references": [],
+    "references": [
+        "Unity.InputSystem"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

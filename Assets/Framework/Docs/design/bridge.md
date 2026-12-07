@@ -80,12 +80,29 @@ CLI 通道复用同一词表：`contracts/bridge.json` 每条消息带 `channel`
 | `task.request` | Unity → web | 申请 | `{clipId, source}` | 3D 内点选无反应；决策权在页面 |
 | `task.start` | web → Unity | 命令（带 `id`） | `{clipId}` | 任务不启动；以 `command.result` 回执 |
 | `task.entered` / `task.completed` | Unity → web | 事实 | `{clipId, taskType}` | 页面状态滞后；由 EventBus 事件映射导出 |
-| `step.enter` / `step.complete` | Unity → web | 事实 | `{stepId}` | 同上 |
-| `step.next` | web → Unity | 命令（带 `id`） | `{stepId}` | `stepId` 与当前步不符则拒绝并回原因 |
+| `step.enter` / `step.complete` | Unity → web | 事实 | `{stepId, displayId, processIndex, stepIndex, index, total}` | 同上；`stepId` 与 `displayId` 同值（只增不改） |
+| `step.next` | web → Unity | 命令（带 `id`） | `{process?, step?, stepId?}` | 带定位信息时必须与当前步一致，否则拒绝并回原因；**跨步跳转改用 `step.jump`** |
+| `step.jump` | web / CLI → Unity | 命令（带 `id`） | `{process, step}`（0 基） | 越界拒绝（`unknown_process` / `unknown_step`），不钳制 |
+| `process.jump` | web / CLI → Unity | 命令（带 `id`） | `{process}`（0 基） | 同上；落在该进程第一步 |
+| `chain.started` | Unity → web | 事实 | `{clipId, processCount, totalSteps}` | 页面没有进度轨 |
+| `chain.completed` | Unity → web | 事实 | `{clipId, totalSteps}` | 页面看不到结束态 |
+| `process.enter` | Unity → web | 事实 | `{processIndex, processId, titleKey?}` | 进程轨滞后 |
+| `hud.panel.show` | Unity → web | 事实 | `{displayId, panelId, contentId, imageId?}` | 卡片不弹；正文由页面按 `contentId` 自取，**永不过桥** |
+| `hud.panel.confirm` | web → Unity | 命令（带 `id`） | `{panelId}` | 步骤不推进（可被空格 / CLI 短接） |
+| `hud.drag.start` | Unity → web | 事实 | `{displayId, iconId}` | 页面不显示拖拽图标 |
+| `interact.drop` | web → Unity | 命令（带 `id`） | `{x, y}`（0..1 归一化） | 拖拽步不推进；Unity 做射线并回 `interact.drop.result` |
+| `interact.drop.result` | Unity → web | 事实 | `{ok, targetId?, reason?}` | 页面把图标钉在拖拽态 |
+| `quiz.show` | Unity → web | 事实 | `{displayId, questionId}` | 题目不弹；题干 / 选项在内容表 |
+| `quiz.submit` | web → Unity | 命令（带 `id`） | `{questionId, selected[]}` | 作答丢失；**判定在 Unity** |
+| `quiz.result` | Unity → web | 事实 | `{questionId, correct, answers[]}` | 页面无对错反馈 |
 | `app.pause` | web → Unity | 幂等期望值 | `{paused}` | 重复/丢包/重连不漂移 |
 | `command.result` | Unity → web | 回执 | `{id, ok, code, message}` | 无 `id` 的命令不回执，避免孤儿消息 |
 | `loading.start` / `loading.end` | Unity → web | 事实 | `{reason}` | 失败路径也必须发 `end`，不卡遮罩 |
 | `error.report` | Unity → web | 事实 | `{code, message, severity}` | Fatal / Degrade 事件出口 |
+
+> 2026-12-07 新增的 14 条（`chain.*` / `process.enter` / `hud.*` / `interact.*` / `quiz.*` / `step.jump` / `process.jump`）由步骤系统落地引入：
+> 上行由 `Commen/Bridge/StepBridgeMapper.cs` 从 EventBus 映射，下行注册在同一处；`hud.panel.confirm` / `quiz.submit` / `interact.drop` 的 `channel` 是 `web`（页面专属），
+> `step.jump` / `process.jump` 是 `both`（CLI 也有 handler）。本期无 web 页面，上行只落 `Logs/bridge-<date>.jsonl` 并发一条结构化日志。
 
 ## 7 契约源与代码生成（G3-04）
 
