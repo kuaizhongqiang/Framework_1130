@@ -21,6 +21,7 @@
 │  ├─ Framework/              框架代码 + 文档树（9 个 asmdef 目录，见 §2；含 Tests/EditMode）
 │  ├─ Scenes/                 SampleScene.scene（团结 .scene 格式）
 │  ├─ Settings/               URP 等设置 .asset
+│  ├─ StreamingAssets/         随包分发落点：仅 README 入库；`cli/` 是发布产物，双通道忽略
 │  └─ UniversalRenderPipelineGlobalSettings.asset
 ├─ Packages/                  manifest.json + packages-lock.json（后者由引擎生成）
 ├─ ProjectSettings/           工程设置（ProjectVersion.txt / EditorBuildSettings.asset 等）
@@ -93,7 +94,7 @@ Assets/Framework/Docs/
 ## 5 生成物与不入库清单
 
 - 目录：`Library/` `Temp/` `Logs/` `UserSettings/` `obj/`，不进改动、评审与提交范围。
-- CLI：`cli/node_modules/`、`cli/dist/`、`Assets/StreamingAssets/cli/`（EXE / zip 发布产物）与 `port.json`（落 `%LOCALAPPDATA%\Framework1130\cli\`）一律不入库，双通道均忽略（`D-20261207-02`，Q-CLI-02）。`cli/src/schema/cli.gen.mjs` 与 `Assets/Framework/Cli/CliGen.cs` 虽由脚本生成，但**需要入库**（生成物缺失时门禁红）。
+- CLI：`cli/node_modules/`、`cli/dist/`、`Assets/StreamingAssets/cli/`（`npm run release --to-streaming` 拷入的 EXE + `version.json`，独立包由 `CliServiceLauncher` 拉起）与 `port.json`（落 `%LOCALAPPDATA%\Framework1130\cli\`）一律不入库，双通道均忽略（`ignore.conf` 的 `/Assets/StreamingAssets/cli` + `.gitignore`；`D-20261207-02`，Q-CLI-02）。`cli/src/schema/cli.gen.mjs` 与 `Assets/Framework/Cli/CliGen.cs` 虽由脚本生成，但**需要入库**（生成物缺失时门禁红）。
 - 文件：`*.csproj` `*.sln` `*.suo` `*.user` `.plastic/`、`Packages/packages-lock.json`（由 Unity 生成，随 `manifest.json` 提交而非手编）。
 - 判据（`acceptance.md` §1，纪律 `AGENTS.md` §4）：Plastic `cm status --all --xml` 无 `Type=PR`，回读 `DstCmPath` 与 `.meta` 配对；Git `git status --short` 只出现白名单路径，`git ls-files` **含** `Assets/` `Packages/` `ProjectSettings/` 源文件与配对 `.meta`，**不含** `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`。
 - 场景与预制体优先用 Unity / MCP 改，不手编 YAML；`.vs/`、`.codely-cli/` 等 IDE 生成目录保留、不要删。

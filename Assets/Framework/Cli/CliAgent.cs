@@ -32,7 +32,7 @@ namespace Framework.Cli
             get { return instance; }
         }
 
-        /// <summary>创建并挂载 agent（Bootstrap 调用；已存在时返回已有实例）。</summary>
+        /// <summary>创建并挂载 agent（Bootstrap 调用；已存在时返回已有实例）。port=0 表示从 port.json 解析。</summary>
         public static CliAgent Create(int port, string token)
         {
             if (instance != null) return instance;
@@ -82,15 +82,45 @@ namespace Framework.Cli
         void Start()
         {
             CliBuiltInHandlers.RegisterAll();
-            baseUrl = "http://127.0.0.1:" + port;
-            transport = new CliHttpTransport(baseUrl, token);
+            EnsureTransport();
             StartCoroutine(Loop());
+        }
+
+        /// <summary>port=0 表示「服务端由自己拉起、端口未知」，从 port.json 补齐端点后再建传输。</summary>
+        void EnsureTransport()
+        {
+            if (port <= 0)
+            {
+                CliServiceEndpoint endpoint = CliPortFile.Read();
+                if (endpoint == null) return;
+                port = endpoint.Port;
+                if (string.IsNullOrEmpty(token)) token = endpoint.Token;
+            }
+
+            if (transport == null && port > 0)
+            {
+                baseUrl = "http://127.0.0.1:" + port;
+                transport = new CliHttpTransport(baseUrl, token);
+            }
         }
 
         System.Collections.IEnumerator Loop()
         {
             while (true)
             {
+                EnsureTransport();
+                if (transport == null)
+                {
+                    if (!warnedUnreachable)
+                    {
+                        warnedUnreachable = true;
+                        Log.Warning("[Cli] 等待服务端写入 port.json，按 1s 重试");
+                    }
+
+                    yield return new WaitForSecondsRealtime(RetrySeconds);
+                    continue;
+                }
+
                 if (!registered)
                 {
                     bool healthy = false;

@@ -59,12 +59,24 @@
 - **鉴权**：头 `X-Cli-Token`；服务启动生成随机 token，写 `port.json`（见 §4）。仅监听 `127.0.0.1`；校验 `Host` 与 `Origin`（`null` 或本机）防浏览器越权。
 - 环上限默认 2000 条；`since` 早于环首时回 `X-Overflow: 1`，客户端据此判「事件可漏」。
 
-## 4 进程与端口
+## 4 进程、端口与分发
 
 - 端口默认 `8766`；`--port auto` 扫 `8766..8799`，抢占式绑定失败即顺延。
 - `port.json` 由**服务端**写在 `%LOCALAPPDATA%\Framework1130\cli\port.json`（可用 `FRAMEWORK_CLI_STATE_DIR` 覆盖），内容 `{port, token, pid, startedAt, protocol, buildId}`；Unity 与外部 CLI 都从这里读，不读 Assets。
 - `--parent-pid`：父进程消失后服务自停。
 - 同工程第二个编辑器接入 → 回 `duplicate_editor` 并拒绝服务（遵守 `../AGENTS.md` §3.10 单实例）。
+
+**随包分发（2026-12-07 补齐）**：
+
+| 端 | 服务端从哪来 | 由谁拉起 |
+|---|---|---|
+| Editor Play | 开发机自己起 `cli server --port auto` | 人 / Agent；**编辑器内不拉起进程** |
+| Windows standalone | 随包放 `Assets/StreamingAssets/cli/framework-cli.exe`（`npm run release --to-streaming` 拷入） | `CliServiceLauncher`（`UNITY_STANDALONE_WIN && !UNITY_EDITOR`）：`server --port auto --parent-pid <playerPid>`，随后 `CliAgent` 以 `port=0` 读 `port.json` 补齐端点 |
+| WebGL | 不支持（Q-CLI-05） | 不启用 |
+
+- 该 EXE 是**发布产物**：`Assets/StreamingAssets/cli/` 双通道忽略（`ignore.conf` 的 `/Assets/StreamingAssets/cli` + `.gitignore`），只能由发布脚本写入，不手拷、不入库。
+- 独立包缺 EXE 时不报错崩溃：`CliServiceLauncher.TryLaunch` 返回 false，`CliBootstrap` 记一条 `[Cli] 控制通道未启用 { reason=... }` 警告后静默跳过（§14）。
+- 客户端**不是**预编译 DLL：`Framework.Cli` 是源码 asmdef，随 Player 正常编入，因此工程里没有也不该有 `Assets/Plugins/*CliClient.dll`（与参考工程 `Rehab.CliClient.dll` 的差异，理由见 §1「取舍」与 `AGENTS.md` §3.7 / §3.14）。
 
 ## 5 信封与回执
 
@@ -172,6 +184,7 @@
 | 服务未起 | CLI 退出 4（`unreachable`），提示 `cli server --port auto` |
 | Unity 未连接 / 未进 Play | 命令回 `not_ready`（不排队等），`state` 退出 4 |
 | 心跳超过 60s（Play 已退出、或编辑器正在导入资产而暂停主循环） | `state.query` 回 `not_ready`，不返回过期快照（否则会谎报 `playing=true`） |
+| standalone 缺 `StreamingAssets/cli/framework-cli.exe` | 不启用控制通道，记一条 `[Cli] 控制通道未启用` 警告后跳过；不影响游戏主流程 |
 | 多个客户端读命令 | 命令是**单消费者**：`GET /v1/commands` 会把返回项标记为已投递给该实例，别用 curl 探测，否则会抢走 Unity 该拿的命令 |
 | 同工程第二个编辑器 | `duplicate_editor` 拒绝，不改写现有实例快照 |
 | 客户端游标落后于环首 | `X-Overflow: 1`，事件可漏、结果不可漏 |

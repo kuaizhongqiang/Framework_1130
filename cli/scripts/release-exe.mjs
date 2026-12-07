@@ -103,4 +103,16 @@ writeFileSync(
 
 console.log('[release] -> ' + exe);
 console.log('[release] sha256 ' + hash);
-console.log('[release] copy next to the Unity player manually; Assets/StreamingAssets/cli stays untracked');
+
+// --to-streaming: drop the player-side copy where CliServiceLauncher expects it.
+// Both channels ignore Assets/StreamingAssets/cli, so this never enters history.
+if (process.argv.includes('--to-streaming')) {
+  const target = resolve(CLI_ROOT, '..', 'Assets', 'StreamingAssets', 'cli');
+  mkdirSync(target, { recursive: true });
+  copyFileSync(exe, join(target, exeName));
+  copyFileSync(join(outDir, 'version.json'), join(target, 'version.json'));
+  console.log('[release] -> ' + join(target, exeName));
+  console.log('[release] streaming copy is untracked by git and Plastic; verify sha256 before shipping');
+} else {
+  console.log('[release] tip: add --to-streaming to also place the exe under Assets/StreamingAssets/cli for standalone builds');
+}

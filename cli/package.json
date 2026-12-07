@@ -12,6 +12,7 @@
   },
   "scripts": {
     "gen": "node scripts/gen.mjs",
+    "build": "node scripts/gen.mjs",
     "test": "node --test",
     "start": "node src/index.mjs server",
     "release": "node scripts/release-exe.mjs"

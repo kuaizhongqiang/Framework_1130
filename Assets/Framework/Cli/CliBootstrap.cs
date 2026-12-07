@@ -23,9 +23,24 @@ namespace Framework.Cli
 #endif
             int port;
             string token;
-            if (!TryResolve(out port, out token)) return;
+            if (!TryResolve(out port, out token))
+            {
+                // 独立包：没有外部服务时随包拉起（EXE 在 StreamingAssets/cli，产物不入库）；
+                // 端口交给服务端自选，agent 以 port=0 启动后自己读 port.json。
+                if (Application.isEditor) return;
+                string message;
+                if (!CliServiceLauncher.TryLaunch(out message))
+                {
+                    Log.Warning($"[Cli] 控制通道未启用 {{ reason={message} }}");
+                    return;
+                }
+
+                port = 0;
+                token = string.Empty;
+            }
+
             CliAgent.Create(port, token);
-            Log.Info($"[Cli] 控制通道已启用 {{ port={port} }}");
+            Log.Info($"[Cli] 控制通道已启用 {{ port={(port > 0 ? port.ToString() : "auto")} }}");
         }
 
         /// <summary>解析端点；找不到端口返回 false。token 缺省为空串（服务端会拒绝，doctor 会报）。</summary>
