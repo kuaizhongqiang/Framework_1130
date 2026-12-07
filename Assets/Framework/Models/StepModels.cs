@@ -16,6 +16,8 @@ namespace Framework.Models
 
         /// <summary>本步骤的动画播放配置。</summary>
         public List<AnimatorStructure> animatorStructures;
+        /// <summary> 延迟时间 /// </summary>
+        public float delayTime;
 
         /// <summary>提示文案 id。</summary>
         public string tipsId;
