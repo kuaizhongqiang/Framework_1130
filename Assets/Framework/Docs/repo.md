@@ -44,7 +44,7 @@
 
 - `Assets/`、`Packages/`、`ProjectSettings/` 已放行（2026-11-30 负责人明确「纯框架设计项目、无大资产，Unity 工程也提交 GitHub」），所以 `.cs` / `.asmdef` / `.scene` / `.asset` 与配对 `.meta` 都进 GitHub PR；`git add -An Assets Packages ProjectSettings` dry-run 实测 136 项，含 `.meta`，无生成物。
 - `CODEBUDDY.md`、`ignore.conf` 已放行：偏差 **D-10** 消解；`CODEBUDDY.md` 为唯一手册的指针入口，纳入 GitHub 通道。
-- 白名单仍**不含** `web/`、`tools/`、`contracts/`：Q-07 默认这些目录在 `Assets/` 外，落点待负责人拍板（偏差 D-02 的剩余部分）。这些目录目前尚未创建，不要自行建目录冒充已定。
+- `contracts/` 与 `cli/` 已放行（2026-12-07，`D-20261207-02` / Q-CLI-04）：`contracts/` 进 GitHub 白名单，且**实测已被 Plastic 纳管**（`cm status` 把 `contracts/bridge.json` 报「已更改」），即双通道同口径；`cli/` 进 GitHub 白名单，并由 `ignore.conf` 的 `/cli` 排除出 Plastic（文本/工具通道例外）。`cli/node_modules/` `cli/dist/` `Assets/StreamingAssets/cli/` 双通道忽略（产物不入库，Q-CLI-02）。白名单仍**不含** `web/` 与 `tools/`：Q-07 的剩余部分待拍板，不要自行建目录冒充已定。
 - `.plastic/` 与 `.git/` 各归各的 VCS，互不在对方通道提交；生成目录（`Library/` `Temp/` `Logs/` `obj/` `UserSettings/` `*.csproj` `*.sln`）仍不进任何通道。
 - 判据：`git status --short` 只出现白名单路径；`git ls-files` 含 `Assets/` `Packages/` `ProjectSettings/` 源文件与配对 `.meta`，不含 `Library/` `Temp/` `*.csproj` `*.sln` `.plastic/`。
 
@@ -54,7 +54,7 @@
 
 - **目录名禁用 `Build` / `build` / `Builds` / `builds`**：文件开头 4 行即无前导斜杠的 `Build` / `build` / `Builds` / `builds`，任意深度匹配，会被 Plastic **静默排除**（红线 9）。
 - 另有 `MemoryCaptures` / `memorycaptures`、`**/Assets/AssetStoreTools`、`/Assets/Plugins/PlasticSCM*`、生成物与工程文件（`*.csproj`、`*.sln`、`*.user`、`*.pdb`、`ExportedObj`、`*.apk` / `*.aab` / `*.app` / `*.unitypackage` 等）、`*.private` 及其 `.meta` / 数字后缀正则、`AddressableAssetsData` 的 `.bin*`、`StreamingAssets/aa*`、`Thumbs.db` / `Desktop.ini` / `.DS_Store*` 等。
-- 文件末尾注释段「GitHub 文本通道（GitHub 管理，Plastic 不纳管）」显式排除：`/.git`、`/.gitignore`、`/.gitattributes`、`/.plan`、`/AGENTS.md`、`/CLAUDE.md`、`/LICENSE`、`/.agents`、`/.github`。该段沿用旧注释标题（当时 GitHub 只管文本），但 2026-11-30 起 GitHub 也管 `Assets/` `Packages/` `ProjectSettings/`，这几类**不在**排除段里——即两侧都管同一批工程文件；`CODEBUDDY.md` 与 `ignore.conf` 未被 Plastic 排除，故也进 Plastic（D-10 已消解）。
+- 文件末尾注释段「GitHub 文本通道（GitHub 管理，Plastic 不纳管）」显式排除：`/.git`、`/.gitignore`、`/.gitattributes`、`/.plan`、`/AGENTS.md`、`/CLAUDE.md`、`/LICENSE`、`/.agents`、`/.github`、`/cli`（`/cli` 2026-12-07 起，`D-20261207-02`；`contracts/` 不在此列，它双通道）。该段沿用旧注释标题（当时 GitHub 只管文本），但 2026-11-30 起 GitHub 也管 `Assets/` `Packages/` `ProjectSettings/`，这几类**不在**排除段里——即两侧都管同一批工程文件；`CODEBUDDY.md` 与 `ignore.conf` 未被 Plastic 排除，故也进 Plastic（D-10 已消解）。
 
 ### 2.3 Plastic 三态与机器级忽略（深坑）
 
@@ -93,7 +93,7 @@
 | `RECORD.md` | PR merge + tag + commit log | 一次逻辑变更一次 PR；说明写 `cs:N`（纯 Unity 变更用 `--allow-empty` 同步版本） |
 | 已拍板口径 | issue + label `decision`（closed） | 编号 `D-YYYYMMDD-NN`；`DECISION.md` 只登记工程级固定口径，逐条以 GitHub issue 为准 |
 
-**本工程尚未建立 issue / milestone 台账**（`AGENTS.md` §6）：上述映射只是**约定**，落地前一律按未决处理，先问负责人；不要因为「有映射」就自行建 issue 冒充已拍板。`Review/01-raw-requirement-deviation.md` 的 D-02（web/tools/contracts 未放行）仍待裁决；D-10（`CODEBUDDY.md` 不在白名单）已随 2026-11-30 口径变更消解。
+**本工程尚未建立 issue / milestone 台账**（`AGENTS.md` §6）：上述映射只是**约定**，落地前一律按未决处理，先问负责人；不要因为「有映射」就自行建 issue 冒充已拍板。`Review/01-raw-requirement-deviation.md` 的 D-02 **剩余部分**（`web/` `tools/` 未放行）仍待裁决——`contracts/` `cli/` 已于 2026-12-07 按 `D-20261207-02` 放行；D-10（`CODEBUDDY.md` 不在白名单）已随 2026-11-30 口径变更消解。
 
 ## 6 当前状态（实读留痕）
 

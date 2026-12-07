@@ -28,6 +28,7 @@
 | 数据从哪来、web 怎么保持一致 | `design/data-source.md` §3~§9 | 资源三链 → `design/assets.md`；manifest 字段 → `data-schema.md` §4.1 | Q-02/04/05/07/09/11 未裁决，按默认值开发并标注 |
 | 资源怎么加载、AB 怎么卸载 | `design/assets.md` §1~§5 | 扩展点 → §6；坑 → `Research/04` §9.4.3 | AA 未实现，调用显式报错 |
 | 要加一条桥消息 / 桥出问题 | `design/bridge.md` §6 消息表 → §9 扩展流程 | 改契约 → `contracts/bridge.json`；严格解析 → §4；降级 → §11；纯 http → §13 | 六处同批（契约源+生成物+两端 handler+登记+文档）；只改一端门禁红 |
+| 要加一条 CLI 命令 / CLI 连不上 / 写场景脚本 | `design/cli.md` §6 命令表 → §13 扩展流程 | 端点与鉴权 → §3/§4；错误码 → §9；降级 → §14；机器词表 → `contracts/bridge.json`（`channel` 字段） | 读到命令表与扩展流程即可停；判定看 `cli` 四方门禁（契约 / TS 生成物 / C# 常量 / 注册表） |
 | 目录/仓库/提交怎么走 | `structure.md` §1 → `repo.md` §1/§2/§3 | 命令直接抄 `AGENTS.md` §5；编码坑 → `repo.md` §4 + `Research/04` §1 | 双通道，无 SVN；按显式路径提交 |
 | 某个决定以前拍过没有 | `DECISION.md` | 逐条决策 → GitHub issue（label `decision`） | 本文件只记工程级固定口径；Q-xx 不是已拍板 |
 | 之前踩过什么坑、怎么防 | `Research/04` §1~§8 → §8 命中优先级 | 要看原文 → `Research/Excerpts/04` E-PIT-NN | 只收「已记录」的坑；未回查项如实标 |
@@ -54,7 +55,8 @@
 | 数据来源、web 一致性、版本戳、哈希对账 | `design/data-source.md` |
 | 资源三链（Default / AB / AA）、缓存键、卸载顺序 | `design/assets.md` |
 | 桥三通道、信封、消息表、降级矩阵、扩展流程 | `design/bridge.md` |
-| 桥消息机器可读契约源 | `../../contracts/bridge.json`（`Assets/` 外，走 GitHub） |
+| 消息机器可读契约源（桥 + CLI 共用语表） | `../../contracts/bridge.json`（`Assets/` 外，GitHub 文本通道） |
+| CLI 控制通道：定位 / 端点 / 命令表 / 错误码 / 场景脚本 | `design/cli.md` |
 | 设计文档索引与写作约定 | `design/README.md` |
 | 历代框架与参考项目调研结论（1~5） | `Research/README.md` → `Research/01`~`05` |
 | 调研逐字原文摘录（静态快照） | `Research/Excerpts/README.md` |

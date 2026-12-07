@@ -233,6 +233,30 @@ function runUiGate() {
 }
 runUiGate();
 
+// 11. cli gate. Rule bodies live in .github/scripts/check-cli.mjs (contract <-> generated TS <-> generated C# <-> handlers).
+// A missing cli/ tree is a failure once the channel is declared: artifacts exist but the gate does not.
+function runCliGate() {
+  const script = '.github/scripts/check-cli.mjs';
+  const abs = join(ROOT, script);
+  if (!existsSync(abs)) {
+    fail(`cli gate script is missing: ${script}`);
+    return;
+  }
+  if (!existsSync(join(ROOT, 'cli'))) {
+    fail('cli/ tree is missing but the cli gate is declared');
+    return;
+  }
+  const res = spawnSync(process.execPath, [abs], { cwd: ROOT, encoding: 'utf8' });
+  const out = `${res.stdout ?? ''}${res.stderr ?? ''}`.trimEnd();
+  if (out) console.log(out.split('\n').map((line) => `  | ${line}`).join('\n'));
+  if (res.status !== 0) {
+    fail(`cli gate failed: node ${script} (exit ${res.status ?? 'null'})`);
+    return;
+  }
+  ok('cli gate passed (contract / ts / c# / handlers / artifacts)');
+}
+runCliGate();
+
 console.log('');
 if (failures.length) {
   console.log(`[FAIL] gate: ${failures.length} blocking issue(s)`);

@@ -3,6 +3,7 @@
     "rootNamespace": "Framework.Tests",
     "references": [
         "Framework.Commen",
+        "Framework.Cli",
         "Framework.Models",
         "Framework.Utils",
         "UnityEngine.TestRunner",

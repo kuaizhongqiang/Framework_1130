@@ -68,6 +68,8 @@
 
 业务消息由业务 / 样例按 §9 扩展流程新增，不写进本表。
 
+CLI 通道复用同一词表：`contracts/bridge.json` 每条消息带 `channel`（`web` / `cli` / `both`），CLI 专属消息为 `log.query` / `log.entries`；`command.result` / `error.report` 的 `code` 是**稳定字符串码**（`DECISION.md` `D-20261207-02`，Q-CLI-03），码表与语义见 `cli.md` §9。
+
 | type | 方向 | kind | 载荷 | 丢失后果 |
 |---|---|---|---|---|
 | `bridge.hello` | 双向（见 D-08） | 握手 | `{protocol, buildId, capabilities[]}` | 按最小能力集 v1 运行 |
@@ -87,7 +89,7 @@
 
 ## 7 契约源与代码生成（G3-04）
 
-- 机器可读真源：`../../../contracts/bridge.json`。每条登记：`type`、`dir`、`kind`、`payload` 形状（字段名/类型/必填）、`frequencyLimit`、`producer` / `consumer` / `onLost`、`sinceVersion`、`permission`（G3-10 预留）。
+- 机器可读真源：`../../../contracts/bridge.json`。每条登记：`type`、`dir`、`kind`、`channel`（`web` / `cli` / `both`）、`payload` 形状（字段名/类型/必填）、`frequencyLimit`、`producer` / `consumer` / `onLost`、`sinceVersion`、`permission`（G3-10 预留）；命令另加 `requiresId` / `resultType`。错误码枚举在顶层 `errorCodes`（字符串码，`D-20261207-02`）。
 - 生成物：C# 常量 + 载荷骨架（放 `Framework.Common`）、TS 联合类型与方向表（放 `web/contracts/`）。
 - 门禁：契约条目 ↔ 生成物 ↔ 两端 handler 注册三方比对；只改一端 FAIL（需求 AC-6 / S3-3）。
 - 目录落点 `[待确认 Q-07]`：`contracts/` 与 `web/` 在 `Assets/` 之外；当前 `.gitignore` 白名单不含它们（偏差 D-02），落地前须补白名单与 Plastic 忽略链。

@@ -26,7 +26,7 @@ Unity 运行时（团结 WebGL，目标）
 
 ## 2 程序集分层与依赖方向
 
-八个 asmdef（`architecture.md` §2 为准，本文只补职责，不复述纪律）：
+九个 asmdef（`architecture.md` §2 为准，本文只补职责，不复述纪律）：
 
 | 程序集 | 目录 | 命名空间 | references | 当前职责 |
 |---|---|---|---|---|
@@ -36,6 +36,7 @@ Unity 运行时（团结 WebGL，目标）
 | `Framework.Interfaces` | `Interfaces/` | `Framework.Interfaces` | 无 | `IData` / `IObj`（无实现） |
 | `Framework.Models` | `Models/` | `Framework.Models` | 无 | `ProjectData → ProjectClip → DataStructure`、`PathConfig` / `SceneStructure` |
 | `Framework.Objects` | `Objects/` | `Framework.Objects` | Interfaces | `InteractiveBase`（`Owner*` 转发 + 注册） |
+| `Framework.Cli` | `Cli/` | `Framework.Cli` | Utils、ServeBase、Commen、Models | CLI 控制通道的 Unity 客户端：`CliAgent`（轮询 / 上报 / 退避 / 单飞）、`ICliTransport`（HttpPoll 基线，Fake 供测试）、`CliBootstrap`（参数 / 环境变量 / 菜单，惰性）。命令注册表不在此（落 `Commen`，Q-CLI-06）；2026-12-07 起建立（`D-20261207-02`） |
 | `Framework.Runtime` | 根 | — | 无 | 空（新脚本落此程序集，放之前先确认） |
 | `Framework.Components` | `Components/` | — | 无 | 空 |
 
@@ -99,7 +100,8 @@ Unity 运行时（团结 WebGL，目标）
 | 步骤机 | `Commen/Steps/` 已落地：三阶段 + 开集条件 + 单点校验 + EditMode 测试 22 项；桥 / UI / 动画未接 | 后接 G3 的 `step.*` 桥映射与任务层 `stepped` 形态 | G1-12 |
 | 资源分派 | `AssetsManager` 空壳 | Default + AB（AA 预留） | G2-06 |
 | 桥 | `ConnectionManager` 空壳 | 三通道 + 注册表 | G3-01~13 |
-| 测试 | 无程序集 | 新建 EditMode 测试程序集 | C-08 |
+| 测试 | `Framework.Tests.EditMode` 已建（步骤机 22 项） | 补 CLI FakeTransport 契约测试 | C-08 |
+| CLI 控制通道 | 无 | `Framework.Cli`（传输）+ `Commen`（命令注册表）+ `cli/`（Node 服务端） | `DECISION.md` `D-20261207-02`（新增口径，不属 G1/G2/G3） |
 
 gap 的完整证据见 `Research/05` §1。
 

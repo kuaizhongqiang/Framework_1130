@@ -1,0 +1,9 @@
+{
+  "name": "editor-smoke",
+  "actions": [
+    { "send": "state.query" },
+    { "assert": { "path": "playing", "equals": true } },
+    { "send": "log.query", "payload": { "since": 0, "level": "all" } },
+    { "send": "task.start", "payload": { "clipId": "demo.intro.c1" }, "expectCode": "not_ready" }
+  ]
+}

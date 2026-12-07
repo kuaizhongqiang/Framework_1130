@@ -15,3 +15,8 @@
 !/Packages/
 !/ProjectSettings/
 !/ui-mockups/
+!/contracts/
+!/cli/
+/cli/node_modules/
+/cli/dist/
+/Assets/StreamingAssets/cli/
