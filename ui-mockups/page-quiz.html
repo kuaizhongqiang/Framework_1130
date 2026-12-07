@@ -24,6 +24,8 @@
 </head>
 <body class="review">
 
+  <div class="k-wrap">
+  <div class="k-ctl" id="kc"></div>
   <div class="browser">
     <div class="browser__chrome">
       <div class="browser__tabs">
@@ -38,70 +40,10 @@
       </div>
     </div>
 
-    <div class="browser__viewport">
-      <div class="screen">
-        <div class="stage">
-          <div class="scene" role="img" aria-label="三维舞台示意：阀门"><i class="o" style="--x:50%;--y:58%;--w:44%;--h:11%;--r:6px;"></i><i class="o" style="--x:50%;--y:44%;--w:15%;--h:20%;--r:48% 48% 40% 40%;"></i><i class="o" style="--x:50%;--y:33%;--w:2.2%;--h:12%;--r:3px;"></i><i class="o o--ring" style="--x:50%;--y:27%;--w:17%;--h:6%;"></i></div>
-          <div class="stage__veil"></div>
-          <div class="stage__dim"></div>
-        </div>
-
-        <div class="quiz-wrap">
-          <header class="quiz-head">
-            <button class="btn btn--sm btn--quiet" type="button">&#8249; 退出考核</button>
-            <span class="appbar__sep"></span>
-            <span class="appbar__crumb">接线判定 <b>· 第 3 题 / 共 10 题</b></span>
-            <span class="appbar__spacer"></span>
-            <span class="tag tag--info">已用时 02:18</span>
-            <span class="tag">单选</span>
-          </header>
-
-          <div class="quiz-body">
-            <div class="quiz-card">
-              <div class="row row--between">
-                <span class="mono muted">demo.quiz.c1.q03</span>
-                <span class="mono muted">1 分</span>
-              </div>
-
-              <h2 class="quiz-stem">在阀门处于关闭状态时，手轮的旋转方向与阀杆的运动关系是？</h2>
-
-              <div class="quiz-options" role="radiogroup" aria-label="选项">
-                <button class="option" type="button" role="radio" aria-checked="false">
-                  <span class="option__key">A</span>
-                  <span>顺时针旋转手轮，阀杆上升，阀门打开</span>
-                </button>
-                <button class="option" type="button" role="radio" aria-checked="true">
-                  <span class="option__key">B</span>
-                  <span>顺时针旋转手轮，阀杆下降，阀芯压紧阀座</span>
-                </button>
-                <button class="option" type="button" role="radio" aria-checked="false">
-                  <span class="option__key">C</span>
-                  <span>旋转方向与阀杆运动无关，只与介质流向有关</span>
-                </button>
-                <button class="option" type="button" role="radio" aria-checked="false">
-                  <span class="option__key">D</span>
-                  <span>逆时针旋转手轮，阀杆下降，阀门关闭</span>
-                </button>
-              </div>
-
-              <div class="note note--brand">判定由 Unity 回传 <span class="mono">quiz.result</span>，页面只负责展示对错，不自行推断。</div>
-            </div>
-          </div>
-
-          <footer class="quiz-foot">
-            <div class="quiz-dots" aria-hidden="true">
-              <i data-s="done"></i><i data-s="done"></i><i data-s="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
-            <div class="row">
-              <button class="btn btn--ghost" type="button">上一题</button>
-              <button class="btn" type="button">标记待定</button>
-              <button class="btn btn--primary" type="button">提交并下一题</button>
-            </div>
-          </footer>
-        </div>
-      </div>
-    </div>
+    <div class="browser__viewport" style="position:relative;aspect-ratio:16/9"><div class="screen k-screen" id="k"></div></div>
   </div>
+  <div class="k-note" id="kn"></div>
+</div>
 
   <details class="rv on-stage"><summary>评审信息</summary><div class="rv__b panel"><dl><dt>面层</dt><dd>整页 · 题库答题</dd><dt>数据</dt><dd>quiz/&lt;id&gt;.json</dd><dt>桥消息</dt><dd><code>quiz.submit（规划）</code> <code>command.result</code> <code>quiz.result（规划）</code></dd><dt>四态</dt><dd><a href="./page-states.html#r-4">四态与降级 &#8250;</a></dd></dl></div></details>
   <div class="review-dock">
@@ -133,5 +75,22 @@
   });
 })();
 </script>
+<script src="./kit.js"></script>
+<script>Kit.mount({
+  nocol: true,
+  states: [['ok', '正常'], ['load', '加载'], ['empty', '空'], ['fail', '失败'], ['deg', '降级']],
+  variants: [
+    { n: '答题中', items: [['quiz']] },
+    { n: '作答反馈', items: [['quiz']] },
+    { n: '长选项', items: [['quiz']] },
+    { n: 'English', items: [['quiz']] }
+  ],
+  notes: [
+    ['web 管什么', '题干、选项、题号导航、计时、键位提示都是 web；数据来自 quiz JSON'],
+    ['判定归谁', '对错由 Unity 通过 quiz.result 回传，页面只展示、不自行推断；缺席时标“待 Unity 判定”（降级态）'],
+    ['层级', '题干 32 px 为第一层；选项 22 px 为第二层；提示与键位 16 px 为第三层'],
+    ['长选项 / English', '选项文字允许换行，行高不变，序号与右侧标记不被挤；English 态整页文案走同一套结构'],
+    ['键盘', '数字键 1–4 选择，Enter 提交并下一题，左箭头上一题，F 标记待定；打开“键盘顺序”可看 Tab 顺序'],
+    ['消息', 'quiz.submit（规划）、command.result、quiz.result（规划）；对应 page-states 第 5 行']] });</script>
 </body>
 </html>

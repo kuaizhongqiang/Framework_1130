@@ -26,6 +26,8 @@
 </head>
 <body class="review">
 
+  <div class="k-wrap">
+  <div class="k-ctl" id="kc"></div>
   <div class="browser">
     <div class="browser__chrome">
       <div class="browser__tabs">
@@ -40,88 +42,10 @@
       </div>
     </div>
 
-    <div class="browser__viewport">
-      <div class="screen">
-        <div class="cover">
-          <header class="appbar appbar--flat" style="padding-inline:var(--sp-32)">
-            <button class="btn btn--sm btn--quiet" type="button">&#8249; 主菜单</button>
-            <span class="appbar__sep"></span>
-            <span class="appbar__crumb">低压电气基础 <b>· 结果表格</b></span>
-            <span class="appbar__spacer"></span>
-            <div class="appbar__right">
-              <span class="mono muted">数据来自 tables/lv-basic.json</span>
-              <button class="btn btn--sm" type="button">导出 CSV</button>
-              <button class="btn btn--sm" type="button">打印</button>
-            </div>
-          </header>
-
-          <div class="cover__body">
-            <div class="res-head" style="margin-bottom:var(--sp-24)">
-              <div>
-                <p class="eyebrow">Results</p>
-                <h2 class="res-title" style="margin-top:var(--sp-8)">02 · 低压电器</h2>
-                <p class="res-sub">6 个片段 · 最近更新 2026-12-01 09:12 · 回填由 Unity 回传后写入</p>
-              </div>
-              <div class="res-stats">
-                <div class="stat"><span class="stat__num stat__num--brand">78</span><span class="stat__label">平均分</span></div>
-                <div class="stat"><span class="stat__num">4 / 6</span><span class="stat__label">已完成</span></div>
-                <div class="stat"><span class="stat__num">21<small style="font-size:var(--fs-13);color:var(--fg-3)">m</small></span><span class="stat__label">累计用时</span></div>
-              </div>
-            </div>
-
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>片段</th><th>形态</th><th>步骤</th><th>得分</th><th>用时</th><th>尝试</th><th>状态</th><th>完成时间</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class="table__cell-strong">器件展示 · 阀门</td><td>stepped</td><td class="num">2 / 3</td><td class="num">—</td><td class="num">04:12</td><td class="num">1</td>
-                    <td><span class="cell-state" data-s="run">进行中</span></td><td class="num">—</td>
-                  </tr>
-                  <tr>
-                    <td class="table__cell-strong">结构认知 · 断路器</td><td>static</td><td class="num">2 / 2</td><td class="num">100</td><td class="num">03:40</td><td class="num">1</td>
-                    <td><span class="cell-state" data-s="ok">已完成</span></td><td class="num">11-30 16:22</td>
-                  </tr>
-                  <tr>
-                    <td class="table__cell-strong">原理演示 · 接触器</td><td>browse</td><td class="num">0 / 4</td><td class="num">—</td><td class="num">—</td><td class="num">0</td>
-                    <td><span class="cell-state">未开始</span></td><td class="num">—</td>
-                  </tr>
-                  <tr>
-                    <td class="table__cell-strong">考核 · 接线判定</td><td>quiz</td><td class="num">10 / 10</td><td class="num">86</td><td class="num">07:55</td><td class="num">2</td>
-                    <td><span class="cell-state" data-s="ok">已完成</span></td><td class="num">11-29 10:04</td>
-                  </tr>
-                  <tr>
-                    <td class="table__cell-strong">故障排查 · 短路</td><td>stepped</td><td class="num">4 / 5</td><td class="num">62</td><td class="num">05:31</td><td class="num">1</td>
-                    <td><span class="cell-state" data-s="warn">未通过</span></td><td class="num">11-28 14:47</td>
-                  </tr>
-                  <tr>
-                    <td class="table__cell-strong">综合练习 · 配电柜</td><td>stepped</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">0</td>
-                    <td><span class="cell-state" data-s="warn">暂未开放</span></td><td class="num">—</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="row row--between" style="margin-top:var(--sp-16)">
-              <span class="mono muted">共 6 条 · 表格只读，写回由 result.form 触发</span>
-              <span class="mono muted">打印口径：A4 横向 · 隐藏操作列</span>
-            </div>
-          </div>
-
-          <footer class="cover__foot">
-            <span class="mono muted">空态：无记录时显示「暂无结果」，不显示空表格</span>
-            <div class="row">
-              <button class="btn btn--ghost" type="button">返回单元</button>
-              <button class="btn btn--primary" type="button">进入下一片段</button>
-            </div>
-          </footer>
-        </div>
-      </div>
-    </div>
+    <div class="browser__viewport" style="position:relative;aspect-ratio:16/9"><div class="screen k-screen" id="k"></div></div>
   </div>
+  <div class="k-note" id="kn"></div>
+</div>
 
   <details class="rv on-stage"><summary>评审信息</summary><div class="rv__b panel"><dl><dt>面层</dt><dd>整页 · 结果表格</dd><dt>数据</dt><dd>tables/&lt;id&gt;.json</dd><dt>桥消息</dt><dd><span>无，读同一份 JSON（回填类消息为规划）</span></dd><dt>四态</dt><dd><a href="./page-states.html#r-5">四态与降级 &#8250;</a></dd></dl></div></details>
   <div class="review-dock">
@@ -147,5 +71,20 @@
   });
 })();
 </script>
+<script src="./kit.js"></script>
+<script>Kit.mount({
+  nocol: true,
+  states: [['ok', '正常'], ['load', '加载'], ['empty', '空'], ['fail', '失败'], ['deg', '降级']],
+  variants: [
+    { n: '结果表', items: [['table']] },
+    { n: 'English', items: [['table']] }
+  ],
+  notes: [
+    ['web 管什么', '整张表是 web，只读；数据来自 tables JSON，回填由 Unity 的结果表单写入后再显示'],
+    ['数字对齐', '得分、用时、尝试数右对齐并用等宽数字，竖着读不会错位'],
+    ['空态', '无记录时显示“暂无结果”，不显示空表格'],
+    ['失败', '回填被拒时逐格标红并点名字段，已填内容保留'],
+    ['降级', '宿主不支持打印时按钮置灰并写明原因；导出仍可用'],
+    ['消息与四态', '无桥消息；回填类消息为规划；对应 page-states 第 6 行']] });</script>
 </body>
 </html>

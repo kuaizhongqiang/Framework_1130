@@ -26,6 +26,8 @@
 </head>
 <body class="review">
 
+  <div class="k-wrap">
+  <div class="k-ctl" id="kc"></div>
   <div class="browser">
     <div class="browser__chrome">
       <div class="browser__tabs">
@@ -40,92 +42,10 @@
       </div>
     </div>
 
-    <div class="browser__viewport">
-      <div class="screen">
-        <div class="cover">
-          <header class="appbar appbar--flat" style="padding-inline:var(--sp-32)">
-            <button class="btn btn--sm btn--quiet" type="button">&#8249; 返回实训</button>
-            <span class="appbar__sep"></span>
-            <span class="appbar__crumb">知识库 <b>· 低压电器 / 阀门</b></span>
-            <span class="appbar__spacer"></span>
-            <div class="appbar__right">
-              <span class="tag tag--plain">纯前端 · 不经过桥</span>
-              <button class="btn btn--sm" type="button">收藏</button>
-            </div>
-          </header>
-
-          <div class="cover__body">
-            <div class="kb">
-              <nav class="kb__toc" aria-label="目录">
-                <p class="eyebrow" style="margin-bottom:var(--sp-8)">目录</p>
-                <a href="#" aria-current="true">1 · 阀门的作用</a>
-                <a href="#">2 · 阀体与阀座</a>
-                <a href="#">3 · 阀杆与手轮</a>
-                <a href="#">4 · 开闭方向</a>
-                <a href="#">5 · 常见故障</a>
-                <div class="divider"></div>
-                <p class="eyebrow" style="margin-bottom:var(--sp-8)">关联</p>
-                <a href="./page-session.html">器件展示 · 阀门</a>
-                <a href="./page-doc.html">图文模块 · 结构剖面</a>
-              </nav>
-
-              <div style="display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:var(--sp-32); align-items:start">
-                <article class="prose">
-                  <div>
-                    <p class="eyebrow">Knowledge / valve</p>
-                    <h1 style="margin-top:var(--sp-8)">阀门：用一块阀芯控制通路</h1>
-                    <p class="kb__lead" style="margin-top:var(--sp-8)">阅读约 4 分钟 · 更新于 2026-11-28 · 内容 id <span class="mono">kb.valve.intro</span></p>
-                  </div>
-
-                  <h2>1 · 阀门的作用</h2>
-                  <p>阀门是管路系统里最基本的控制元件。它通过改变阀芯与阀座的相对位置，<strong>截断、接通或调节</strong>介质流量。低压电气实训里出现阀门，通常是为了讲清楚「机械动作如何被电气信号驱动」这条链路。</p>
-
-                  <h2>2 · 阀体与阀座</h2>
-                  <p>阀体是承压外壳，阀座是密封面。介质从一侧进入，绕过阀芯后从另一侧流出。阀座与阀芯的接触面越紧密，关闭时的泄漏量越小。</p>
-                  <ul>
-                    <li>阀体材质决定耐压与耐腐蚀等级</li>
-                    <li>阀座密封面通常堆焊硬质合金</li>
-                    <li>法兰用于与管道对接，螺栓预紧力要均匀</li>
-                  </ul>
-
-                  <h2>3 · 阀杆与手轮</h2>
-                  <p>阀杆把手轮的旋转变成阀芯的直线运动。梯形螺纹把扭矩转换成推力，因此<strong>手轮转一圈，阀杆只移动一个螺距</strong>。这也解释了为什么大口径阀门需要转很多圈才能全开。</p>
-
-                  <div class="note note--brand">在三维画面里点选手轮，右侧「当前对象」会显示节点名与材质；这些字段来自数据文件，不是页面写死的。</div>
-
-                  <h2>4 · 开闭方向</h2>
-                  <p>手轮顺时针旋转时，阀杆下降，阀芯压紧阀座，通路关闭。逆时针则相反。现场操作前要先确认阀门的开关方向标识，避免误操作。</p>
-                </article>
-
-                <aside class="kb__aside">
-                  <div class="panel panel--solid panel--tight">
-                    <div class="panel__head"><h3 class="panel__title">本篇信息</h3></div>
-                    <div class="kv">
-                      <div class="kv__row"><span class="kv__key">内容 id</span><span class="kv__val">kb.valve.intro</span></div>
-                      <div class="kv__row"><span class="kv__key">字数</span><span class="kv__val">1 240</span></div>
-                      <div class="kv__row"><span class="kv__key">更新</span><span class="kv__val">2026-11-28</span></div>
-                      <div class="kv__row"><span class="kv__key">来源</span><span class="kv__val">本地</span></div>
-                    </div>
-                  </div>
-
-                  <div class="card card--flat">
-                    <h3 class="card__title" style="font-size:var(--fs-14)">接着看</h3>
-                    <p class="card__sub">回到实训片段，在三维画面里对照阀杆与手轮的连接位置。</p>
-                    <a class="btn btn--primary btn--sm" href="./page-session.html">回到实训</a>
-                  </div>
-                </aside>
-              </div>
-            </div>
-          </div>
-
-          <footer class="cover__foot">
-            <span class="mono muted">知识页不读写业务数据，不占桥通道</span>
-            <div class="row"><button class="btn btn--ghost" type="button">上一篇</button><button class="btn" type="button">下一篇</button></div>
-          </footer>
-        </div>
-      </div>
-    </div>
+    <div class="browser__viewport" style="position:relative;aspect-ratio:16/9"><div class="screen k-screen" id="k"></div></div>
   </div>
+  <div class="k-note" id="kn"></div>
+</div>
 
   <details class="rv on-stage"><summary>评审信息</summary><div class="rv__b panel"><dl><dt>面层</dt><dd>整页 · 知识</dd><dt>数据</dt><dd>knowledge/index.json</dd><dt>桥消息</dt><dd><span>无，读同一份 JSON（回填类消息为规划）</span></dd><dt>四态</dt><dd><a href="./page-states.html#r-6">四态与降级 &#8250;</a></dd></dl></div></details>
   <div class="review-dock">
@@ -151,5 +71,21 @@
   });
 })();
 </script>
+<script src="./kit.js"></script>
+<script>Kit.mount({
+  nocol: true,
+  states: [['ok', '正常'], ['load', '加载'], ['empty', '空'], ['fail', '失败'], ['deg', '降级']],
+  variants: [
+    { n: '中文', items: [['knowledge']] },
+    { n: 'English', items: [['knowledge']] },
+    { n: '超长文案', items: [['knowledge']] }
+  ],
+  notes: [
+    ['纯前端', '知识页不读写业务数据、不占桥通道；内容来自 knowledge JSON'],
+    ['阅读层级', '标题 46 → 小节标题 28 → 正文 21，行高 1.9，行宽限制在约 46 字，避免一行过长'],
+    ['超长文案', '正文区滚动，底部渐隐并显示滚动条；目录高亮应随滚动更新（此处只示意）'],
+    ['English', '目录、标题、正文、右栏全部换语言，布局不变；按钮宽度随文案自适应'],
+    ['降级', '图片缺失时图位换成说明块并保留图注，正文照常'],
+    ['键盘', '目录与关联项均可 Tab 到达；打开“键盘顺序”可看顺序']] });</script>
 </body>
 </html>
