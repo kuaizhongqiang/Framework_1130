@@ -1,7 +1,10 @@
 {
     "name": "Framework.Components",
     "rootNamespace": "Framework.Runtime",
-    "references": [],
+    "references": [
+        "Framework.Interfaces",
+        "Framework.Models"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
