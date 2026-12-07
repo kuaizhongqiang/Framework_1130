@@ -15,7 +15,7 @@ namespace Framework.Common.Managers
         protected override IEnumerator DelayInit()
         {
             yield return null;
-
+            isInit = true;
         }
     }
 }

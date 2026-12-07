@@ -49,6 +49,19 @@
 
 另：跳转必须能让正在 `Waiting` 的条件退出（标志进 `WaitUntilOrForceComplete`），否则嵌套迭代器里外层「每帧检查」永远轮不到；`stepId` 唯一性在参考项目三份实现里都没有运行期校验，本工程用 `StepValidationSession` 单点校验（含跨 clip）。
 
-## 9 更多坑
+## 9 场景结构（两段式启动链）
+
+参考 0802 / VRF / Rehab 三工程实测，以下四条是新建场景时最容易踩的：
+
+| 坑 | 现象 | 规避 |
+|---|---|---|
+| 内容场景重复放 Camera / EventSystem | `Manager` 被 `SingletonGlobalMgr` 整体 `DontDestroyOnLoad`，其中已含相机；内容场景再放一份 → 双相机、UI 事件双投 | 相机 / 灯光 / EventSystem 只放 `01_Setup` 的 `Manager`；内容场景只放 `ContentRoot` |
+| 场景没进 BuildSettings 又没登记 AA | `LoadSceneAsync` 返回 null，WebGL 白/黑屏且无报错 | `Setup` 对 `operation == null` 显式 `Log.Error`；两个场景都进 `EditorBuildSettings` |
+| 卸载启动场景后继续用 `Setup` | `UnloadSceneAsync` 会销毁本组件，挂在本场景上的协程一起中断 | 卸载后直接 `yield break`；后续流程挂到常驻 `Manager` 或 `SceneManager` 管理器上 |
+| 用 `LoadScene(Single)` 切内容场景 | 单场景加载会摧毁常驻管理器（相机、EventSystem、7 个管理器全丢） | 切内容场景只能「先 Additive 加载新的、再卸载旧的」 |
+
+另：`Setup` 用 `SingletonGlobalMgr<T>.Exists && Instance.IsInit` 等待，缺挂载时**不会**触发自动创建，而是逐项等满 `initTimeoutSeconds`；这是有意的（配置错误要暴露成 Error，而不是让 `Instance` 偷偷建一个没有序列化配置的实例）。7 个管理器的 `DelayInit` 已在 2026-12-07 置 `isInit = true`。
+
+## 10 更多坑
 
 跨项目已记录坑（50+ 条，含编码 / 版本控制 / Unity / WebGL-AA / 桥 / 事件数据配置 / 流程八类）见 `Research/04-已知坑与未决项.md`；其中「最可能命中本工程」的排序见该文 §8 与 §9.9，原文摘录见 `Research/Excerpts/04-坑与决策.md` E-PIT-NN。

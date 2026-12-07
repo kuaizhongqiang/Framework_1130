@@ -58,7 +58,8 @@ Framework_1130 是**第五代框架工作区**，不是业务项目。工作副�
 - **7 个管理器空壳**：`DataManager`、`SceneManager`、`AssetsManager`、`AddressableManager`、`ConnectionManager`、`CameraManager`、`InteractiveManager`；`DelayInit` 仅 `yield return null`，均未置 `isInit = true`。
 - **`Interfaces/IData.cs` 无实现**：`AssemblyData` / `GetData` / `SaveData` / `ValidateData` 四方法仅有签名。
 - **EventBus 已落盘（2026-12-01 更新）**：`Commen/Events/EventBus.cs`（泛型 + 快照优化）与 `CoreEvent.cs`，命名空间 `Framework.Common.Events`；调研期（2026-11-30）报告记的「无 EventBus」是当时快照。
-- **无 Controller、无步骤机、无测试程序集**；test-framework 仅为 manifest 残留声明。7 个管理器已从 `Commen/` 根移入 `Commen/Managers/`（同一程序集，命名空间不变）。
+- **无 Controller**；步骤机（G1-12）与 EditMode 测试程序集已于 2026-12-07 落盘（见 `design/steps.md`、`architecture.md` §4）。7 个管理器已从 `Commen/` 根移入 `Commen/Managers/`（同一程序集，命名空间不变），`DelayInit` 已置 `isInit`。
+- **场景结构已建立**（2026-12-07）：`01_Setup`（启动）+ `02_MainContent`（内容），两段式启动链；旧 `SampleScene` 已移除，见 `architecture.md` §3.1。
 - **无 WebGL / AssetBundle 出包流程**，无 `BuildTools/` 目录；AA 未安装。数据层只有 `ProjectData → List<ProjectClip> → List<DataStructure>` 容器与硬编码路径常量，无来源抽象与 web 契约。
 
 结论：三大目标的基础设施尚未落地，与第五代之前的四代相比未携带 EventBus、Controller、步骤机、开集注册与测试体系。
