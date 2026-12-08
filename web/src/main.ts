@@ -3,6 +3,8 @@ import '@ds/tokens.css';
 import '@ds/components.css';
 import '@ds/_shell.css';
 import './styles/app.css';
+import './styles/assistant.css';
+import { mountAssistant } from './assistant';
 import { createShell } from './app/shell';
 import { createSessionStore, type SessionState } from './stores/state';
 import { createCliProxy } from './unity/cliProxy';
@@ -55,6 +57,17 @@ const requested = params.get('view') as ViewId | null;
 const initial: ViewId = requested && requested in REGISTRY ? requested : 'boot';
 mountView(shell.viewRoot, initial, ctx);
 
+const assistant = mountAssistant({
+  canvas: shell.canvas,
+  viewRoot: shell.viewRoot,
+  views: Object.keys(REGISTRY),
+  navigate: (view) => {
+    if (view in REGISTRY) mountView(shell.viewRoot, view as ViewId, ctx);
+  },
+  state: () => store.get(),
+  sendCommand: (type, payload, timeoutMs) => session.sendCommand(type, payload, timeoutMs),
+});
+
 window.addEventListener('pagehide', () => session.bridge.flush());
 
 // Diagnostics for acceptance (browser console / CLI): current view + bridge counters.
@@ -73,4 +86,5 @@ session.bridge.on('state.snapshot', (envelope) => {
   command: (type: string, payload: Record<string, unknown> = {}) => session.sendCommand(type, payload),
   query: () => session.send('state.query', {}),
   snapshot: () => lastSnapshot,
+  assistant: (open = true) => assistant.toggle(open),
 };
