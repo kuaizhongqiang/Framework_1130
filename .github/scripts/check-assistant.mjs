@@ -168,6 +168,11 @@ export function checkEventEmission(contract, files, read = readMaybe, allow = ['
 export function checkKnowledgeRoots(config, isBanned, read = readMaybe) {
   const problems = [];
   const roots = config?.knowledge?.roots ?? [];
+  // A fresh install must see the shipped knowledge/ assets (issue #59): an empty default
+  // root is a blocking issue, not an empty loop that silently passes.
+  if (roots.length === 0) {
+    problems.push('default knowledge roots are empty: fresh installs would answer kb_miss for every query');
+  }
   for (const root of roots) {
     if (typeof root?.path !== 'string') continue;
     if (isBanned(root.path)) problems.push(`knowledge root "${root.path}" points into a banned tree (Docs/contracts/Assets/Library/.plastic)`);

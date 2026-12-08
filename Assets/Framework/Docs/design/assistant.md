@@ -222,7 +222,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 
 - **责任划分**：内容由编辑者写；框架只做**路径管理 + 文件级检索**，不规定格式、不替编辑者写文案。
 - **资产根**：`config.knowledge.roots[] = {id, path, include[], maxFileBytes}`；启动解析绝对路径，`/v1/health` 只回 `id + fileCount`。
-- **默认根**：仓库根 `knowledge/`（开发默认）；发布态由配置指向外部目录。
+- **默认根**：`DEFAULTS.knowledge.roots = [{id:'main', path:'knowledge', include:['**/*.md','**/*.txt','**/*.json'], maxFileBytes:2MB}]`（#59）。相对路径先按配置目录解析，再回退仓库/资源根；目录不存在只记 `missing: true`、`fileCount: 0`，不报错。打包壳通过 `extraResources` 把 `knowledge/` 放到 `resources/knowledge`，因此发布态同一条相对路径也能命中。`config.json` 里写了 `knowledge.roots` 时整体覆盖默认值。
 - **默认禁止作根**：`Docs/`、`contracts/`、`Assets/`、`.plastic/`、`Library/`。判定是**任一路径段**命中（`Assets/Framework/Docs/design/sub` 这类深层嵌套也拒）；`temp` / `logs` 不在名单里，避免误杀 `%TEMP%` 下的开发与测试根。根内遍历与读取都不跟随逃逸链接。
 - **命中后的行为**：`loadConfig` 阶段丢弃该根并记入 `knowledge.rejectedRoots`，**服务照常启动**（该根不参与检索），`/v1/health` 的 `knowledge.rejected` 可见；门禁只对「**默认配置**指向禁目录」判红（运行时配置在仓库外，门禁看不到）。
 - **三个工具**：
@@ -279,7 +279,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 
 ## 10 用量
 
-- 每次模型请求读端点 `usage`；记录 `in` / `out` / `cacheHit` / `cacheMiss`；缺失时按字符估算并标 `estimated:true`。多步回合**每个模型请求各发一次** `usage` 事件，`message.done.usage` 是本回合合计。
+- 每次模型请求读端点 `usage`；记录 `in` / `out` / `cacheHit` / `cacheMiss`；缺失时按字符估算并标 `estimated:true`。`message.done.usage` 是**同形状**的四项合计（任一步估算则合计标 `estimated:true`），并带 `cachePolicyVersion`（与 `/v1/health` 同源，#60）。多步回合**每个模型请求各发一次** `usage` 事件，`message.done.usage` 是本回合合计。
 - 落盘分两处：会话内逐条 `usage` 事件（JSONL，`/v1/session/:id/usage` 汇总）；跨会话账本 `usage.json`（`totals` / `byModel` / `byDay`，`GET /v1/usage`）。账本是全局累计，删会话不回退。
 - `credit` 为整数 micro-credit：`round((in/1000*inRate + out/1000*outRate) * multiplier * 1e6)`；`pricing` 全 0 时恒为 0（计量关闭，接口保留）。
 - **默认不拦截**：`quota.mode = none` 或 `limitCredit = 0` 时 `quotaEnforcement().enforced === false`，`assistant.quota_exceeded` 不产生。只有 `mode = session|daily` 且 `limitCredit > 0` 才在开轮前检查余额并在耗尽时回 429。
@@ -312,6 +312,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 - P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，任一路径段禁目录校验，P10.4 收紧）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
+- P10.7 2026-12-08 复查第三轮（#59 #60 #45）：① 默认知识根落地——`DEFAULTS.knowledge.roots` 指向 `knowledge/`，打包 `extraResources` 带上 `knowledge/`，门禁新增「默认根不得为空」并在自检里覆盖；② `message.done.usage` 补齐 `cacheHit`/`cacheMiss`/`estimated` 并与 `cachePolicyVersion` 同帧，面板显示回合合计（A-AS-9 可只用 `message.done` 判定）；③ 面板按钮与样张三处文案统一为「本页面实例允许」，样张删除「写 allow 事件」的错误说明。assistant 99 / web 44 全绿。
 - P10.6 2026-12-08 超时与未知结果（#53，含桥词表允许扩展）：页面超时改报 `value.unknown` 并保留底层 promise，桥真正返回后补发 `tool-result`；服务端新增 `limits.toolResultGraceMs`（默认 30s）接受延迟回执并记 `tool.late`；本回合后续运行态写入一律 `permission_denied`（`exec:'server'`，页面不执行）；页面按 `(tool,args)` 生成稳定 `commandId`，`ConnectionManager` 缓存最近 64 条回执（5 分钟）对重复 id 直接回缓存，不再二次执行。新增 3 + 6 例测试，assistant 97 / web 44 全绿。
 - P10.5 2026-12-08 剩余四条评审 issue 收口：① 截图开关单轨——新增 `POST /v1/settings`，面板开关写服务端、删本地 `localStorage` 权威（#39）；② 上下文预算——新增 `tokens.mjs` 保守估算，开轮预检超窗回 `context_overflow` 且不发请求，步数上限改用 `assistant.step_limit`，`session.window()` 暴露 `shifted` 并由 `message.done.windowShifted` 上报（#44）；③ 面板加「新会话」按钮，「本页面实例允许」改为页面实例级并写明不落盘、不跨刷新（#45）；④ `present` 降为可选（页面按 `name+args` 自渲染）；`ui.snapshot` 实现 `detail`/`value`/`state` 与节点+字节双上限、`truncated` 真实值；health 的 `builtAt` 改为真实扫描时间（#50）。
 - P10.4 2026-12-08 评审整改（GitHub #39 之外的一批）：① `Host` 必须 loopback、无 Origin 显式视为本机进程（#52）；② 密钥不再进 config，按 `providers.*.apiKeyEnv` 读环境（#47）；③ env 派生 provider 默认 `input:['text']`，`ASSISTANT_INPUT` 才加 `image`；无图能力的模型调 `ui.screenshot` 由服务端直接回 `image_unsupported` 且页面不执行（#46）；④ 工具步文本不再重复写进会话日志（#40）；⑤ `message.done.sources` 汇总 `kb.*` 命中（相对路径、去重、≤10 条）（#42）；⑥ 实现 `image.taken`（只含元信息，页面卡片显示尺寸/体积）（#41）；⑦ 禁目录改为**任一路径段**命中且只有一份实现（#49）；⑧ 门禁补三条负例（事件未发出 / 禁目录根 / 页面工具缺实现）并把 `registries.webTools` 指向 `executor.ts`（#48）；⑨ 页面超时回报 `value.unknown` 并在提示词写明「timeout 禁止自动重试」（#53）；⑩ 页面把 `bridge` 真实状态随 `POST /v1/chat` 上送，`[context] bridge=` 不再恒为 off（#43）。
@@ -327,7 +328,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 
 | 项 | 当前值 |
 |---|---|
-| 用例 | `cd assistant; node --test` → **97 例**；`cd web; npm run test` → 44 例；`cd desktop; npm run test` → 13 例 |
+| 用例 | `cd assistant; node --test` → **99 例**；`cd web; npm run test` → 44 例；`cd desktop; npm run test` → 13 例 |
 | 门禁 | `node .github/scripts/check.mjs` 全绿（含 assistant 自检 12 类负例） |
 | 端点 | 12 个（含 `POST /v1/voice/speak`） |
 | 工具 | 16 个（`vision.enabled=false` 时模型可见 15 个） |

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { activeModel } from './config.mjs';
 import { contextMessage } from './context.mjs';
 import { systemMessage } from './prompt.mjs';
-import { visibleTools } from './request.mjs';
+import { cachePolicyVersion, visibleTools } from './request.mjs';
 import { TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
 import { contextBudget, estimateTokens } from './tokens.mjs';
 import { RUNTIME_WRITERS } from './tools/executors.mjs';
@@ -423,12 +423,26 @@ export function createTurnRunner({
     if (output.length > 0 && !lastHadTool) {
       sessions.append(sessionId, { type: 'assistant', text: output, turnId, finishReason });
     }
+    // One shape for both `usage` events and the turn total (issue #60): four counters plus
+    // `estimated` (true when any contributing request had to estimate).
     const totals = usageEvents.reduce(
-      (sum, entry) => ({ in: sum.in + (entry.in ?? 0), out: sum.out + (entry.out ?? 0) }),
-      { in: 0, out: 0 },
+      (sum, entry) => ({
+        in: sum.in + (entry.in ?? 0),
+        out: sum.out + (entry.out ?? 0),
+        cacheHit: sum.cacheHit + (entry.cacheHit ?? 0),
+        cacheMiss: sum.cacheMiss + (entry.cacheMiss ?? 0),
+        estimated: sum.estimated || entry.estimated === true,
+      }),
+      { in: 0, out: 0, cacheHit: 0, cacheMiss: 0, estimated: false },
     );
 
-    writer.write('message.done', { finishReason, usage: totals, sources, ...(windowShifted ? { windowShifted: true } : {}) });
+    writer.write('message.done', {
+      finishReason,
+      usage: totals,
+      sources,
+      cachePolicyVersion: cachePolicyVersion(config),
+      ...(windowShifted ? { windowShifted: true } : {}),
+    });
     writer.end();
     return { turnId, finishReason, text: output };
   }

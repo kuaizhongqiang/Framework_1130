@@ -228,13 +228,13 @@
             <div class="as-msg as-msg--bot">准备跳到第 2 进程第 3 步，会改变当前进度。</div>
             <div class="as-confirm">
               <div class="as-confirm__q">允许这次操作吗？</div>
-              <div class="as-confirm__acts"><button class="btn btn--sm btn--primary" type="button">允许一次</button><button class="btn btn--sm btn--ghost" type="button">本会话允许</button><button class="btn btn--sm btn--quiet" type="button">拒绝</button></div>
+              <div class="as-confirm__acts"><button class="btn btn--sm btn--primary" type="button">允许一次</button><button class="btn btn--sm btn--ghost" type="button">本页面实例允许</button><button class="btn btn--sm btn--quiet" type="button">拒绝</button></div>
             </div>
           </div>
-          <div class="as-panel__foot"><div class="as-tools"><span>本会话允许只锁工具名</span><span>不按参数放宽</span></div></div>
+          <div class="as-panel__foot"><div class="as-tools"><span>本页面实例允许只锁工具名</span><span>不按参数放宽</span></div></div>
         </div>
       </div>
-      <p class="as-demo__note">拒绝回 <span class="mono">permission_denied</span>；「本会话允许」写 allow 事件，会话结束即失效。</p>
+      <p class="as-demo__note">拒绝回 <span class="mono">permission_denied</span>；「本页面实例允许」只存页面内存，刷新或点「新会话」即失效（不写 JSONL）。</p>
     </section>
 
     <section class="as-demo">
