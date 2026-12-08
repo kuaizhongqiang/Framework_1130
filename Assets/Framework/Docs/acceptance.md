@@ -37,7 +37,7 @@
 | A-AS-6 | 「资料里搜一下 XX」 | `kb.search` 命中带行号；越界/穿越回 `kb_denied` |
 | A-AS-7 | 「画面上现在是什么」 | 面板开关调用 `POST /v1/settings` 改写服务端 `vision.enabled`：关时 `health.toolsVisible=15` 且工具不出现、调用回 `tool_not_permitted`；开时 `toolsVisible=16`，`image.taken` 回报尺寸/体积并用画面作答 |
 | A-AS-8 | 开语音后提问 | 只朗读最终回答（DeepSeek TTS `stella`，`/v1/voice/speak` 回 200 `audio/wav`）；发新消息或点停止即中断；`voice.enabled=false` 时端点回 403 且面板开关置灰 |
-| A-AS-9 | 同会话连续 5 轮 | 第 2 轮起 `usage.cacheHit > 0`，`cachePolicyVersion` 不变 |
+| A-AS-9 | 同会话连续 5 轮 | 只看 `message.done` 即可判定：第 2 轮起 `usage.cacheHit > 0`，`cachePolicyVersion` 与 `/v1/health` 一致且各轮不变；`windowShifted:true` 的轮次不计入缓存判据 |
 | A-AS-10 | 中途「停止」/ 端点 401 / 429 / 工具超时 | 流中断且给出稳定 code；响应与日志里没有密钥、没有本机绝对路径；工具超时回报 `value.unknown`，桥 9 秒后返回时补发 `tool.late`，期间再调任何运行态工具都被 `permission_denied`（不会出现第二次 `step.next`） |
 
 取证：面板内可见的 code + `/v1/usage` 数字 + `assistant`/`web`/`desktop` 三处测试输出；口头结论不算。

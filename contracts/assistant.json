@@ -35,7 +35,7 @@
     { "name": "tool.result", "payload": "{callId, outcome, code, value?, presentation?}" },
     { "name": "usage", "payload": "{in, out, cacheHit, cacheMiss, model, estimated?}" },
     { "name": "image.taken", "payload": "{callId, mimeType, bytes, width, height}" },
-    { "name": "message.done", "payload": "{finishReason, usage, sources:[{root,path,line}], windowShifted?}" },
+    { "name": "message.done", "payload": "{finishReason, usage:{in,out,cacheHit,cacheMiss,estimated}, cachePolicyVersion, sources:[{root,path,line}], windowShifted?}" },
     { "name": "error", "payload": "{code, message}" },
     { "name": "keepalive", "payload": "{}" }
   ],

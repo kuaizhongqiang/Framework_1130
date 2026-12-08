@@ -219,7 +219,7 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
       };
       actions.append(
         make('允许一次', 'allow-once', 'btn--primary'),
-        make('本会话允许', 'allow-session', 'btn--ghost'),
+        make('本页面实例允许', 'allow-session', 'btn--ghost'),
         make('拒绝', 'deny', 'btn--quiet'),
       );
       box.append(question, actions);
@@ -378,7 +378,7 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
         const output = Number(frame.data.out ?? 0);
         const hit = Number(frame.data.cacheHit ?? 0);
         usageBox.hidden = false;
-        usageBox.textContent = `本轮 in ${input} / out ${output} / cache ${hit}`;
+        usageBox.textContent = `本轮 in ${input} / out ${output} / cache hit ${hit}`;
         return;
       }
       case 'error': {
@@ -396,6 +396,14 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
           .filter((entry) => typeof entry.path === 'string')
           .slice(0, 5)
           .map((entry) => `knowledge/${String(entry.path)}:${Number(entry.line ?? 0)}`);
+        // Turn total (all steps), not just the last request (issue #60).
+        const turnUsage = frame.data.usage as Record<string, number> | undefined;
+        if (turnUsage) {
+          usageBox.hidden = false;
+          usageBox.textContent = `本轮合计 in ${Number(turnUsage.in ?? 0)} / out ${Number(turnUsage.out ?? 0)} / cache hit ${Number(
+            turnUsage.cacheHit ?? 0,
+          )} / miss ${Number(turnUsage.cacheMiss ?? 0)}${turnUsage.estimated ? ' / 估算' : ''}`;
+        }
         if (cites.length) addLine('ai-note', `依据：${cites.join(' · ')}`);
         if (frame.data.windowShifted === true) addLine('ai-note', '上下文已裁剪到最近若干轮，建议点「新会话」以保持缓存命中');
         if (reason === 'cancelled') addLine('ai-note', '已停止');

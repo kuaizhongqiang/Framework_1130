@@ -29,7 +29,21 @@ export const DEFAULTS = {
     maxTurns: 40,
   },
   tools: { defaultPolicy: 'auto', policy: {}, governedByToggle: { 'ui.screenshot': 'vision.enabled' } },
-  knowledge: { roots: [], maxSnippetBytes: 6144, maxReadBytes: 8192 },
+  knowledge: {
+    // Documented default root (design §7 / Q-AS-15): relative paths resolve against the
+    // config directory first, then the repo/resources root. A missing directory is not an
+    // error (`missing: true`, `fileCount: 0`), so a fresh install never crashes.
+    roots: [
+      {
+        id: 'main',
+        path: 'knowledge',
+        include: ['**/*.md', '**/*.txt', '**/*.json'],
+        maxFileBytes: 2 * 1024 * 1024,
+      },
+    ],
+    maxSnippetBytes: 6144,
+    maxReadBytes: 8192,
+  },
   vision: {
     enabled: false,
     toggleIsPermission: true,

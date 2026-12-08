@@ -35,6 +35,10 @@
       {
         "from": "../assistant/src",
         "to": "assistant/src"
+      },
+      {
+        "from": "../knowledge",
+        "to": "knowledge"
       }
     ],
     "directories": {
