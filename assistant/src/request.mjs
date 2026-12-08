@@ -2,6 +2,7 @@
 // Two requests with the same prefix must produce byte-identical JSON: fixed key order,
 // no timestamps, no random ids, no environment-dependent values.
 import { createHash } from 'node:crypto';
+import { PROMPT_VERSION } from './prompt.mjs';
 import { MODEL_TOOLS, TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
 
 /** Model-visible tool set: fixed union minus configuration-gated tools (never per page). */
@@ -81,8 +82,8 @@ export function serializeChatRequest({ model, messages, tools = [], maxOutputTok
  * Cache policy fingerprint: changes exactly when the request prefix could change
  * (model-visible tool set + context format version), never on per-turn data.
  */
-export function cachePolicyVersion(config) {
+export function cachePolicyVersion(config, promptVersion = PROMPT_VERSION) {
   const tools = canonicalTools(visibleTools(config));
-  const fingerprint = JSON.stringify({ v: 1, contextFormat: 1, tools });
+  const fingerprint = JSON.stringify({ v: 1, contextFormat: 1, promptVersion, tools });
   return createHash('sha256').update(fingerprint).digest('hex').slice(0, 12);
 }

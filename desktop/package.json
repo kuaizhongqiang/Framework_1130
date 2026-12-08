@@ -22,6 +22,7 @@
     "files": [
       "main.mjs",
       "server.mjs",
+      "assistant-mount.mjs",
       "preload.cjs",
       "cli-proxy.mjs",
       "package.json"
@@ -30,6 +31,10 @@
       {
         "from": "../web/dist",
         "to": "web"
+      },
+      {
+        "from": "../assistant/src",
+        "to": "assistant/src"
       }
     ],
     "directories": {

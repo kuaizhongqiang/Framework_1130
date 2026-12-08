@@ -4,6 +4,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createAssistantApi } from './assistant-mount.mjs';
 import { createCliProxy } from './cli-proxy.mjs';
 import { createStaticServer } from './server.mjs';
 
@@ -46,7 +47,8 @@ async function cleanup() {
 }
 
 async function createWindow() {
-  site = createStaticServer({ root: webRoot(), port: PORT, host: HOST });
+  const assistantApi = await createAssistantApi();
+  site = createStaticServer({ root: webRoot(), port: PORT, host: HOST, api: assistantApi });
   const listening = await site.listen();
 
   win = new BrowserWindow({

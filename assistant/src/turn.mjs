@@ -4,6 +4,7 @@
 // fixed union minus configuration-gated tools (design/assistant.md I3 + §5).
 import { randomUUID } from 'node:crypto';
 import { contextMessage } from './context.mjs';
+import { systemMessage } from './prompt.mjs';
 import { visibleTools } from './request.mjs';
 import { TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
 import { RUNTIME_WRITERS } from './tools/executors.mjs';
@@ -157,7 +158,8 @@ export function createTurnRunner({
             { type: 'image_url', image_url: { url } },
           ],
         }));
-        const messages = [...sessions.history(sessionId), ...images];
+        // Stable prefix: system prompt first, then the append-only history, then this turn's images.
+        const messages = [systemMessage(), ...sessions.history(sessionId), ...images];
         let call = null;
         let stepText = '';
 

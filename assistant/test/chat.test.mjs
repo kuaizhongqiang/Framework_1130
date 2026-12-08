@@ -119,7 +119,7 @@ test('health reports the fake model and tool counts while no provider is configu
     assert.equal(health.model, 'fake-echo');
     assert.equal(health.tools, 16);
     assert.equal(health.toolsExpected, 16);
-    assert.equal(health.stage, 'P7-metering');
+    assert.equal(health.stage, 'P10');
   } finally {
     await harness.close();
   }
