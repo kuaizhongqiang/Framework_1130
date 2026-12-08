@@ -10,6 +10,7 @@
   "scripts": {
     "gen": "node scripts/gen.mjs",
     "dev": "node dev.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "lint:knowledge": "node scripts/lint-knowledge.mjs"
   }
 }

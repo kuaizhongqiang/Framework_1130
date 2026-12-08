@@ -3,7 +3,7 @@
 读者：AI / 维护者
 类型：事实（本目录命令与落点）
 权威：契约在 `Assets/Framework/Docs/design/assistant.md` 与 `contracts/assistant.json`；本文件只写怎么跑
-状态：2026-12-08 P4 完成（CLI 通道接入：state/log/command；知识工具仍为占位）
+状态：2026-12-08 P5 完成（知识资产：路径管理 + 三检索工具；提示词与面板仍待做）
 依赖：`../../contracts/assistant.json`、`Assets/Framework/Docs/design/assistant.md`
 
 ## 命令
@@ -13,7 +13,8 @@ node assistant/scripts/gen.mjs            # 契约 -> 生成物（不改手写�
 node assistant/scripts/gen.mjs --check    # 只校验生成物是否最新
 node .github/scripts/check-assistant.mjs  # 四方门禁（契约 / 生成物 / 注册表 / 路由）
 node assistant/dev.mjs --port 8787        # 开发态服务（生产不用这个端口）
-cd assistant; node --test                 # 40 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具往返 / CLI
+cd assistant; node --test                 # 48 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具往返 / CLI / 知识
+node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远 exit 0）
 ```
 
 ## 已实现端点（P1）
@@ -28,7 +29,17 @@ cd assistant; node --test                 # 40 例：SSE / 会话 / 对话 / 取
 | `POST /v1/chat` | 可用（SSE：turn.start / delta / usage / message.done；取消会补 error + cancelled） |
 | `POST /v1/chat/cancel` | 可用（回 `{turnId, aborted}`） |
 | `POST /v1/chat/tool-result` | 可用（`{turnId, callId, outcome, code?, value?}`；重复/过期回 409） |
-| `/v1/knowledge/*` | 501（P5） |
+| `POST /v1/knowledge/search` | 可用（`{query, root?}`，返回 `hits` / `truncated`） |
+| `GET /v1/knowledge/tree` | 可用（根摘要；带 `?root=` 时附文件清单） |
+
+## 知识资产（P5）
+
+- 根来自 `config.knowledge.roots[]`：相对路径先按配置文件目录解析，再回退仓库根；`id` 可多根。
+- 禁目录只查**末尾两段**（`docs` / `contracts` / `assets` / `.plastic` / `library` / `temp` / `logs`），避免把临时目录误判；根内遍历与读取都不跟随逃逸链接。
+- 三个工具：`kb.list`（≤200 项）、`kb.search`（空格分词 AND、文件名命中权重 5、top3、每文件 1 条、总片段 ≤`maxSnippetBytes`）、`kb.read`（无 `root` 参数，按根顺序探测；≤`maxReadBytes`）。
+- 只读、只 UTF-8、只 `include` 里的扩展名；越界/大文件/二进制/非 UTF-8 一律 `assistant.kb_denied`，路径不存在 `assistant.kb_miss`。
+- 返回与事件里只有相对路径；绝对路径不出现在任何响应里（单测断言）。
+- 编辑者侧：`knowledge/README.md`（写法建议）+ `knowledge/_example.md`（样例）+ 软检查脚本。
 
 ## 工具往返（P3）
 

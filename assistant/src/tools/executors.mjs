@@ -4,7 +4,7 @@ import { CLI_COMMAND_WHITELIST } from '../schema/assistant.gen.mjs';
 
 const LOG_ENTRY_LIMIT = 200;
 
-export function createServerExecutors({ cli }) {
+export function createServerExecutors({ cli, knowledge }) {
   const fail = (code, message) => ({ outcome: 'error', code: code ?? 'exception', message: message ?? '' });
 
   return {
@@ -61,15 +61,32 @@ export function createServerExecutors({ cli }) {
       };
     },
 
-    // kb.* land in P5; keep an explicit failure instead of a fake success.
-    async 'kb.list'() {
-      return fail('exception', 'server tool not implemented yet: kb.list (P5)');
+    async 'kb.list'({ args }) {
+      try {
+        return { outcome: 'ok', code: 'ok', value: knowledge.list({ root: args.root, prefix: args.prefix }) };
+      } catch (error) {
+        return fail(error?.code ?? 'exception', error?.message ?? 'kb.list failed');
+      }
     },
-    async 'kb.search'() {
-      return fail('exception', 'server tool not implemented yet: kb.search (P5)');
+
+    async 'kb.search'({ args }) {
+      try {
+        return { outcome: 'ok', code: 'ok', value: knowledge.search({ query: args.query, root: args.root }) };
+      } catch (error) {
+        return fail(error?.code ?? 'exception', error?.message ?? 'kb.search failed');
+      }
     },
-    async 'kb.read'() {
-      return fail('exception', 'server tool not implemented yet: kb.read (P5)');
+
+    async 'kb.read'({ args }) {
+      try {
+        return {
+          outcome: 'ok',
+          code: 'ok',
+          value: knowledge.read({ path: args.path, offset: args.offset, limit: args.limit }),
+        };
+      } catch (error) {
+        return fail(error?.code ?? 'exception', error?.message ?? 'kb.read failed');
+      }
     },
   };
 }
