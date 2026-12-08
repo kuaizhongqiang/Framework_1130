@@ -21,6 +21,8 @@ export interface PanelOptions {
   getViews(): string[];
   navigate(view: string): void;
   getState(): Record<string, unknown>;
+  /** Whether the Unity bridge is mounted right now (goes into `[context] bridge=`). */
+  bridge(): boolean;
   snapshot(view: string): Array<{ role: string; name: string }>;
   sendCommand(type: string, payload: Record<string, unknown>): Promise<ToolCommandResult>;
   capture(): Promise<Shot>;
@@ -259,9 +261,11 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     }
 
     // A bridge command can block for 15s; never let one tool freeze the whole panel.
+    // `value.unknown` tells the model the command may still have taken effect (issue #53).
     const result = await withDeadline(executeClientTool(name, args, host), 8000, {
       outcome: 'error',
       code: 'timeout',
+      value: { unknown: true },
     } as const);
     settleCard(card, result.outcome, result.code);
     await replyTool({ turnId: turnId ?? '', callId, outcome: result.outcome, code: result.code, value: result.value });
@@ -327,6 +331,16 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
         settleCard(card ?? undefined, String(frame.data.outcome ?? 'error'), String(frame.data.code ?? 'exception'));
         return;
       }
+      case 'image.taken': {
+        // Metadata only (design §8): never a data URL on the wire.
+        const callId = String(frame.data.callId ?? '');
+        const card = body.querySelector<HTMLElement>(`.ai-tool[data-call-id="${callId}"]`);
+        const state = card?.querySelector<HTMLElement>('.ai-tool__state');
+        const bytes = Number(frame.data.bytes ?? 0);
+        const kb = bytes > 0 ? ` / ${Math.round(bytes / 1024)} KB` : '';
+        if (state) state.textContent = `已截图 ${Number(frame.data.width ?? 0)}×${Number(frame.data.height ?? 0)}${kb}`;
+        return;
+      }
       case 'usage': {
         const input = Number(frame.data.in ?? 0);
         const output = Number(frame.data.out ?? 0);
@@ -344,6 +358,13 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
       case 'message.done': {
         const reason = String(frame.data.finishReason ?? 'stop');
         finishTurn();
+        const sources = Array.isArray(frame.data.sources) ? frame.data.sources : [];
+        const cites = sources
+          .map((entry) => (entry && typeof entry === 'object' ? entry as Record<string, unknown> : {}))
+          .filter((entry) => typeof entry.path === 'string')
+          .slice(0, 5)
+          .map((entry) => `knowledge/${String(entry.path)}:${Number(entry.line ?? 0)}`);
+        if (cites.length) addLine('ai-note', `依据：${cites.join(' · ')}`);
         if (reason === 'cancelled') addLine('ai-note', '已停止');
         if (options.voiceEnabled() && botText.trim()) {
           void speaker.speak(botText).catch((error: unknown) => {
@@ -422,9 +443,10 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     try {
       const id = await ensureSession();
       await streamChat({
-        sessionId: id,
+        sessionId:         id,
         text,
         view: options.getView(),
+        bridge: options.bridge(),
         base: options.base,
         signal: abort.signal,
         onFrame,

@@ -65,6 +65,7 @@ const assistant = mountAssistant({
     if (view in REGISTRY) mountView(shell.viewRoot, view as ViewId, ctx);
   },
   state: () => store.get(),
+  bridge: () => session.bridge.hostMounted,
   sendCommand: (type, payload, timeoutMs) => session.sendCommand(type, payload, timeoutMs),
 });
 

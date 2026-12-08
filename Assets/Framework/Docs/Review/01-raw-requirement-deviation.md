@@ -149,3 +149,4 @@
 | 2026-12-07 | D-14 / D-15 | **新增**：步骤条件接口不落 `Interfaces`；`StepDirector` 为场景级静态单例（`SingletonBase`），不计入 7 个全局管理器、不进启动等待链 | 步骤系统落地（G1-12，负责人 2026-12-07 批准 P1/P2 口径与「步骤导演不得是全局单例」） |
 | 2026-12-07 | D-02（部分） | `contracts/` `cli/` 已放行到 GitHub 文本通道、Plastic 排除；剩余 `web/` `tools/` 待 Q-07 | `DECISION.md` `D-20261207-02`（Q-CLI-04）；`.gitignore` 与 `ignore.conf` 实读 |
 | 2026-12-08 | D-16 | **新增**：运行时 AI 助手纳入本期（web 侧、Unity 零改动、桥词表零新增） | `DECISION.md` `D-20261208-03`；`overview.md` §5 例外段 |
+| 2026-12-08 | D-17 | **口径变更**：语音回答从「本地 `speechSynthesis`」改为「服务端代理 DeepSeek TTS」；外发仅最终回答前 400 字 | `DECISION.md` `D-20261208-04`；`design/assistant.md` §9；PR #55 |

@@ -114,7 +114,7 @@ test('turn appends a context event and the provider receives usage cache counter
     const config = loadConfig({ LOCALAPPDATA: root });
     config.activeProvider = 'gw';
     config.defaultModel = 'm1';
-    config.apiKey = 'k';
+    process.env.ASSISTANT_API_KEY = 'k';
     config.providers = {
       gw: {
         protocol: 'openai-completions',
@@ -161,7 +161,6 @@ test('no fake model is used silently when a provider is configured but broken', 
     const config = loadConfig({ LOCALAPPDATA: root });
     config.activeProvider = 'gw';
     config.defaultModel = 'm1';
-    config.apiKey = null;
     config.providers = {
       gw: { protocol: 'openai-completions', baseURL: 'http://127.0.0.1:1/v1', apiKeyEnv: 'MISSING_KEY', models: [{ id: 'm1' }] },
     };

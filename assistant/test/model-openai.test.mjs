@@ -234,7 +234,6 @@ test('resolveModel explains why no adapter exists instead of silently falling ba
     ...base,
     activeProvider: 'p',
     defaultModel: 'm',
-    apiKey: 'k',
     providers: { p: { protocol: 'anthropic-messages', baseURL: 'http://127.0.0.1:1/v1', models: [{ id: 'm' }] } },
   };
   assert.equal(resolveModel(anthropic).code, 'assistant.protocol_unsupported');
@@ -243,18 +242,17 @@ test('resolveModel explains why no adapter exists instead of silently falling ba
     ...base,
     activeProvider: 'p',
     defaultModel: 'm',
-    apiKey: null,
     providers: { p: { protocol: 'openai-completions', baseURL: 'http://127.0.0.1:1/v1', apiKeyEnv: 'NOPE_MISSING_KEY', models: [{ id: 'm' }] } },
   };
-  assert.equal(resolveModel(noKey).code, 'assistant.no_provider');
+  assert.equal(resolveModel(noKey, { env: {} }).code, 'assistant.no_provider');
 
   const ok = {
     ...base,
     activeProvider: 'p',
     defaultModel: 'm',
-    apiKey: 'k',
     providers: { p: { protocol: 'openai-completions', baseURL: 'http://127.0.0.1:1/v1', models: [{ id: 'm' }] } },
   };
-  assert.equal(resolveModel(ok).model.id, 'm');
-  assert.equal(resolveModel(ok).model.endpoint, 'http://127.0.0.1:1/v1/chat/completions');
+  const env = { ASSISTANT_API_KEY: 'k' };
+  assert.equal(resolveModel(ok, { env }).model.id, 'm');
+  assert.equal(resolveModel(ok, { env }).model.endpoint, 'http://127.0.0.1:1/v1/chat/completions');
 });

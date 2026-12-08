@@ -154,3 +154,14 @@
 - 否决项：不引 `deepseek-harness-sdk` 运行时、不引 dsh `api/gateway`、不引 AI SDK / Agents SDK、不用向量检索。
 - 出处：负责人 2026-12-08 三轮答复（八问 + 六问 + 四问）；计划稿 `docs/2026-12-08-assistant-plan.md` v5。
 - 影响：`overview.md` §5 例外、`Docs/README.md` §2/§3、`design/README.md` §1、`design/assistant.md`（新建）、`contracts/assistant.json`（新建）、`Review/01` D-16、`structure.md` §1；端口口径不变（同源挂 7731，`AGENTS.md` §3.19 不改）。
+
+## D-20261208-04 语音回答改用 DeepSeek 官方 TTS（服务端代理）
+
+- 口径：D-20261208-03 第 8 条「只做 TTS、不做 STT」不变；本次改变的是实现载体——从浏览器 speechSynthesis（零外发）改为**服务端代理 DeepSeek 官方 TTS**（POST /v1/tools/tts，stella/	ide，wav，ilter_markdown 默认开）。
+- 外发内容：仅最终回答经清洗后的前 400 字（oice.maxChars）；不发 delta、不发工具卡片、不发推理内容、不发页面截图。
+- 密钥：只在服务端，按 providers.*.apiKeyEnv 读取；页面只拿 udio/wav blob，不落盘。
+- 失败：400 → ssistant.voice_rejected、429 → ate_limited、401/403 → uth_failed、503/504/断流 → upstream_error；失败只影响朗读，不影响文字回答；**不降级回 speechSynthesis**（避免两套音源口径）。
+- 顺带修正：oice.enabled 语义定为**服务端能力开关**（默认开），面板「语音」按钮只是用户偏好。
+- 否决项修订：D-20261208-03 与计划 v5 中「不采纳云 TTS」一条作废，其余否决项不变。
+- 出处：负责人 2026-12-08「Web Speech API 不要这样 用 deepseek tts」；GitHub PR #55 / 7982c24，Plastic cs:42。
+- 影响：design/assistant.md §3（POST /v1/voice/speak）/§9（重写）/§11；cceptance.md A-AS-8；contracts/assistant.json（oice.speak、oice.format、oice.maxChars、ssistant.voice_rejected、defaults.voiceEnabled=true）；Docs/Review/01 D-17。

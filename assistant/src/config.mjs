@@ -7,7 +7,13 @@ import { join } from 'node:path';
 export const CONFIG_DIR_ENV = 'ASSISTANT_CONFIG';
 export const API_KEY_ENV = 'ASSISTANT_API_KEY';
 
-const BANNED_KNOWLEDGE_ROOTS = ['docs', 'contracts', 'assets', '.plastic', 'library', 'temp', 'logs'];
+/**
+ * Development trees that must never be exposed as asset roots. Matched against **any**
+ * path segment so deep nesting (`Assets/Framework/Docs/design/sub`) cannot slip through.
+ * `temp` / `logs` are deliberately absent: tests and dev machines legitimately run under
+ * `%TEMP%`, and matching those produced false positives (issue #49).
+ */
+const BANNED_KNOWLEDGE_ROOTS = ['docs', 'contracts', 'assets', '.plastic', 'library'];
 
 export const DEFAULTS = {
   activeProvider: null,
@@ -70,6 +76,13 @@ export function providerFromEnv(env = process.env) {
   if (!id || !baseURL || !model) return null;
 
   const protocol = String(env.ASSISTANT_PROTOCOL ?? '').trim() || 'openai-completions';
+  // Text only unless the operator opts in (issue #46): a wrong `image` claim costs a
+  // screenshot and hides image_unsupported behind an upstream 400.
+  const declared = String(env.ASSISTANT_INPUT ?? '')
+    .split(',')
+    .map((part) => part.trim().toLowerCase())
+    .filter((part) => part === 'text' || part === 'image');
+  const input = declared.includes('image') ? ['text', 'image'] : ['text'];
   return {
     activeProvider: id,
     defaultModel: model,
@@ -78,10 +91,22 @@ export function providerFromEnv(env = process.env) {
         protocol,
         baseURL,
         apiKeyEnv: API_KEY_ENV,
-        models: [{ id: model, contextWindow: 131072, maxOutput: 8192, input: ['text', 'image'] }],
+        models: [{ id: model, contextWindow: 131072, maxOutput: 8192, input }],
       },
     },
   };
+}
+
+/**
+ * Read the key for the active provider from the environment (never from config).
+ * `providers.*.apiKeyEnv` decides which variable; default ASSISTANT_API_KEY.
+ */
+export function apiKeyFor(config, env = process.env) {
+  const provider = config?.providers?.[config?.activeProvider] ?? null;
+  if (!provider) return null;
+  const name = typeof provider.apiKeyEnv === 'string' && provider.apiKeyEnv.trim() ? provider.apiKeyEnv.trim() : API_KEY_ENV;
+  const value = env[name];
+  return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
 /** Shallow-merge objects two levels deep; arrays and scalars replace. */
@@ -95,13 +120,12 @@ function merge(defaults, patch) {
 }
 
 /**
- * True when a knowledge root points at a directory the assistant must not read.
- * Only the last two segments are examined: roots may live under temp dirs, but
- * `Docs` / `Assets` / `contracts` / `Library` must never become asset roots.
+ * True when a knowledge root points into a development tree the assistant must not read.
+ * Single implementation: `knowledge.mjs` imports this one (issue #49).
  */
 export function isBannedKnowledgeRoot(path) {
-  const tail = String(path ?? '').split(/[\\/]/).filter(Boolean).slice(-2).map((part) => part.toLowerCase());
-  return BANNED_KNOWLEDGE_ROOTS.some((name) => tail.includes(name));
+  const segments = String(path ?? '').split(/[\\/]/).filter(Boolean).map((part) => part.toLowerCase());
+  return BANNED_KNOWLEDGE_ROOTS.some((name) => segments.includes(name));
 }
 
 /**
@@ -123,7 +147,7 @@ export function loadConfig(env = process.env) {
     config.providers = { ...fromEnv.providers, ...(config.providers ?? {}) };
   }
 
-  config.apiKey = env[API_KEY_ENV] ?? null;
+  // The secret itself never enters the config object (issue #47): callers ask apiKeyFor().
   config.configPath = path;
 
   const kept = [];

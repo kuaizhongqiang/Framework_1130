@@ -1,6 +1,6 @@
 // Provider resolution: config -> concrete model adapter, or the assistant error code that
 // explains why no adapter can be built. Never silently falls back to a different provider.
-import { activeModel } from '../config.mjs';
+import { activeModel, apiKeyFor } from '../config.mjs';
 import { IMPLEMENTED_PROTOCOLS } from '../schema/assistant.gen.mjs';
 import { createOpenAiCompatibleModel, ModelError } from './openai.mjs';
 
@@ -10,7 +10,7 @@ import { createOpenAiCompatibleModel, ModelError } from './openai.mjs';
  * @param {Function} [options.fetchImpl]
  * @returns {{ model?: object, code?: string, detail?: string }}
  */
-export function resolveModel(config, { fetchImpl } = {}) {
+export function resolveModel(config, { fetchImpl, env = process.env } = {}) {
   const active = activeModel(config);
   if (!active) return { code: 'assistant.no_provider', detail: 'no active provider/model configured' };
 
@@ -25,10 +25,10 @@ export function resolveModel(config, { fetchImpl } = {}) {
     return { code: 'assistant.no_provider', detail: `provider "${active.providerId}" has no baseURL` };
   }
 
-  const apiKeyEnv = active.provider.apiKeyEnv;
-  const apiKey = config.apiKey ?? (apiKeyEnv ? process.env[apiKeyEnv] : null);
+  const apiKeyEnv = active.provider.apiKeyEnv ?? 'ASSISTANT_API_KEY';
+  const apiKey = apiKeyFor(config, env);
   if (!apiKey) {
-    return { code: 'assistant.no_provider', detail: `missing API key (${apiKeyEnv ?? 'ASSISTANT_API_KEY'})` };
+    return { code: 'assistant.no_provider', detail: `missing API key (${apiKeyEnv})` };
   }
 
   try {
