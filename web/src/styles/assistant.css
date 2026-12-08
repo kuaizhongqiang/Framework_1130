@@ -168,12 +168,17 @@
 .ai-tool[data-state="error"] { border-color: var(--danger); }
 
 .ai-confirm {
+  /* Sticky so a confirmation can never be scrolled out of sight while input is locked. */
+  position: sticky;
+  bottom: var(--zero);
+  z-index: 2;
   display: grid;
   gap: var(--sp-8);
   padding: var(--sp-10);
   border: var(--bw-1) solid var(--warn);
   border-radius: var(--r-sm);
   background: var(--warn-soft);
+  box-shadow: var(--sh-2);
 }
 
 .ai-confirm__q { font-size: var(--fs-12); }
