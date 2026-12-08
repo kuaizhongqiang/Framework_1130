@@ -70,7 +70,9 @@ test('loadConfig picks the env provider when config.json declares none', () => {
     });
     assert.equal(config.activeProvider, 'deepseek');
     assert.equal(config.defaultModel, 'deepseek-flash');
-    const resolved = resolveModel(config);
+    // The key is read from the environment at call time, never stored on the config.
+    assert.equal('apiKey' in config, false);
+    const resolved = resolveModel(config, { env: { ASSISTANT_API_KEY: 'sk-test' } });
     assert.equal(resolved.model?.id, 'deepseek-flash');
     assert.equal(resolved.model?.endpoint, 'https://api.deepseek.com/v1/chat/completions');
   } finally {
@@ -87,8 +89,8 @@ test('env provider without a key still resolves to no_provider (never a fake mod
       ASSISTANT_MODEL: 'deepseek-flash',
     });
     assert.equal(config.activeProvider, 'deepseek');
-    assert.equal(config.apiKey, null);
-    const resolved = resolveModel(config);
+    assert.equal('apiKey' in config, false);
+    const resolved = resolveModel(config, { env: {} });
     assert.equal(resolved.code, 'assistant.no_provider');
     assert.match(resolved.detail ?? '', /API key/i);
   } finally {

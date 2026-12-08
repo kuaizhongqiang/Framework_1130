@@ -319,6 +319,6 @@
   "registries": {
     "assistantTools": "assistant/src/tools/registry.mjs",
     "assistantRoutes": "assistant/src/server.mjs",
-    "webTools": "web/src/assistant/tools.gen.ts"
+    "webTools": "web/src/assistant/executor.ts"
   }
 }

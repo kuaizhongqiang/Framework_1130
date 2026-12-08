@@ -12,7 +12,9 @@ function providerConfig(root, baseURL, { apiKey = 'test-key' } = {}) {
   const config = loadConfig({ LOCALAPPDATA: root });
   config.activeProvider = 'gw';
   config.defaultModel = 'm1';
-  config.apiKey = apiKey;
+  // Keys live in the environment, never in the config object (issue #47).
+  if (apiKey) process.env.ASSISTANT_API_KEY = apiKey;
+  else delete process.env.ASSISTANT_API_KEY;
   config.providers = {
     gw: {
       protocol: 'openai-completions',

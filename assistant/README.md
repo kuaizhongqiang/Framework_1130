@@ -13,18 +13,17 @@ node assistant/scripts/gen.mjs            # 契约 -> 生成物（不改手写�
 node assistant/scripts/gen.mjs --check    # 只校验生成物是否最新
 node .github/scripts/check-assistant.mjs  # 四方门禁（契约 / 生成物 / 注册表 / 路由）
 node assistant/dev.mjs --port 8787        # 开发态服务（生产不用这个端口）
-cd assistant; node --test                 # 60 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具 / CLI / 知识 / 上下文缓存 / 用量
+cd assistant; node --test                 # 88 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具 / CLI / 知识 / 上下文缓存 / 用量 / 语音 / 评审回归
 node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远 exit 0）
 ```
 
-## 已实现端点（P1）
+## 已实现端点
 
 | 端点 | 状态 |
 |---|---|
 | `GET /v1/health` | 可用（含 tools/sessions/activeTurns/stage） |
 | `POST /v1/session` | 可用（回 `sessionId`） |
 | `GET /v1/session/:id` | 可用（`?before=&limit=` 分页，`hasMore`） |
-| `GET /v1/session/:id/usage` | 可用（in/out/cacheHit/cacheMiss/estimated） |
 | `DELETE /v1/session/:id` | 可用 |
 | `POST /v1/chat` | 可用（SSE：turn.start / delta / usage / message.done；取消会补 error + cancelled） |
 | `POST /v1/chat/cancel` | 可用（回 `{turnId, aborted}`） |
@@ -111,7 +110,7 @@ node assistant/dev.mjs           # 看 [OK] provider=... model=... 就知道有�
 
 - 模型可见工具 = 契约里的 16 个，减去 `vision.enabled` 关闭时的 `ui.screenshot`（health 的 `toolsVisible` 会显示 15/16）。
 - `exec: client`：服务端发 `tool.call` 后**挂起**该回合，等页面 `POST /v1/chat/tool-result`；超时预算取「工具声明 `timeoutMs`」与「`limits.toolTimeoutMs` 上限」的较小值，超时回 `timeout` 并让模型继续解释。
-- `exec: server`：P3 阶段一律回 `exception`（`server tool not implemented yet`），P4/P5 接 CLI 与知识后替换。
+- `exec: server`：`cli.*` 走 CLI 通道、`kb.*` 走知识模块；两处都不可用时的失败码见各自小节（`not_ready` / `kb_miss`），不再有占位 `exception`。
 - 工具链按 OpenAI 形状原样回放：`assistant(tool_calls)` 紧跟 `tool` 消息（`tool_call_id` 对应），不合并、不摘要——这是 KV cache 前缀稳定的前提。
 - `ask` 的「允许一次 / 本会话允许 / 拒绝」由页面判定，服务端只收 `outcome`（`ok` / `denied` / `cancelled` / `error`）。服务端工具若为 `ask`（如 `cli.command`），也是**页面先批准、服务端再执行**。
 

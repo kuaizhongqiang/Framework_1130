@@ -137,8 +137,11 @@ export function createTurnRunner({
     const tools = visibleTools(config);
     const signal = turn.controller.signal;
     let output = '';
+    let lastHadTool = false;
     let finishReason = 'stop';
     const usageEvents = [];
+    const sources = [];
+    const seenSources = new Set();
     let steps = 0;
 
     try {
@@ -167,8 +170,9 @@ export function createTurnRunner({
         for await (const chunk of model.stream({ messages, tools, system: null, signal })) {
           if (signal.aborted) break;
           if (chunk.type === 'delta') {
+            // `stepText` is this step only; `output` is overwritten per step so the final
+            // assistant event cannot repeat text already stored with tool_calls (issue #40).
             stepText += chunk.text;
-            output += chunk.text;
             writer.write('message.delta', { text: chunk.text });
             continue;
           }
@@ -193,6 +197,8 @@ export function createTurnRunner({
           }
         }
 
+        output = stepText;
+        lastHadTool = Boolean(call);
         if (signal.aborted || !call) break;
 
         const callId = call.callId ?? `c-${randomUUID().slice(0, 8)}`;
@@ -215,16 +221,25 @@ export function createTurnRunner({
         }
 
         const gatedOff = meta.gatedBy === 'vision.enabled' && !config?.vision?.enabled;
+        // A model that cannot read images must not trigger a capture at all (issue #46):
+        // the page must never execute the tool, so declare the call `server` and deny it here.
+        const imageUnsupported = call.name === 'ui.screenshot' && !supportsImage;
+        const earlyDenied = gatedOff
+          ? 'assistant.tool_not_permitted'
+          : imageUnsupported
+            ? 'assistant.image_unsupported'
+            : null;
+
         writer.write('tool.call', {
           callId,
           name: call.name,
           args,
-          exec: meta.exec,
-          policy: meta.policy,
+          exec: earlyDenied ? 'server' : meta.exec,
+          policy: earlyDenied ? 'auto' : meta.policy,
         });
 
-        if (gatedOff) {
-          const denied = { outcome: 'error', code: 'assistant.tool_not_permitted' };
+        if (earlyDenied) {
+          const denied = { outcome: 'error', code: earlyDenied };
           writer.write('tool.result', { callId, ...denied });
           sessions.append(sessionId, { type: 'tool', callId, name: call.name, ...denied });
           continue;
@@ -259,7 +274,29 @@ export function createTurnRunner({
         }
 
         const { image, stored } = takeImage(result.value);
-        if (image && supportsImage) turn.images.push(image);
+        if (image) {
+          if (supportsImage) turn.images.push(image);
+          // Metadata only: the base64 never reaches the page or the log (issue #41).
+          writer.write('image.taken', {
+            callId,
+            mimeType: 'image/jpeg',
+            bytes: stored?.bytes ?? 0,
+            width: stored?.width ?? 0,
+            height: stored?.height ?? 0,
+          });
+        }
+        if (result.outcome === 'ok' && stored && typeof stored === 'object') {
+          const hits = Array.isArray(stored.hits) ? stored.hits : [];
+          for (const hit of hits) {
+            if (!hit || typeof hit.path !== 'string') continue;
+            const line = Number.isFinite(hit.line) ? hit.line : 0;
+            const key = `${hit.root ?? ''}:${hit.path}:${line}`;
+            if (seenSources.has(key)) continue;
+            seenSources.add(key);
+            sources.push({ root: hit.root ?? '', path: hit.path, line });
+            if (sources.length >= 10) break;
+          }
+        }
         writer.write('tool.result', { callId, ...result, ...(stored === undefined ? {} : { value: stored }) });
         sessions.append(sessionId, {
           type: 'tool',
@@ -287,7 +324,9 @@ export function createTurnRunner({
       active.delete(turnId);
     }
 
-    if (output.length > 0) {
+    // Only the last step's text, and only when that step produced no tool call: tool steps
+    // already stored their text with tool_calls (issue #40).
+    if (output.length > 0 && !lastHadTool) {
       sessions.append(sessionId, { type: 'assistant', text: output, turnId, finishReason });
     }
     const totals = usageEvents.reduce(
@@ -295,7 +334,7 @@ export function createTurnRunner({
       { in: 0, out: 0 },
     );
 
-    writer.write('message.done', { finishReason, usage: totals, sources: [] });
+    writer.write('message.done', { finishReason, usage: totals, sources });
     writer.end();
     return { turnId, finishReason, text: output };
   }

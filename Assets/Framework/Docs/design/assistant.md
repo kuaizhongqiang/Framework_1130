@@ -283,8 +283,9 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P2 2026-12-08 完成：OpenAI 兼容适配器（流式 SSE、`tool_calls` 增量合并、image 块原样透传、缺失 usage 时按字符估算并标 `estimated`）；错误映射 `auth_failed` / `rate_limited`（带 `retryAfterMs`）/ `upstream_error`；协议枚举在解析期拒绝；`resolveModel` 不回退到别的 provider。测试改为 27 例（去掉被误当测试的辅助文件），全部本地 mock 网关，不联网。
 - P3 2026-12-08 完成：契约补 `description` / `parameters`（门禁校验非空与 `type: object`）；生成 `MODEL_TOOLS` 供 provider；回合改为多步（`maxSteps` 上限），`exec: client` 挂起等页面回填（`/v1/chat/tool-result` 幂等，重复/过期回 409），`exec: server` 暂回 `exception`；工具链以 OpenAI 形状原样回放（assistant `tool_calls` + `tool` 消息，I4）；超时预算取「工具声明」与「`limits.toolTimeoutMs` 上限」的较小值；`vision.enabled` 关闭时工具不下发（health `toolsVisible` 15/16）。32 例全绿。
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
-- P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，末尾两段禁目录校验）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
+- P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，任一路径段禁目录校验，P10.4 收紧）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
+- P10.4 2026-12-08 评审整改（GitHub #39 之外的一批）：① `Host` 必须 loopback、无 Origin 显式视为本机进程（#52）；② 密钥不再进 config，按 `providers.*.apiKeyEnv` 读环境（#47）；③ env 派生 provider 默认 `input:['text']`，`ASSISTANT_INPUT` 才加 `image`；无图能力的模型调 `ui.screenshot` 由服务端直接回 `image_unsupported` 且页面不执行（#46）；④ 工具步文本不再重复写进会话日志（#40）；⑤ `message.done.sources` 汇总 `kb.*` 命中（相对路径、去重、≤10 条）（#42）；⑥ 实现 `image.taken`（只含元信息，页面卡片显示尺寸/体积）（#41）；⑦ 禁目录改为**任一路径段**命中且只有一份实现（#49）；⑧ 门禁补三条负例（事件未发出 / 禁目录根 / 页面工具缺实现）并把 `registries.webTools` 指向 `executor.ts`（#48）；⑨ 页面超时回报 `value.unknown` 并在提示词写明「timeout 禁止自动重试」（#53）；⑩ 页面把 `bridge` 真实状态随 `POST /v1/chat` 上送，`[context] bridge=` 不再恒为 off（#43）。
 - P10.3 2026-12-08 语音换成 DeepSeek 官方 TTS（`POST /v1/tools/tts`，`stella`/`tide`，wav，`filter_markdown`）。新增代理端点 `POST /v1/voice/speak`（密钥只在服务端，页面拿 `audio/wav` blob）；`voice.enabled` 语义改为**服务端能力开关**（默认开），面板开关只决定是否朗读；文本清洗支持句中引用，超 400 字按句截断。错误映射：400→`voice_rejected`、429→`rate_limited`、401/403→`auth_failed`、503/504→`upstream_error`。实测：真实 key 1.1s 返回 284 KB RIFF/WAVE；面板开关后回答触发 `/v1/voice/speak` 200 且无错误行。80 + 37 例全绿。
 - P10.1 2026-12-08 真机联调（DeepSeek `deepseek-flash`，四轮）：发现并修掉两个只有真实端点才会暴露的问题。① provider 拒绝带点号的函数名（400 `Invalid 'tools[0].function.name'`）→ 出站统一 `toWireName`，入站 `fromWireName` 映射回契约名；② thinking 模式下带 `tool_calls` 的 assistant 消息必须回传 `reasoning_content`（否则 400）→ 适配器收集、回合落 `reasoning`、历史回放并**不进 SSE**。联调结果：两轮问答命中前缀缓存（`cacheHit` 1536/1723），`ui.snapshot` 与 `kb.list/search/read` 链路在真实模型下跑通，引用带相对路径与行号（`_example.md:22`）。74 例全绿。
 - P10 附加 2026-12-08：测试环境。`.env.example` 入库 / `.env` 不入库；`assistant/src/env.mjs` 零依赖解析（只补未设置变量）；无 `config.json` 时由 env 生成 deepseek provider（默认 `deepseek-flash`、`https://api.deepseek.com/v1`）；实测 7731 同源 `/api/assistant/v1/health` 返回 `provider=deepseek`、`modelDetail=missing API key (ASSISTANT_API_KEY)`、`tools=16`、静态页 200。69 例全绿。
@@ -293,11 +294,23 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P8 2026-12-08 完成：`ui-mockups/page-assistant.html` 十状态样张（收起 / 空态 / 流式 / 工具四态 / 三态确认 / 截图预览 / 用量 / 错误 / 朗读 / 知识引用），只复用 `tokens.css` 与 `components.css`、不新增颜色，页脚标注来源、数据与桥消息；已登记到 `ui-mockups/README.md` §3 与 `index.html`。`check-ui.mjs --self-test` 9/9、全量 27 文件 0 阻断 0 提示。
 - P7 2026-12-08 完成：用量账本。跨会话 `usage.json`（`totals` / `byModel` / `byDay`，`GET /v1/usage`），会话内 `usage` 事件改为**每个模型请求一条**、`message.done.usage` 为回合合计；`credit` 以整数 micro-credit 预留（`pricing` 全 0 → 0）；`quota.mode = none` 永不拦截，仅 `session|daily` 且 `limitCredit > 0` 才在开轮前回 429；`validateMetering` 的警告经 health 的 `configWarnings` 暴露，不阻止启动。60 例全绿。
 
+### 11.1 基线（滚动更新，替代逐条累加）
+
+| 项 | 当前值 |
+|---|---|
+| 用例 | `cd assistant; node --test` → **88 例**；`cd web; npm run test` → 37 例；`cd desktop; npm run test` → 13 例 |
+| 门禁 | `node .github/scripts/check.mjs` 全绿（含 assistant 自检 12 类负例） |
+| 端点 | 12 个（含 `POST /v1/voice/speak`） |
+| 工具 | 16 个（`vision.enabled=false` 时模型可见 15 个） |
+| 契约指纹 | `cachePolicyVersion` 由「模型可见工具集 + 上下文格式 + 提示词版本」派生 |
+
+历史行按阶段只追加；**排序以本表为准**，上面的 P7~P10 行是按时间补记的，出现顺序不代表完成先后。
+
 ## 12 扩展流程（新增一条工具 / 事件 / 端点）
 
 1. `contracts/assistant.json` 加一项（工具需 `name/exec/policy/permission/output`；事件需 `name/payload`；端点需 `id/method/path`）。
 2. `node assistant/scripts/gen.mjs` 生成 `assistant/src/schema/assistant.gen.mjs` 与 `web/src/assistant/types.gen.ts`（生成物不手改）。
-3. 服务端：`assistant/src/tools/registry.mjs` 注册（server 工具）或 `assistant/src/server.mjs` 路由表；页面侧：`web/src/assistant/tools.gen.ts` 对应实现。
+3. 服务端：`assistant/src/tools/registry.mjs` 注册（server 工具）或 `assistant/src/server.mjs` 路由表；页面侧：`web/src/assistant/executor.ts` 的 `switch` 分支（门禁逐名校验，缺分支即红）。
 4. 同批更新本文 §5/§3/§4 表。
 5. 跑门禁 `node .github/scripts/check-assistant.mjs`（四方比对：契约 / 生成物 / 服务端注册表 / web 类型）。
 

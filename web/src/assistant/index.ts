@@ -13,6 +13,8 @@ export interface AssistantWiringOptions {
   views: string[];
   navigate(view: string): void;
   state(): SessionState;
+  /** Live bridge-mounted flag, read on every turn (goes into `[context] bridge=`). */
+  bridge(): boolean;
   sendCommand(type: string, payload: Record<string, unknown>, timeoutMs?: number): Promise<{ ok: boolean; code: string; message: string }>;
 }
 
@@ -60,6 +62,7 @@ export function mountAssistant(options: AssistantWiringOptions): AssistantPanel 
     getViews: () => options.views,
     navigate: (view) => options.navigate(view),
     getState: () => options.state() as unknown as Record<string, unknown>,
+    bridge: () => options.bridge(),
     snapshot: () => snapshotControls(options.viewRoot),
     sendCommand: async (type, payload): Promise<ToolCommandResult> => {
       const result = await options.sendCommand(type, payload);

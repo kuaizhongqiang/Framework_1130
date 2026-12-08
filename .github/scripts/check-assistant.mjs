@@ -4,6 +4,7 @@
 // Rule bodies live here; check.mjs only invokes this file (same pattern as cli/web gates).
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { isBannedKnowledgeRoot, loadConfig } from '../../assistant/src/config.mjs';
 import { ROOT, endpointIds, loadContract, sseEventNames, toolNames } from '../../assistant/src/contract.mjs';
 import { renderAll } from '../../assistant/scripts/gen.mjs';
 import { ROUTES } from '../../assistant/src/server.mjs';
@@ -151,6 +152,45 @@ export function checkSelfConsistency(contract) {
   return problems;
 }
 
+/** 6. Every declared SSE event must actually be emitted by the server (issue #48). */
+export function checkEventEmission(contract, files, read = readMaybe, allow = ['keepalive', 'error', 'usage', 'message.delta', 'message.done', 'tool.call', 'tool.result', 'turn.start', 'image.taken']) {
+  const problems = [];
+  const sources = files.map((file) => read(file) ?? '').join('\n');
+  for (const event of sseEventNames(contract)) {
+    if (sources.includes(`write('${event}'`) || sources.includes(`write("${event}"`)) continue;
+    if (allow.includes(event) && sources.includes(`'${event}'`)) continue;
+    problems.push(`event ${event} is declared in the contract but never emitted (no write('<event>' in assistant/src)`);
+  }
+  return problems;
+}
+
+/** 7. Knowledge roots must not point into development trees (issue #48). */
+export function checkKnowledgeRoots(config, isBanned, read = readMaybe) {
+  const problems = [];
+  const roots = config?.knowledge?.roots ?? [];
+  for (const root of roots) {
+    if (typeof root?.path !== 'string') continue;
+    if (isBanned(root.path)) problems.push(`knowledge root "${root.path}" points into a banned tree (Docs/contracts/Assets/Library/.plastic)`);
+  }
+  for (const rejected of config?.knowledge?.rejectedRoots ?? []) {
+    problems.push(`knowledge root "${rejected}" was rejected at load time (banned tree)`);
+  }
+  void read;
+  return problems;
+}
+
+/** 8. Every client tool must have a page-side implementation (issue #48). */
+export function checkWebToolCoverage(contract, files, read = readMaybe) {
+  const problems = [];
+  const executor = files.map((file) => read(file) ?? '').join('\n');
+  for (const tool of contract.tools) {
+    if (tool.exec !== 'client') continue;
+    if (executor.includes(`'${tool.name}'`) || executor.includes(`"${tool.name}"`)) continue;
+    problems.push(`client tool ${tool.name} has no page-side implementation in web/src/assistant/executor.ts`);
+  }
+  return problems;
+}
+
 function runAll(contract, registeredNames, registeredTools, rendered) {
   const bridge = (() => {
     const raw = readMaybe(BRIDGE_REL);
@@ -165,6 +205,9 @@ function runAll(contract, registeredNames, registeredTools, rendered) {
     ...checkNoCommandsPolling(assistantSourceFiles()),
     ...checkCliWhitelist(contract, bridge),
     ...checkSelfConsistency(contract),
+    ...checkEventEmission(contract, assistantSourceFiles()),
+    ...checkKnowledgeRoots(loadConfig({ LOCALAPPDATA: join(ROOT, '.gate-tmp') }), isBannedKnowledgeRoot),
+    ...checkWebToolCoverage(contract, ['web/src/assistant/executor.ts']),
   ];
 }
 
@@ -187,6 +230,9 @@ function selfTest() {
     ['policy drift', () => checkToolMetadata(contract, [{ name: 'ui.navigate', exec: 'client', policy: 'ask', permission: 'control' }])],
     ['forbidden tool', () => checkForbidden(contract, ['quiz.submit'])],
     ['cli command polling', () => checkNoCommandsPolling(['fake.mjs'], () => 'fetch("/v1/commands")')],
+    ['event never emitted', () => checkEventEmission(contract, ['fake.mjs'], () => 'nothing here')],
+    ['banned knowledge root', () => checkKnowledgeRoots({ knowledge: { roots: [{ path: 'Assets/Framework/Docs/design/sub' }], rejectedRoots: [] } }, () => true)],
+    ['client tool without page impl', () => checkWebToolCoverage(contract, ['fake.mjs'], () => '')],
     ['whitelist not a bridge command', () => checkCliWhitelist(contract, { messages: [] })],
     [
       'duplicate tool',

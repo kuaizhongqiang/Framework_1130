@@ -14,7 +14,7 @@ async function withServer({ tts, voice = {}, apiKey = 'sk-test', model } = {}, r
   const config = loadConfig({ LOCALAPPDATA: root });
   config.activeProvider = 'mock';
   config.defaultModel = 'mock-model';
-  config.apiKey = apiKey;
+  const env = apiKey ? { ASSISTANT_API_KEY: apiKey } : {};
   config.providers = {
     mock: {
       protocol: 'openai-completions',
@@ -27,6 +27,7 @@ async function withServer({ tts, voice = {}, apiKey = 'sk-test', model } = {}, r
 
   const app = createAssistantServer({
     config,
+    env,
     sessionsDir: join(root, 'sessions'),
     model: model ?? createFakeModel({ chunks: 1 }),
     fetchImpl: (...args) => fetch(...args),

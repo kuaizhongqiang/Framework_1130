@@ -3,10 +3,10 @@
 // and never returns an absolute path to the model.
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { isBannedKnowledgeRoot } from './config.mjs';
 import { ROOT } from './contract.mjs';
 
 const DEFAULT_EXTENSIONS = ['.md', '.txt', '.json'];
-const BANNED_SEGMENTS = new Set(['docs', 'contracts', 'assets', '.plastic', 'library', 'temp', 'logs']);
 const MAX_FILES_PER_ROOT = 20000;
 const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
 const LIST_LIMIT = 200;
@@ -99,13 +99,9 @@ export function createKnowledge({ config, baseDir, repoRoot = ROOT }) {
     };
   });
 
-  /**
-   * Ban by the last two path segments only: a root may legitimately live under a temp
-   * directory (tests, dev machines), but `Docs`, `Assets`, `contracts` must never be roots.
-   */
+  /** Single rule source (`config.mjs`): any banned segment in the path rejects the root. */
   function bannedSegments(path) {
-    const tail = toPosix(path).toLowerCase().split('/').filter(Boolean).slice(-2);
-    return [...BANNED_SEGMENTS].filter((segment) => tail.includes(segment));
+    return isBannedKnowledgeRoot(path) ? [String(path)] : [];
   }
 
   function usableRoots() {

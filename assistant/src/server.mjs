@@ -38,10 +38,32 @@ export const ROUTES = [
 const ALLOWED_ORIGINS = new Set(['127.0.0.1', 'localhost', '::1']);
 const MAX_BODY_BYTES = 1024 * 1024;
 
-function isLoopbackOrigin(origin) {
+/** `127.0.0.1:8787`, `[::1]:8787`, `localhost:7731` -> normalised host name. */
+function hostNameOf(hostHeader) {
+  if (!hostHeader) return null;
+  const raw = String(hostHeader).trim();
+  if (!raw) return null;
+  if (raw.startsWith('[')) {
+    const end = raw.indexOf(']');
+    return end > 0 ? raw.slice(1, end).toLowerCase() : null;
+  }
+  const colon = raw.lastIndexOf(':');
+  return (colon > 0 ? raw.slice(0, colon) : raw).toLowerCase();
+}
+
+/**
+ * Browser requests must come from a loopback Origin; requests without an Origin are local
+ * processes (curl, tests, the desktop shell) and are allowed — that choice is now explicit
+ * and `Host` must still be loopback, which blocks DNS-rebinding style access (issue #52).
+ */
+function isLoopbackRequest(request) {
+  const host = hostNameOf(request.headers.host);
+  if (!host || !ALLOWED_ORIGINS.has(host)) return false;
+  const origin = request.headers.origin;
   if (!origin) return true;
   try {
-    return ALLOWED_ORIGINS.has(new URL(origin).hostname);
+    const originHost = new URL(origin).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    return ALLOWED_ORIGINS.has(originHost);
   } catch {
     return false;
   }
@@ -130,13 +152,13 @@ function createAssistantCore({
 } = {}) {
   const sessions = createSessionStore({ dir: sessionsDir, maxTurns: config.limits.maxTurns });
   const active = activeModel(config);
-  const resolved = model ? { model } : resolveModel(config, { fetchImpl });
+  const resolved = model ? { model } : resolveModel(config, { fetchImpl, env });
   const adapter = resolved.model ?? (devFake ? createFakeModel() : null);
   const modelSource = model ? 'injected' : resolved.model ? 'provider' : adapter ? 'fake' : null;
   const cli = createCliClient({ env, fetchImpl: cliFetchImpl });
   const knowledge = createKnowledge({ config, baseDir: dirname(config.configPath ?? process.cwd()) });
   const executors = createServerExecutors({ cli, knowledge });
-  const voice = createVoiceService({ config, fetchImpl });
+  const voice = createVoiceService({ config, env, fetchImpl });
   const ledger = createUsageLedger({
     file: join(dirname(config.configPath ?? join(process.cwd(), 'config.json')), 'usage.json'),
     pricingFor: (model) => config.pricing?.[model] ?? {},
@@ -406,8 +428,8 @@ function createAssistantCore({
   };
 
   const handler = async (request, response) => {
-    if (!isLoopbackOrigin(request.headers.origin)) {
-      sendJson(response, 403, { code: 'permission_denied', message: 'origin not allowed' });
+    if (!isLoopbackRequest(request)) {
+      sendJson(response, 403, { code: 'permission_denied', message: 'host/origin not allowed (loopback only)' });
       return;
     }
 

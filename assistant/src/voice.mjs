@@ -4,6 +4,8 @@
 // limits 10,000 billed chars (a han character bills as 2), body <= 64 KiB, 30 min audio;
 // errors 400 (no text / content risk), 429 (50 concurrent), 503 busy, 504 timeout.
 // No speech rate, no resume; the language is auto-detected (no parameter).
+import { apiKeyFor } from './config.mjs';
+
 export const VOICE_IDS = ['stella', 'tide'];
 export const VOICE_FORMATS = ['wav', 'pcm'];
 export const VOICE_MAX_CHARS = 400;
@@ -42,11 +44,11 @@ export function billedChars(text) {
   return count;
 }
 
-export function createVoiceService({ config, fetchImpl = globalThis.fetch }) {
+export function createVoiceService({ config, env = process.env, fetchImpl = globalThis.fetch }) {
   const voice = config?.voice ?? {};
   const provider = config?.providers?.[config?.activeProvider] ?? null;
   const endpoint = ttsEndpoint(provider?.baseURL);
-  const apiKey = config?.apiKey ?? null;
+  const apiKey = apiKeyFor(config, env);
 
   const fail = (status, code, message) => ({ ok: false, status, code, message });
   const statusOf = () => ({
