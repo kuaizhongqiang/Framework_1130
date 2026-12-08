@@ -11,6 +11,7 @@ import {
   streamChat,
   type AssistantFrame,
 } from './client';
+import { withDeadline } from './deadline';
 import { executeClientTool, type Shot, type ToolCommandResult } from './executor';
 import { createSpeaker, type Speaker } from './speech';
 
@@ -168,24 +169,32 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     if (stateEl) stateEl.textContent = code;
   };
 
-  const confirmDialog = (name: string): Promise<ConfirmChoice> =>
+  // One dialog at a time; resolved by the user, by the turn ending, or by a deadline.
+  let cancelConfirm: ((choice: ConfirmChoice) => void) | null = null;
+
+  const confirmDialog = (name: string, deadlineMs = 6000): Promise<ConfirmChoice> =>
     new Promise((resolve) => {
       const box = document.createElement('div');
       box.className = 'ai-confirm';
       const question = document.createElement('div');
       question.className = 'ai-confirm__q';
-      question.textContent = `允许执行 ${name} 吗？`;
+      question.textContent = `允许执行 ${name} 吗？（${Math.round(deadlineMs / 1000)} 秒内不选按拒绝处理）`;
       const actions = document.createElement('div');
       actions.className = 'ai-confirm__acts';
+
+      const finish = (choice: ConfirmChoice) => {
+        if (!box.isConnected) return;
+        box.remove();
+        clearTimeout(timer);
+        if (cancelConfirm === finish) cancelConfirm = null;
+        resolve(choice);
+      };
       const make = (label: string, choice: ConfirmChoice, cls: string) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = `btn btn--sm ${cls}`;
         button.textContent = label;
-        button.addEventListener('click', () => {
-          box.remove();
-          resolve(choice);
-        });
+        button.addEventListener('click', () => finish(choice));
         return button;
       };
       actions.append(
@@ -196,6 +205,10 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
       box.append(question, actions);
       body.append(box);
       scroll();
+      box.scrollIntoView({ block: 'nearest' });
+
+      const timer = setTimeout(() => finish('deny'), deadlineMs);
+      cancelConfirm = finish;
     });
 
   const approve = async (name: string, policy: string): Promise<ConfirmChoice> => {
@@ -232,23 +245,37 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
 
     if (outcome === 'denied') {
       settleCard(card, 'denied', 'permission_denied');
-      await postToolResult({ turnId: turnId ?? '', callId, outcome: 'denied', code: 'permission_denied' }, options.base);
+      await replyTool({ turnId: turnId ?? '', callId, outcome: 'denied', code: 'permission_denied' });
       return;
     }
 
     if (exec === 'server') {
       // approval only: the server executes after this reply
       settleCard(card, 'pending', '已允许，执行中');
-      await postToolResult({ turnId: turnId ?? '', callId, outcome: 'ok' }, options.base);
+      await replyTool({ turnId: turnId ?? '', callId, outcome: 'ok' });
       return;
     }
 
-    const result = await executeClientTool(name, args, host);
+    // A bridge command can block for 15s; never let one tool freeze the whole panel.
+    const result = await withDeadline(executeClientTool(name, args, host), 8000, {
+      outcome: 'error',
+      code: 'timeout',
+    } as const);
     settleCard(card, result.outcome, result.code);
-    await postToolResult(
-      { turnId: turnId ?? '', callId, outcome: result.outcome, code: result.code, value: result.value },
-      options.base,
-    );
+    await replyTool({ turnId: turnId ?? '', callId, outcome: result.outcome, code: result.code, value: result.value });
+  };
+
+  /**
+   * Reply late is normal (user stopped the turn, server already cleaned up): a 409 means
+   * "nobody is waiting", not an error worth showing in the transcript.
+   */
+  const replyTool = async (payload: Parameters<typeof postToolResult>[0]): Promise<void> => {
+    try {
+      await postToolResult(payload, options.base);
+    } catch (error) {
+      if (error instanceof AssistantError && error.status === 409) return;
+      throw error;
+    }
   };
 
   const host = {
@@ -263,6 +290,7 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
   };
 
   const onFrame = (frame: AssistantFrame) => {
+    armWatchdog();
     switch (frame.event) {
       case 'turn.start': {
         turnId = String(frame.data.turnId ?? '');
@@ -307,11 +335,13 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
       }
       case 'error': {
         addError(String(frame.data.code ?? 'exception'), String(frame.data.message ?? ''));
+        // A provider error always ends the turn; unlock now instead of waiting for the socket.
+        finishTurn();
         return;
       }
       case 'message.done': {
         const reason = String(frame.data.finishReason ?? 'stop');
-        if (botBubble) botBubble.querySelector('.ai-cursor')?.remove();
+        finishTurn();
         if (reason === 'cancelled') addLine('ai-note', '已停止');
         if (options.voiceEnabled() && botText.trim()) speaker.speak(botText);
         return;
@@ -340,6 +370,34 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     stopButton.hidden = !next;
     input.disabled = next;
     if (!next) setDot('ready');
+    if (next) input.focus();
+  };
+
+  let watchdog: ReturnType<typeof setTimeout> | null = null;
+
+  /** Single teardown for a turn: drop dialogs/cursors/watchdog and unlock input. */
+  const finishTurn = () => {
+    cancelConfirm?.('deny');
+    cancelConfirm = null;
+    if (watchdog) {
+      clearTimeout(watchdog);
+      watchdog = null;
+    }
+    body.querySelectorAll('.ai-cursor').forEach((cursor) => cursor.remove());
+    queue = Promise.resolve();
+    if (busy) setBusy(false);
+  };
+
+  const armWatchdog = () => {
+    if (watchdog) clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      watchdog = null;
+      if (!busy) return;
+      addLine('ai-note', '长时间无响应，已停止');
+      abort?.abort();
+      finishTurn();
+    }, 65_000);
+    (watchdog as unknown as { unref?: () => void }).unref?.();
   };
 
   const send = async (text: string) => {
@@ -350,7 +408,9 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     botBubble = addBubble('bot', '');
     const cursor = addCursor(botBubble);
 
+    turnId = null;
     setBusy(true);
+    armWatchdog();
     abort = new AbortController();
     try {
       const id = await ensureSession();
@@ -365,11 +425,12 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     } catch (error) {
       cursor.remove();
       if (error instanceof AssistantError) addError(error.code, error.message);
-      else if ((error as Error)?.name === 'AbortError') addLine('ai-note', '已停止');
-      else addError('assistant.upstream_error', String((error as Error)?.message ?? error));
+      else if ((error as Error)?.name === 'AbortError') {
+        /* stop() / watchdog already wrote the note */
+      } else addError('assistant.upstream_error', String((error as Error)?.message ?? error));
     } finally {
       abort = null;
-      setBusy(false);
+      finishTurn();
       void refreshUsage();
     }
   };
@@ -403,6 +464,9 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
 
   const stop = async () => {
     if (!busy) return;
+    // Unlock the panel first: the user pressed stop, waiting on the socket is our problem.
+    finishTurn();
+    addLine('ai-note', '已停止');
     abort?.abort();
     if (turnId) {
       try {
