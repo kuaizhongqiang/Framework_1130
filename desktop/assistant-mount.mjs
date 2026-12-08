@@ -25,6 +25,13 @@ export async function createAssistantApi(options = {}) {
   for (const entry of candidates) {
     if (!existsSync(fileURLToPath(entry))) continue;
     try {
+      // `.env` next to the resolved assistant entry (repo root in dev, resources when packaged).
+      const envModule = await import(new URL('./env.mjs', entry).href);
+      envModule.loadEnvFile();
+    } catch {
+      /* env file is optional: process env still applies */
+    }
+    try {
       const module = await import(entry.href);
       return module.createAssistantHandler(options);
     } catch (error) {

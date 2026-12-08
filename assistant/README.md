@@ -40,6 +40,18 @@ node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远
 - 位置固定为请求的**第一条** message；`PROMPT_VERSION` 参与 `cachePolicyVersion`，改提示词等于缓存重建一次。
 - 改文案只动这一段，不要往 per-turn 文本里塞规则（否则前缀每轮都变）。
 
+## 环境变量（.env）
+
+```powershell
+Copy-Item .env.example .env      # 然后只填 ASSISTANT_API_KEY
+node assistant/dev.mjs           # 看 [OK] provider=... model=... 就知道有没有读到
+```
+
+- `.env` **不入库**（GitHub 白名单排除、Plastic `ignore.conf` 排除）；`.env.example` 入库，只放变量名。
+- 没有 `config.json` 时，由 env 生成 provider：`ASSISTANT_PROVIDER` / `ASSISTANT_PROTOCOL` / `ASSISTANT_BASE_URL` / `ASSISTANT_MODEL`；默认 `deepseek` + `https://api.deepseek.com/v1` + `deepseek-flash`（若控制台没这个模型名，改成 `deepseek-chat`）。
+- 密钥只以**变量名**（`apiKeyEnv`）进配置，密钥值本身不写进 config、日志或 SSE；`/v1/health` 的 `modelDetail` 只会说「缺哪个变量」。
+- `loadEnvFile()` 只填**未设置**的变量：进程环境（CI / 壳启动器）优先；`ASSISTANT_ENV_FILE` 可指定别的文件。
+
 ## 挂载（P10）
 
 | 形态 | 怎么做 |

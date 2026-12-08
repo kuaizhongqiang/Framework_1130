@@ -4,6 +4,7 @@
 /*
 !/.gitignore
 !/.gitattributes
+!/.env.example
 !/AGENTS.md
 !/CLAUDE.md
 !/CODEBUDDY.md

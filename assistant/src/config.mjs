@@ -51,6 +51,37 @@ export function configPath(env = process.env) {
 
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Provider shapes that can be described by environment variables alone (no config.json). */
+const PROVIDER_DEFAULTS = {
+  deepseek: { baseURL: 'https://api.deepseek.com/v1', model: 'deepseek-flash' },
+};
+
+/**
+ * Build a provider block from env. The API key itself is never read here — only the NAME
+ * of the variable that holds it (`apiKeyEnv`), so nothing secret is copied into config.
+ */
+export function providerFromEnv(env = process.env) {
+  const id = String(env.ASSISTANT_PROVIDER ?? '').trim();
+  const fallback = PROVIDER_DEFAULTS[id] ?? null;
+  const baseURL = String(env.ASSISTANT_BASE_URL ?? '').trim() || fallback?.baseURL || '';
+  const model = String(env.ASSISTANT_MODEL ?? '').trim() || fallback?.model || '';
+  if (!id || !baseURL || !model) return null;
+
+  const protocol = String(env.ASSISTANT_PROTOCOL ?? '').trim() || 'openai-completions';
+  return {
+    activeProvider: id,
+    defaultModel: model,
+    providers: {
+      [id]: {
+        protocol,
+        baseURL,
+        apiKeyEnv: API_KEY_ENV,
+        models: [{ id: model, contextWindow: 131072, maxOutput: 8192, input: ['text', 'image'] }],
+      },
+    },
+  };
+}
+
 /** Shallow-merge objects two levels deep; arrays and scalars replace. */
 function merge(defaults, patch) {
   if (!isPlainObject(patch)) return defaults;
@@ -81,6 +112,15 @@ export function loadConfig(env = process.env) {
   if (existsSync(path)) raw = JSON.parse(readFileSync(path, 'utf8'));
 
   const config = merge(DEFAULTS, raw);
+
+  // No config.json (or it declares no provider): let env describe one. Existing file fields win.
+  const fromEnv = config.activeProvider ? null : providerFromEnv(env);
+  if (fromEnv) {
+    config.activeProvider = fromEnv.activeProvider;
+    config.defaultModel = fromEnv.defaultModel;
+    config.providers = { ...fromEnv.providers, ...(config.providers ?? {}) };
+  }
+
   config.apiKey = env[API_KEY_ENV] ?? null;
   config.configPath = path;
 
