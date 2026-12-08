@@ -22,12 +22,16 @@ export const bootView: ViewModule = {
         <section class="k-bp" data-status="${status}">
           <h1 class="k-h1">${TITLE[status] ?? TITLE.boot}</h1>
           <ol class="k-bts">
-            <li class="k-bt" data-s="${status === 'failed' ? 'f' : status === 'ready' ? 'd' : 'r'}">数据清单</li>
-            <li class="k-bt" data-s="${status === 'ready' ? 'd' : 'w'}">三维产物</li>
+            <li class="k-bt" data-s="${status === 'failed' ? 'f' : status === 'ready' ? 'd' : 'r'}">
+              <i>1</i><b>数据清单</b><span>manifest.json</span><em>${status === 'failed' ? '失败' : status === 'ready' ? '就绪' : '读取中'}</em><code>${status === 'failed' ? code : ''}</code>
+            </li>
+            <li class="k-bt" data-s="${status === 'ready' ? 'd' : 'w'}">
+              <i>2</i><b>三维产物</b><span>WebGL 资源</span><em>${status === 'ready' ? '就绪' : '等待'}</em><code></code>
+            </li>
           </ol>
           ${message ? `<p class="k-err"><span class="tag tag--danger">Fatal</span> ${escapeHtml(message)}</p>` : ''}
           ${code ? `<p><code>${code}</code></p>` : ''}
-          <div class="k-bts">
+          <div class="k-btns">
             <button type="button" class="btn btn--primary" data-nav="home">进入</button>
             <button type="button" class="btn btn--ghost" data-nav="boot">重试</button>
             <button type="button" class="btn btn--ghost" data-diag="1">查看诊断</button>
