@@ -22,8 +22,8 @@ export interface ClientToolHost {
   navigate(view: string): void;
   /** Runtime snapshot for state.read (already redacted by the store shape). */
   state(): Record<string, unknown>;
-  /** Readable control tree for ui.snapshot. */
-  snapshot(view: string): Array<{ role: string; name: string }>;
+  /** Readable control tree for ui.snapshot; `detail` decides role/name vs +value/state. */
+  snapshot(view: string, detail: 'summary' | 'full'): { nodes: Array<Record<string, string>>; truncated: boolean };
   sendCommand(type: string, payload: Record<string, unknown>): Promise<ToolCommandResult>;
   capture(): Promise<Shot>;
   visionEnabled(): boolean;
@@ -64,7 +64,9 @@ export async function executeClientTool(
 
       case 'ui.snapshot': {
         const view = host.view();
-        return ok({ view, nodes: host.snapshot(view), truncated: false });
+        const detail = args.detail === 'full' ? 'full' : 'summary';
+        const snapshot = host.snapshot(view, detail);
+        return ok({ view, nodes: snapshot.nodes, truncated: snapshot.truncated });
       }
 
       case 'ui.screenshot': {

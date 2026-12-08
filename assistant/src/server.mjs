@@ -22,6 +22,7 @@ import { TOOL_NAMES as REGISTERED_TOOL_NAMES } from './tools/registry.mjs';
 
 export const ROUTES = [
   { id: 'health', method: 'GET', path: '/v1/health' },
+  { id: 'settings.update', method: 'POST', path: '/v1/settings' },
   { id: 'session.create', method: 'POST', path: '/v1/session' },
   { id: 'session.read', method: 'GET', path: '/v1/session/:id' },
   { id: 'session.usage', method: 'GET', path: '/v1/session/:id/usage' },
@@ -195,7 +196,7 @@ function createAssistantCore({
     modelDetail: resolved.model ? null : resolved.detail ?? null,
     knowledge: {
       roots: knowledge.roots(),
-      builtAt: null,
+      builtAt: knowledge.builtAt(),
       rejected: config.knowledge.rejectedRoots,
     },
     tools: REGISTERED_TOOL_NAMES.length,
@@ -277,6 +278,29 @@ function createAssistantCore({
       sendJson(response, 200, {
         ...ledger.summary(),
         quota: { ...quotaEnforcement(config), remainingCredit: ledger.remaining(config) },
+      });
+    },
+
+    'settings.update': async (request, response) => {
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (error) {
+        sendJson(response, 400, { code: 'bad_param', message: String(error.message) });
+        return;
+      }
+      if (typeof body?.visionEnabled !== 'boolean') {
+        sendJson(response, 400, { code: 'bad_param', message: 'visionEnabled must be a boolean' });
+        return;
+      }
+
+      // The vision toggle is the only permission for ui.screenshot, so it lives on the
+      // server; flipping it changes the model-visible tool set and the cache fingerprint.
+      config.vision.enabled = body.visionEnabled;
+      sendJson(response, 200, {
+        vision: { enabled: config.vision.enabled, supported: supportsImage ?? Boolean(active?.model?.input?.includes('image')) },
+        toolsVisible: visibleTools(config).length,
+        cachePolicyVersion: cacheFingerprint(config),
       });
     },
 

@@ -91,6 +91,21 @@ export interface AssistantHealth {
   quota?: { enforced: boolean; mode: string; remainingCredit: number | null };
 }
 
+export interface SettingsResult {
+  vision: { enabled: boolean; supported: boolean };
+  toolsVisible: number;
+  cachePolicyVersion: string;
+}
+
+/** The vision toggle lives on the server; this is the only writer (issue #39). */
+export function updateVision(enabled: boolean, base = ASSISTANT_BASE): Promise<SettingsResult> {
+  return requestJson<SettingsResult>(
+    '/v1/settings',
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visionEnabled: enabled }) },
+    base,
+  );
+}
+
 export interface AssistantUsage {
   totals: { in: number; out: number; cacheHit: number; cacheMiss: number; turns: number; credit: number };
   quota: { enforced: boolean; mode: string; remainingCredit: number | null };

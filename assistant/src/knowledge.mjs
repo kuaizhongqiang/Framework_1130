@@ -288,5 +288,10 @@ export function createKnowledge({ config, baseDir, repoRoot = ROOT }) {
       };
     },
 
+    /** Last successful directory scan (ISO), or null before the first scan. */
+    builtAt() {
+      const stamps = roots.map((root) => root.scannedAt).filter((value) => value > 0);
+      return stamps.length ? new Date(Math.max(...stamps)).toISOString() : null;
+    },
   };
 }

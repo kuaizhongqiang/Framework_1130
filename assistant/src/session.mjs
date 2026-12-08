@@ -46,7 +46,7 @@ export function createSessionStore({ dir, maxTurns = 40 }) {
     return events.reduce((max, event) => (Number.isInteger(event.seq) && event.seq > max ? event.seq : max), 0);
   }
 
-  return {
+  const api = {
     dir: root,
 
     create() {
@@ -84,6 +84,18 @@ export function createSessionStore({ dir, maxTurns = 40 }) {
      * one tool message per call, keyed by tool_call_id (I4).
      */
     history(sessionId) {
+      return windowOf(sessionId).messages;
+    },
+
+    /**
+     * Same as history(), plus whether the tail window dropped earlier turns. A shifted
+     * window changes the request prefix, so the caller must tell the page (issue #44).
+     */
+    window(sessionId) {
+      return windowOf(sessionId);
+    },
+
+    _messages(sessionId) {
       const events = readAll(sessionId) ?? [];
       const messages = [];
       for (const event of events) {
@@ -125,10 +137,7 @@ export function createSessionStore({ dir, maxTurns = 40 }) {
         }
       }
 
-      const sliced = messages.slice(-Math.max(1, maxTurns) * 2);
-      // Never start the window with a tool result or an orphan assistant turn.
-      while (sliced.length > 0 && sliced[0].role !== 'user') sliced.shift();
-      return sliced;
+      return messages;
     },
 
     usage(sessionId) {
@@ -162,4 +171,19 @@ export function createSessionStore({ dir, maxTurns = 40 }) {
         });
     },
   };
+
+  /**
+   * Tail window plus a shift flag. A shifted window changes the prefix, so the turn must
+   * surface it (issue #44) instead of silently losing the KV cache.
+   */
+  function windowOf(sessionId) {
+    const messages = api._messages(sessionId);
+    const limit = Math.max(1, maxTurns) * 2;
+    const sliced = messages.slice(-limit);
+    // Never start the window with a tool result or an orphan assistant turn.
+    while (sliced.length > 0 && sliced[0].role !== 'user') sliced.shift();
+    return { messages: sliced, shifted: sliced.length < messages.length };
+  }
+
+  return api;
 }
