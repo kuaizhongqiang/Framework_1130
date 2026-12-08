@@ -97,12 +97,13 @@
 - `ask`：页面弹确认，三态 **允许一次 / 本会话允许 / 拒绝**；拒绝回 `permission_denied`，模型不得重试同一动作。
 - 「本会话允许」作用域 = **工具名 + 会话**，不按参数放宽；写 `allow` 事件落 JSONL，会话结束失效。
 - 判定在**执行侧**（client 在页面、server 在服务端）；模型自称已获准无效。
+- `exec: server` 且 `policy: ask`（如 `cli.command`）：先发 `tool.call` 等页面回填，**页面批准后**服务端才真正执行，并把执行结果作为唯一一次 `tool.result` 返回；页面不批 → 服务端不执行、不回 CLI。
 
 ### 5.3 CLI 三条不变量
 
 1. **禁读 `/v1/commands`**（单消费者）；只用 `POST /v1/command` + `GET /v1/results?since=` + `GET /v1/state`。
 2. 命令必须带 id（`<clientId>:<seq>`），等 `command.result`；超时回 `timeout`，不重试。
-3. **单写入者**：页面已收到 `bridge.hello` → 用桥（client）；否则读 `cli/port.json` 用 CLI（server）；都不可用 → `not_ready`。同一轮锁定，中途不换。
+3. **单写入者**：页面已收到 `bridge.hello` → 用桥（client）；否则读 `cli/port.json` 用 CLI（server）；都不可用 → `not_ready`。实现为**回合级写锁**：同一轮内第一次运行态写入（`step.*` / `process.jump` / `task.start` / `cli.command`）锁定通道，之后换通道的写入一律回 `permission_denied`，不执行。
 
 CLI 连的是**本机 Unity 实例**（Editor Play / standalone），不是页面里的 WebGL 实例；无本机实例即 `not_ready`，助手不拉起实例。
 
@@ -218,6 +219,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P1 2026-12-08 完成：会话 JSONL 只追加（seq / 分页 / 用量 / 删除）、SSE 分帧、假模型回显、回合取消与超时、工具调用占位（`assistant.tool_unknown`）；`assistant/test` 16 例全绿。
 - P2 2026-12-08 完成：OpenAI 兼容适配器（流式 SSE、`tool_calls` 增量合并、image 块原样透传、缺失 usage 时按字符估算并标 `estimated`）；错误映射 `auth_failed` / `rate_limited`（带 `retryAfterMs`）/ `upstream_error`；协议枚举在解析期拒绝；`resolveModel` 不回退到别的 provider。测试改为 27 例（去掉被误当测试的辅助文件），全部本地 mock 网关，不联网。
 - P3 2026-12-08 完成：契约补 `description` / `parameters`（门禁校验非空与 `type: object`）；生成 `MODEL_TOOLS` 供 provider；回合改为多步（`maxSteps` 上限），`exec: client` 挂起等页面回填（`/v1/chat/tool-result` 幂等，重复/过期回 409），`exec: server` 暂回 `exception`；工具链以 OpenAI 形状原样回放（assistant `tool_calls` + `tool` 消息，I4）；超时预算取「工具声明」与「`limits.toolTimeoutMs` 上限」的较小值；`vision.enabled` 关闭时工具不下发（health `toolsVisible` 15/16）。32 例全绿。
+- P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 
 ## 12 扩展流程（新增一条工具 / 事件 / 端点）
 
