@@ -190,7 +190,10 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - **toggle 即权限**：关闭（默认）→ 不进 `tools`、不进能力清单、调用回 `assistant.tool_not_permitted`；开启 → 会话内免逐次确认，面板常显状态。toggle 变化使 `cachePolicyVersion` 自增（一次性重建缓存）。
 - **采集降级链**：Electron 主进程 `capturePage()` → 浏览器 `canvas.captureStream()` → `canvas.toDataURL()`（需 `preserveDrawingBuffer`）→ 全失败 `assistant.image_unavailable` 并降级到 `ui.snapshot`。Unity 不改、不出包。
 - **模型侧**：仅当 `models[].input` 含 `image` 才截图，否则 `assistant.image_unsupported`（省一次截图）；图片以 `image_url` data URL 追加在尾部。
-- **隐私**：不落盘、日志不含 base64、`image.taken` 只回 `{bytes,width,height}`；`retainInHistory` 默认保留，`maxHistoryImages` 3。
+- **隐私**：不落盘、日志不含 base64、`image.taken` 只回 `{bytes,width,height}`。
+- **实现口径（P9）**：截图以 base64 随 `tool-result.value.imageDataUrl` 回到服务端，**只在当前回合的内存里**拼成一条 `user` 消息（`text` + `image_url`）供下一步模型读；回合结束即丢，不写会话日志、不进 SSE、下一轮不复用。`config.vision.retainInHistory` 因此按 `false` 生效——要「保留」必须先解决落盘与体积问题（待裁决，不在 P9）。
+- **能力前置**：服务端只在 `models[].input` 含 `image` 时注入（`supportsImage`，由 provider 配置派生）；不支持的模型收到 `image_unsupported` 前的截图会被丢弃而不会让端点 400。
+- **页面落点**：`web/src/assistant/capture.ts` 走四档降级（壳钩子 `__frameworkShell.capture` → `captureStream` → `toDataURL` → `image_unavailable`），超 300 KB 自动压到 q0.55 / 长边 960；`executor.ts` 在开关关闭时直接回 `assistant.tool_not_permitted`，根本不截图。
 - DOM 整页截图零依赖做不到 → 用 `ui.snapshot`；`vision.targets.viewport` 默认关。
 
 ## 9 语音回答
@@ -237,6 +240,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 - P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，末尾两段禁目录校验）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
+- P9 2026-12-08 完成：页面面板落地。`web/src/assistant/` 新增 `client.ts`（SSE 帧解析 / 会话 / 回填 / 取消 / usage）、`executor.ts`（客户端工具分发，开关关闭时 `tool_not_permitted`）、`capture.ts`（四档降级 + 体积压缩）、`speech.ts`（`speechSynthesis` + 文本清洗 + 400 字截断）、`panel.ts`（浮层十状态、三态确认、用量条、`Ctrl+/` 与 `Esc`）、`styles/assistant.css`；`main.ts` 挂载并暴露 `__frameworkViews.assistant(open)`。服务端补「截图仅当回合内存注入」：`imageDataUrl` 剥离后进请求、绝不落盘/进 SSE，`supportsImage` 由 `models[].input` 派生。web 34 例、assistant 62 例全绿；`typecheck` / `build` / `check.mjs` 全绿。
 - P8 2026-12-08 完成：`ui-mockups/page-assistant.html` 十状态样张（收起 / 空态 / 流式 / 工具四态 / 三态确认 / 截图预览 / 用量 / 错误 / 朗读 / 知识引用），只复用 `tokens.css` 与 `components.css`、不新增颜色，页脚标注来源、数据与桥消息；已登记到 `ui-mockups/README.md` §3 与 `index.html`。`check-ui.mjs --self-test` 9/9、全量 27 文件 0 阻断 0 提示。
 - P7 2026-12-08 完成：用量账本。跨会话 `usage.json`（`totals` / `byModel` / `byDay`，`GET /v1/usage`），会话内 `usage` 事件改为**每个模型请求一条**、`message.done.usage` 为回合合计；`credit` 以整数 micro-credit 预留（`pricing` 全 0 → 0）；`quota.mode = none` 永不拦截，仅 `session|daily` 且 `limitCredit > 0` 才在开轮前回 429；`validateMetering` 的警告经 health 的 `configWarnings` 暴露，不阻止启动。60 例全绿。
 

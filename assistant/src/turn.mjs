@@ -13,7 +13,27 @@ const TOOL_OUTCOMES = new Set(['ok', 'denied', 'cancelled', 'error']);
 
 export { visibleTools };
 
-export function createTurnRunner({ sessions, model, config, executors = {}, limits = DEFAULT_LIMITS, onUsage: usageSink }) {
+/**
+ * Screenshots travel as base64 in the tool result, are used for the current turn only and
+ * are never written to the session log (design §8: no disk retention).
+ */
+function takeImage(value) {
+  if (!value || typeof value !== 'object') return { image: null, stored: value };
+  const record = { ...value };
+  const image = typeof record.imageDataUrl === 'string' ? record.imageDataUrl : null;
+  if (image) delete record.imageDataUrl;
+  return { image, stored: record };
+}
+
+export function createTurnRunner({
+  sessions,
+  model,
+  config,
+  executors = {},
+  limits = DEFAULT_LIMITS,
+  supportsImage = false,
+  onUsage: usageSink,
+}) {
   const active = new Map();
 
   async function runServerTool(call, args) {
@@ -95,7 +115,7 @@ export function createTurnRunner({ sessions, model, config, executors = {}, limi
     }
 
     const turnId = `t-${randomUUID().slice(0, 8)}`;
-    const turn = { controller: new AbortController(), pending: new Map(), writer: undefined };
+    const turn = { controller: new AbortController(), pending: new Map(), writer: undefined, images: [] };
     active.set(turnId, turn);
     onTurnStart?.(turnId);
 
@@ -129,7 +149,15 @@ export function createTurnRunner({ sessions, model, config, executors = {}, limi
           break;
         }
 
-        const messages = sessions.history(sessionId);
+        // In-memory images for this turn only; they never enter the append-only log.
+        const images = turn.images.map((url) => ({
+          role: 'user',
+          content: [
+            { type: 'text', text: '[screenshot] 用户刚授权的画面截图' },
+            { type: 'image_url', image_url: { url } },
+          ],
+        }));
+        const messages = [...sessions.history(sessionId), ...images];
         let call = null;
         let stepText = '';
 
@@ -221,14 +249,16 @@ export function createTurnRunner({ sessions, model, config, executors = {}, limi
           result = await runServerTool(call, args);
         }
 
-        writer.write('tool.result', { callId, ...result });
+        const { image, stored } = takeImage(result.value);
+        if (image && supportsImage) turn.images.push(image);
+        writer.write('tool.result', { callId, ...result, ...(stored === undefined ? {} : { value: stored }) });
         sessions.append(sessionId, {
           type: 'tool',
           callId,
           name: call.name,
           outcome: result.outcome,
           code: result.code,
-          ...(result.value === undefined ? {} : { value: result.value }),
+          ...(stored === undefined ? {} : { value: stored }),
         });
       }
 

@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { executeClientTool, type ClientToolHost } from './executor';
+
+function makeHost(overrides: Partial<ClientToolHost> = {}): ClientToolHost & { navigated: string[]; commands: string[] } {
+  const navigated: string[] = [];
+  const commands: string[] = [];
+  const host = {
+    navigated,
+    commands,
+    view: () => 'home',
+    views: () => ['home', 'knowledge'],
+    navigate: (view: string) => {
+      navigated.push(view);
+    },
+    state: () => ({ status: 'ready', bridge: true }),
+    snapshot: () => [{ role: 'button', name: '开始' }],
+    sendCommand: async (type: string) => {
+      commands.push(type);
+      return { ok: true, code: 'ok', value: { ok: true, code: 'ok' } };
+    },
+    capture: async () => ({ dataUrl: 'data:image/jpeg;base64,AAAA', mimeType: 'image/jpeg', bytes: 3, width: 10, height: 10 }),
+    visionEnabled: () => false,
+    ...overrides,
+  };
+  return host;
+}
+
+describe('executeClientTool', () => {
+  it('navigates through the host and rejects unknown views', async () => {
+    const host = makeHost();
+    const ok = await executeClientTool('ui.navigate', { view: 'knowledge' }, host);
+    expect(ok.outcome).toBe('ok');
+    expect(host.navigated).toEqual(['knowledge']);
+
+    const bad = await executeClientTool('ui.navigate', { view: 'nowhere' }, host);
+    expect(bad.outcome).toBe('error');
+    expect(bad.code).toBe('bad_param');
+    expect(host.navigated).toHaveLength(1);
+  });
+
+  it('refuses screenshots while the vision toggle is off', async () => {
+    const host = makeHost();
+    const result = await executeClientTool('ui.screenshot', { target: 'canvas' }, host);
+    expect(result.outcome).toBe('error');
+    expect(result.code).toBe('assistant.tool_not_permitted');
+  });
+
+  it('captures when the toggle is on and returns metadata plus the one-shot image', async () => {
+    const host = makeHost({ visionEnabled: () => true });
+    const result = await executeClientTool('ui.screenshot', { target: 'canvas' }, host);
+    expect(result.outcome).toBe('ok');
+    expect(result.value).toEqual({
+      ok: true,
+      mimeType: 'image/jpeg',
+      bytes: 3,
+      width: 10,
+      height: 10,
+      imageDataUrl: 'data:image/jpeg;base64,AAAA',
+    });
+  });
+
+  it('routes runtime tools through the bridge and maps failures to codes', async () => {
+    const host = makeHost();
+    const ok = await executeClientTool('step.next', {}, host);
+    expect(ok.outcome).toBe('ok');
+    expect(host.commands).toEqual(['step.next']);
+
+    const failing = makeHost({ sendCommand: async () => ({ ok: false, code: 'not_ready' }) });
+    const failed = await executeClientTool('step.jump', { process: 1, step: 2 }, failing);
+    expect(failed.outcome).toBe('error');
+    expect(failed.code).toBe('not_ready');
+  });
+
+  it('reports unknown tools instead of guessing', async () => {
+    const result = await executeClientTool('cli.state', {}, makeHost());
+    expect(result.outcome).toBe('error');
+    expect(result.code).toBe('assistant.tool_unknown');
+  });
+
+  it('returns a readable snapshot for ui.snapshot', async () => {
+    const result = await executeClientTool('ui.snapshot', { detail: 'summary' }, makeHost());
+    expect(result.value).toEqual({ view: 'home', nodes: [{ role: 'button', name: '开始' }], truncated: false });
+  });
+});

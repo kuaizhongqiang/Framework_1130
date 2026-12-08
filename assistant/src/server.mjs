@@ -121,6 +121,7 @@ export function createAssistantServer({
   devFake = false,
   fetchImpl,
   cliFetchImpl,
+  supportsImage,
   env = process.env,
   mount = '/api/assistant',
   host = '127.0.0.1',
@@ -145,6 +146,7 @@ export function createAssistantServer({
     config,
     executors,
     limits: config.limits,
+    supportsImage: supportsImage ?? Boolean(active?.model?.input?.includes('image')),
     onUsage: (entry) => ledger.record(entry),
   });
 

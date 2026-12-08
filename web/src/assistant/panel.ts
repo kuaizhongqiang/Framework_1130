@@ -1,0 +1,479 @@
+// Assistant panel: a bottom-right floating layer over the canvas (design §14).
+// States mirror ui-mockups/page-assistant.html; text is always set via textContent.
+
+import {
+  AssistantError,
+  cancelTurn,
+  createSession,
+  fetchHealth,
+  fetchUsage,
+  postToolResult,
+  streamChat,
+  type AssistantFrame,
+} from './client';
+import { executeClientTool, type Shot, type ToolCommandResult } from './executor';
+import { createSpeaker, type Speaker } from './speech';
+
+export interface PanelOptions {
+  base?: string;
+  getView(): string;
+  getViews(): string[];
+  navigate(view: string): void;
+  getState(): Record<string, unknown>;
+  snapshot(view: string): Array<{ role: string; name: string }>;
+  sendCommand(type: string, payload: Record<string, unknown>): Promise<ToolCommandResult>;
+  capture(): Promise<Shot>;
+  visionEnabled(): boolean;
+  setVisionEnabled(value: boolean): void;
+  voiceEnabled(): boolean;
+  setVoiceEnabled(value: boolean): void;
+}
+
+export interface AssistantPanel {
+  mount(): void;
+  destroy(): void;
+  toggle(force?: boolean): void;
+}
+
+type ConfirmChoice = 'allow-once' | 'allow-session' | 'deny';
+
+const HTML = `
+  <button class="ai-pill" type="button" aria-expanded="false">
+    <span class="ai-dot" data-on="false"></span>
+    <span class="ai-pill__label">运行时助手</span>
+    <span class="ai-badge" hidden></span>
+  </button>
+  <section class="ai-panel" role="dialog" aria-label="运行时助手" hidden>
+    <header class="ai-head">
+      <span class="ai-dot" data-on="false"></span>
+      <span class="ai-title">运行时助手</span>
+      <span class="ai-tag" data-tools>工具</span>
+      <button class="ai-min" type="button" aria-label="收起">收起</button>
+    </header>
+    <div class="ai-body" aria-live="polite"></div>
+    <div class="ai-usage" hidden></div>
+    <footer class="ai-foot">
+      <textarea class="ai-input" rows="1" placeholder="问点什么，Enter 发送，Shift+Enter 换行"></textarea>
+      <div class="ai-actions">
+        <button class="ai-toggle" data-voice type="button" aria-pressed="false">语音 关</button>
+        <button class="ai-toggle" data-vision type="button" aria-pressed="false">截图 关</button>
+        <span class="ai-spacer"></span>
+        <button class="ai-send" type="button">发送</button>
+        <button class="ai-stop" type="button" hidden>停止</button>
+      </div>
+    </footer>
+  </section>
+`;
+
+export function createAssistantPanel(options: PanelOptions): AssistantPanel {
+  const root = document.createElement('div');
+  root.className = 'ai';
+  root.innerHTML = HTML;
+
+  const pill = root.querySelector<HTMLButtonElement>('.ai-pill')!;
+  const panel = root.querySelector<HTMLElement>('.ai-panel')!;
+  const dots = root.querySelectorAll<HTMLElement>('.ai-dot');
+  const toolsTag = root.querySelector<HTMLElement>('[data-tools]')!;
+  const body = root.querySelector<HTMLElement>('.ai-body')!;
+  const usageBox = root.querySelector<HTMLElement>('.ai-usage')!;
+  const input = root.querySelector<HTMLTextAreaElement>('.ai-input')!;
+  const sendButton = root.querySelector<HTMLButtonElement>('.ai-send')!;
+  const stopButton = root.querySelector<HTMLButtonElement>('.ai-stop')!;
+  const voiceButton = root.querySelector<HTMLButtonElement>('[data-voice]')!;
+  const visionButton = root.querySelector<HTMLButtonElement>('[data-vision]')!;
+
+  const speaker: Speaker = createSpeaker();
+  const allowSession = new Set<string>();
+  let sessionId: string | null = null;
+  let busy = false;
+  let abort: AbortController | null = null;
+  let turnId: string | null = null;
+  let queue: Promise<void> = Promise.resolve();
+  let botText = '';
+  let botBubble: HTMLElement | null = null;
+
+  const setDot = (state: 'ready' | 'down' | 'busy') => {
+    dots.forEach((dot) => {
+      dot.dataset.on = state === 'ready' ? 'true' : 'false';
+      dot.dataset.busy = state === 'busy' ? 'true' : 'false';
+    });
+  };
+
+  const scroll = () => {
+    body.scrollTop = body.scrollHeight;
+  };
+
+  const addLine = (className: string, text: string): HTMLElement => {
+    const element = document.createElement('div');
+    element.className = className;
+    element.textContent = text;
+    body.append(element);
+    scroll();
+    return element;
+  };
+
+  const addBubble = (role: 'user' | 'bot', text: string): HTMLElement => {
+    const bubble = document.createElement('div');
+    bubble.className = `ai-msg ai-msg--${role}`;
+    bubble.textContent = text;
+    body.append(bubble);
+    scroll();
+    return bubble;
+  };
+
+  const addCursor = (bubble: HTMLElement): HTMLElement => {
+    const cursor = document.createElement('span');
+    cursor.className = 'ai-cursor';
+    bubble.append(cursor);
+    return cursor;
+  };
+
+  const addError = (code: string, message: string) => {
+    const line = addLine('ai-err', '');
+    const codeEl = document.createElement('span');
+    codeEl.className = 'ai-err__code';
+    codeEl.textContent = code;
+    const textEl = document.createElement('span');
+    textEl.textContent = message;
+    line.append(textEl, codeEl);
+    pill.querySelector('.ai-badge')?.removeAttribute('hidden');
+  };
+
+  const addCard = (name: string, args: Record<string, unknown>, label: string): HTMLElement => {
+    const card = document.createElement('div');
+    card.className = 'ai-tool';
+    card.dataset.state = 'pending';
+    const head = document.createElement('div');
+    head.className = 'ai-tool__top';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'ai-tool__name';
+    nameEl.textContent = name;
+    const stateEl = document.createElement('span');
+    stateEl.className = 'ai-tool__state';
+    stateEl.textContent = label;
+    head.append(nameEl, stateEl);
+    const argsEl = document.createElement('div');
+    argsEl.className = 'ai-tool__args';
+    argsEl.textContent = Object.keys(args).length ? JSON.stringify(args) : '(无参数)';
+    card.append(head, argsEl);
+    body.append(card);
+    scroll();
+    return card;
+  };
+
+  const settleCard = (card: HTMLElement | undefined, outcome: string, code: string) => {
+    if (!card) return;
+    card.dataset.state = outcome === 'ok' ? 'ok' : outcome === 'denied' ? 'denied' : 'error';
+    const stateEl = card.querySelector<HTMLElement>('.ai-tool__state');
+    if (stateEl) stateEl.textContent = code;
+  };
+
+  const confirmDialog = (name: string): Promise<ConfirmChoice> =>
+    new Promise((resolve) => {
+      const box = document.createElement('div');
+      box.className = 'ai-confirm';
+      const question = document.createElement('div');
+      question.className = 'ai-confirm__q';
+      question.textContent = `允许执行 ${name} 吗？`;
+      const actions = document.createElement('div');
+      actions.className = 'ai-confirm__acts';
+      const make = (label: string, choice: ConfirmChoice, cls: string) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `btn btn--sm ${cls}`;
+        button.textContent = label;
+        button.addEventListener('click', () => {
+          box.remove();
+          resolve(choice);
+        });
+        return button;
+      };
+      actions.append(
+        make('允许一次', 'allow-once', 'btn--primary'),
+        make('本会话允许', 'allow-session', 'btn--ghost'),
+        make('拒绝', 'deny', 'btn--quiet'),
+      );
+      box.append(question, actions);
+      body.append(box);
+      scroll();
+    });
+
+  const approve = async (name: string, policy: string): Promise<ConfirmChoice> => {
+    if (policy !== 'ask' || allowSession.has(name)) return 'allow-once';
+    const choice = await confirmDialog(name);
+    if (choice === 'allow-session') allowSession.add(name);
+    return choice;
+  };
+
+  const ensureSession = async (): Promise<string> => {
+    if (sessionId) return sessionId;
+    const created = await createSession(options.base);
+    sessionId = created.sessionId;
+    return sessionId;
+  };
+
+  const handleToolCall = async (card: HTMLElement, frame: AssistantFrame): Promise<void> => {
+    const name = String(frame.data.name ?? '');
+    const callId = String(frame.data.callId ?? '');
+    const args = (frame.data.args && typeof frame.data.args === 'object' ? frame.data.args : {}) as Record<string, unknown>;
+    const exec = String(frame.data.exec ?? 'server');
+    const policy = String(frame.data.policy ?? 'auto');
+
+    if (exec === 'server' && policy !== 'ask') {
+      settleCard(card, 'pending', '服务端执行中');
+      return;
+    }
+
+    let outcome: 'ok' | 'denied' = 'ok';
+    if (policy === 'ask') {
+      const choice = await approve(name, policy);
+      outcome = choice === 'deny' ? 'denied' : 'ok';
+    }
+
+    if (outcome === 'denied') {
+      settleCard(card, 'denied', 'permission_denied');
+      await postToolResult({ turnId: turnId ?? '', callId, outcome: 'denied', code: 'permission_denied' }, options.base);
+      return;
+    }
+
+    if (exec === 'server') {
+      // approval only: the server executes after this reply
+      settleCard(card, 'pending', '已允许，执行中');
+      await postToolResult({ turnId: turnId ?? '', callId, outcome: 'ok' }, options.base);
+      return;
+    }
+
+    const result = await executeClientTool(name, args, host);
+    settleCard(card, result.outcome, result.code);
+    await postToolResult(
+      { turnId: turnId ?? '', callId, outcome: result.outcome, code: result.code, value: result.value },
+      options.base,
+    );
+  };
+
+  const host = {
+    view: () => options.getView(),
+    views: () => options.getViews(),
+    navigate: (view: string) => options.navigate(view),
+    state: () => options.getState(),
+    snapshot: (view: string) => options.snapshot(view),
+    sendCommand: (type: string, payload: Record<string, unknown>) => options.sendCommand(type, payload),
+    capture: () => options.capture(),
+    visionEnabled: () => options.visionEnabled(),
+  };
+
+  const onFrame = (frame: AssistantFrame) => {
+    switch (frame.event) {
+      case 'turn.start': {
+        turnId = String(frame.data.turnId ?? '');
+        setDot('busy');
+        return;
+      }
+      case 'message.delta': {
+        const text = String(frame.data.text ?? '');
+        botText += text;
+        if (botBubble) {
+          const cursor = botBubble.querySelector('.ai-cursor');
+          cursor ? botBubble.insertBefore(document.createTextNode(text), cursor) : botBubble.append(document.createTextNode(text));
+        }
+        scroll();
+        return;
+      }
+      case 'tool.call': {
+        const name = String(frame.data.name ?? '');
+        const args = (frame.data.args && typeof frame.data.args === 'object' ? frame.data.args : {}) as Record<string, unknown>;
+        const policy = String(frame.data.policy ?? 'auto');
+        const card = addCard(name, args, policy === 'ask' ? '等待确认' : '执行中');
+        const callId = String(frame.data.callId ?? '');
+        card.dataset.callId = callId;
+        queue = queue
+          .then(() => handleToolCall(card, frame))
+          .catch((error: unknown) => addError('exception', String((error as Error)?.message ?? error)));
+        return;
+      }
+      case 'tool.result': {
+        const callId = String(frame.data.callId ?? '');
+        const card = body.querySelector<HTMLElement>(`.ai-tool[data-call-id="${callId}"]`);
+        settleCard(card ?? undefined, String(frame.data.outcome ?? 'error'), String(frame.data.code ?? 'exception'));
+        return;
+      }
+      case 'usage': {
+        const input = Number(frame.data.in ?? 0);
+        const output = Number(frame.data.out ?? 0);
+        const hit = Number(frame.data.cacheHit ?? 0);
+        usageBox.hidden = false;
+        usageBox.textContent = `本轮 in ${input} / out ${output} / cache ${hit}`;
+        return;
+      }
+      case 'error': {
+        addError(String(frame.data.code ?? 'exception'), String(frame.data.message ?? ''));
+        return;
+      }
+      case 'message.done': {
+        const reason = String(frame.data.finishReason ?? 'stop');
+        if (botBubble) botBubble.querySelector('.ai-cursor')?.remove();
+        if (reason === 'cancelled') addLine('ai-note', '已停止');
+        if (options.voiceEnabled() && botText.trim()) speaker.speak(botText);
+        return;
+      }
+      default:
+        return;
+    }
+  };
+
+  const refreshUsage = async () => {
+    try {
+      const usage = await fetchUsage(options.base);
+      const credit = usage.totals.credit;
+      usageBox.hidden = false;
+      usageBox.textContent = `累计 in ${usage.totals.in} / out ${usage.totals.out} / 轮次 ${usage.totals.turns}${
+        usage.quota.enforced ? ` / 剩余额度 ${usage.quota.remainingCredit ?? 0}` : ' / 额度未启用'
+      }${credit ? ` / credit ${credit}` : ''}`;
+    } catch {
+      /* usage display is optional */
+    }
+  };
+
+  const setBusy = (next: boolean) => {
+    busy = next;
+    sendButton.hidden = next;
+    stopButton.hidden = !next;
+    input.disabled = next;
+    if (!next) setDot('ready');
+  };
+
+  const send = async (text: string) => {
+    if (busy || !text.trim()) return;
+    body.querySelector('.ai-empty')?.remove();
+    addBubble('user', text);
+    botText = '';
+    botBubble = addBubble('bot', '');
+    const cursor = addCursor(botBubble);
+
+    setBusy(true);
+    abort = new AbortController();
+    try {
+      const id = await ensureSession();
+      await streamChat({
+        sessionId: id,
+        text,
+        view: options.getView(),
+        base: options.base,
+        signal: abort.signal,
+        onFrame,
+      });
+    } catch (error) {
+      cursor.remove();
+      if (error instanceof AssistantError) addError(error.code, error.message);
+      else if ((error as Error)?.name === 'AbortError') addLine('ai-note', '已停止');
+      else addError('assistant.upstream_error', String((error as Error)?.message ?? error));
+    } finally {
+      abort = null;
+      setBusy(false);
+      void refreshUsage();
+    }
+  };
+
+  const open = (next: boolean) => {
+    panel.hidden = !next;
+    pill.hidden = next;
+    pill.setAttribute('aria-expanded', String(next));
+    root.dataset.open = next ? 'true' : 'false';
+    if (next) {
+      input.focus();
+      void fetchHealth(options.base)
+        .then((health) => {
+          setDot(health.ok ? 'ready' : 'down');
+          toolsTag.textContent = `${health.toolsVisible}/${health.tools ?? health.toolsVisible}`;
+        })
+        .catch((error: unknown) => {
+          setDot('down');
+          addError(error instanceof AssistantError ? error.code : 'assistant.no_provider', '助手服务不可达');
+        });
+      if (!body.childElementCount) {
+        const intro = document.createElement('div');
+        intro.className = 'ai-msg ai-msg--bot ai-empty';
+        intro.textContent = '可以问我：这个项目是什么、这页能做什么、带我去某个内容。';
+        body.append(intro);
+      }
+    } else {
+      speaker.cancel();
+    }
+  };
+
+  const stop = async () => {
+    if (!busy) return;
+    abort?.abort();
+    if (turnId) {
+      try {
+        await cancelTurn(turnId, options.base);
+      } catch {
+        /* the abort above already ends the stream */
+      }
+    }
+  };
+
+  const syncToggles = () => {
+    const voice = options.voiceEnabled();
+    voiceButton.textContent = voice ? '语音 开' : '语音 关';
+    voiceButton.dataset.on = String(voice);
+    voiceButton.setAttribute('aria-pressed', String(voice));
+    voiceButton.disabled = !speaker.supported();
+    const vision = options.visionEnabled();
+    visionButton.textContent = vision ? '截图 开' : '截图 关';
+    visionButton.dataset.on = String(vision);
+    visionButton.setAttribute('aria-pressed', String(vision));
+  };
+
+  const onKeydown = (event: KeyboardEvent) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === '/') {
+      event.preventDefault();
+      open(panel.hidden);
+      return;
+    }
+    if (event.key === 'Escape' && !panel.hidden) {
+      open(false);
+    }
+  };
+
+  pill.addEventListener('click', () => open(true));
+  root.querySelector('.ai-min')?.addEventListener('click', () => open(false));
+  sendButton.addEventListener('click', () => {
+    const text = input.value;
+    input.value = '';
+    void send(text);
+  });
+  stopButton.addEventListener('click', () => void stop());
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      const text = input.value;
+      input.value = '';
+      void send(text);
+    }
+  });
+  voiceButton.addEventListener('click', () => {
+    options.setVoiceEnabled(!options.voiceEnabled());
+    syncToggles();
+  });
+  visionButton.addEventListener('click', () => {
+    options.setVisionEnabled(!options.visionEnabled());
+    syncToggles();
+  });
+
+  return {
+    mount() {
+      syncToggles();
+      document.body.append(root);
+      document.addEventListener('keydown', onKeydown);
+    },
+    destroy() {
+      speaker.cancel();
+      document.removeEventListener('keydown', onKeydown);
+      root.remove();
+    },
+    toggle(force?: boolean) {
+      open(force ?? panel.hidden);
+    },
+  };
+}
