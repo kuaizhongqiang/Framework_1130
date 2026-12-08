@@ -70,8 +70,9 @@ test('chat streams turn.start -> delta -> usage -> message.done and persists the
 
     const page = await (await fetch(`${harness.url}/v1/session/${created.sessionId}`)).json();
     const types = page.events.map((event) => event.type);
-    assert.deepEqual(types, ['session', 'user', 'assistant', 'usage']);
-    assert.equal(page.events[1].view, 'home');
+    assert.deepEqual(types, ['session', 'context', 'user', 'assistant', 'usage']);
+    assert.equal(page.events[1].text, '[context] view=home bridge=off');
+    assert.equal(page.events[2].view, 'home');
 
     const usage = await (await fetch(`${harness.url}/v1/session/${created.sessionId}/usage`)).json();
     assert.ok(usage.usage.out > 0);

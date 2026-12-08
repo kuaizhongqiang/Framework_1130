@@ -3,21 +3,15 @@
 // result submitted back) or on the server (`exec: server`); the model-visible tool set is a
 // fixed union minus configuration-gated tools (design/assistant.md I3 + §5).
 import { randomUUID } from 'node:crypto';
-import { MODEL_TOOLS, TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
+import { contextMessage } from './context.mjs';
+import { visibleTools } from './request.mjs';
+import { TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
 import { RUNTIME_WRITERS } from './tools/executors.mjs';
 
 const DEFAULT_LIMITS = { turnTimeoutMs: 90000, toolTimeoutMs: 10000, maxSteps: 8, maxTurns: 40 };
 const TOOL_OUTCOMES = new Set(['ok', 'denied', 'cancelled', 'error']);
 
-/** Filter the model-visible tool set by configuration-level gates (never by page). */
-export function visibleTools(config) {
-  return MODEL_TOOLS.filter((tool) => {
-    const meta = TOOLS_BY_NAME[tool.function.name];
-    if (!meta?.gatedBy) return true;
-    if (meta.gatedBy === 'vision.enabled') return Boolean(config?.vision?.enabled);
-    return false;
-  });
-}
+export { visibleTools };
 
 export function createTurnRunner({ sessions, model, config, executors = {}, limits = DEFAULT_LIMITS }) {
   const active = new Map();
@@ -88,7 +82,7 @@ export function createTurnRunner({ sessions, model, config, executors = {}, limi
     });
   }
 
-  async function runTurn({ sessionId, text, view, writer, onTurnStart }) {
+  async function runTurn({ sessionId, text, view, bridge = false, writer, onTurnStart }) {
     if (!sessions.exists(sessionId)) {
       writer.write('error', { code: 'bad_param', message: 'unknown sessionId' });
       writer.end();
@@ -108,6 +102,9 @@ export function createTurnRunner({ sessions, model, config, executors = {}, limi
     const timeout = setTimeout(() => turn.controller.abort(new Error('turn timeout')), limits.turnTimeoutMs);
     timeout.unref?.();
 
+    // Persist the context line first: the next request must be able to replay this turn as
+    // an exact prefix (I2/I5). Appending (never editing) keeps the earlier prefix intact.
+    sessions.append(sessionId, { type: 'context', text: contextMessage({ view, bridge }) });
     sessions.append(sessionId, {
       type: 'user',
       text,

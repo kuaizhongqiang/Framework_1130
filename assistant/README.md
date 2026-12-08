@@ -3,7 +3,7 @@
 读者：AI / 维护者
 类型：事实（本目录命令与落点）
 权威：契约在 `Assets/Framework/Docs/design/assistant.md` 与 `contracts/assistant.json`；本文件只写怎么跑
-状态：2026-12-08 P5 完成（知识资产：路径管理 + 三检索工具；提示词与面板仍待做）
+状态：2026-12-08 P6 完成（上下文组装与 KV cache 约束；用量/额度与样张仍待做）
 依赖：`../../contracts/assistant.json`、`Assets/Framework/Docs/design/assistant.md`
 
 ## 命令
@@ -13,7 +13,7 @@ node assistant/scripts/gen.mjs            # 契约 -> 生成物（不改手写�
 node assistant/scripts/gen.mjs --check    # 只校验生成物是否最新
 node .github/scripts/check-assistant.mjs  # 四方门禁（契约 / 生成物 / 注册表 / 路由）
 node assistant/dev.mjs --port 8787        # 开发态服务（生产不用这个端口）
-cd assistant; node --test                 # 48 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具往返 / CLI / 知识
+cd assistant; node --test                 # 54 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具 / CLI / 知识 / 上下文缓存
 node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远 exit 0）
 ```
 
@@ -31,6 +31,14 @@ node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远
 | `POST /v1/chat/tool-result` | 可用（`{turnId, callId, outcome, code?, value?}`；重复/过期回 409） |
 | `POST /v1/knowledge/search` | 可用（`{query, root?}`，返回 `hits` / `truncated`） |
 | `GET /v1/knowledge/tree` | 可用（根摘要；带 `?root=` 时附文件清单） |
+
+## 上下文与缓存（P6）
+
+- 请求体由 `src/request.mjs` 的 `serializeChatRequest` 生成：固定键序、工具按契约顺序、**不含时间戳与随机 id**。判据是同一前缀两次序列化**逐字节相同**。
+- 每轮先追加 `context` 事件（`[context] view=<id> bridge=<on|off>`，只含页面身份与桥可用性），再追加 `user`；`session.history` 把它回放成 user 消息，因此上一轮请求是新请求的完整前缀。
+- 运行态（`phase`/`stepId`/实例）**不注入**，仍由 agent 调 `state.read` / `cli.state`。
+- `/v1/health` 的 `cachePolicyVersion` 是「模型可见工具集 + 上下文格式」的 sha256 前 12 位；门控或工具表变化才变。
+- `usage` 事件与 `usage.json` 记录 `cacheHit` / `cacheMiss`（来自 `prompt_cache_hit_tokens` / `prompt_cache_miss_tokens`），provider 缺 usage 时按字符估算并标 `estimated`。
 
 ## 知识资产（P5）
 

@@ -1,6 +1,8 @@
 // OpenAI-compatible chat/completions adapter (streaming). Zero dependencies: fetch + SSE.
 // Maps provider failures to the assistant error codes (design/assistant.md §4.2) and merges
 // fragmented `tool_calls` deltas into one call per index. Tool execution is P3.
+import { serializeChatRequest } from '../request.mjs';
+
 const CHAT_PATH = '/chat/completions';
 
 export const MODEL_ERROR_CODES = {
@@ -95,9 +97,8 @@ export function createOpenAiCompatibleModel({
     protocol,
 
     async *stream({ messages = [], tools = [], signal }) {
-      const body = { model: id, messages, stream: true };
-      if (maxOutputTokens) body.max_tokens = maxOutputTokens;
-      if (tools.length) body.tools = tools;
+      // Deterministic serialization: fixed key order, no volatile fields (design §6 I7).
+      const payload = serializeChatRequest({ model: id, messages, tools, maxOutputTokens });
 
       let response;
       try {
@@ -109,7 +110,7 @@ export function createOpenAiCompatibleModel({
             authorization: `Bearer ${apiKey}`,
             ...extraHeaders,
           },
-          body: JSON.stringify(body),
+          body: payload,
           signal,
         });
       } catch (error) {

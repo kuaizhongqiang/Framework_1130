@@ -151,6 +151,18 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - 检索结果作为 `tool` 消息进入历史（符合 I4）。
 - 图片作为 user 消息的 `image_url` 块追加（§8），默认保留在历史。
 
+### 6.4 实现落点（P6）
+
+| 关注点 | 落点 | 口径 |
+|---|---|---|
+| 确定性序列化 | `assistant/src/request.mjs` 的 `serializeChatRequest` | 固定键序（`role` → `content` → `tool_calls` → `tool_call_id`）、工具按契约顺序、不含时间戳与随机 id；适配器直接发这个字符串 |
+| 上下文行 | `assistant/src/context.mjs` | 固定格式 `[context] view=<id> bridge=<on\|off>`，**只含页面身份与桥是否可用**，不含 `phase`/`stepId` 等易变状态 |
+| 持久化 | 会话新增 `context` 事件 | 每轮先追加 context 再追加 user；`session.history` 把它映射成 user 消息，下一轮请求因此能完整复用上一轮前缀 |
+| 缓存指纹 | `cachePolicyVersion(config)` | 只对「模型可见工具集 + 上下文格式版本」做 sha256 前 12 位；`/v1/health` 暴露。门控或工具表变化才变，每轮数据不参与 |
+| 命中统计 | `usage` 事件与 `usage.json` | `prompt_cache_hit_tokens` → `cacheHit`、`prompt_cache_miss_tokens` → `cacheMiss`；provider 未回 usage 时按字符估算并标 `estimated` |
+
+判据：同一前缀两次序列化必须**逐字节相同**（单测直接比较字符串，并断言无 ISO 时间戳、无 UUID）；第二轮的 `messages` 必须以第一轮的 `messages` 为前缀。
+
 ## 7 知识资产
 
 - **责任划分**：内容由编辑者写；框架只做**路径管理 + 文件级检索**，不规定格式、不替编辑者写文案。
@@ -220,6 +232,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P1 2026-12-08 完成：会话 JSONL 只追加（seq / 分页 / 用量 / 删除）、SSE 分帧、假模型回显、回合取消与超时、工具调用占位（`assistant.tool_unknown`）；`assistant/test` 16 例全绿。
 - P2 2026-12-08 完成：OpenAI 兼容适配器（流式 SSE、`tool_calls` 增量合并、image 块原样透传、缺失 usage 时按字符估算并标 `estimated`）；错误映射 `auth_failed` / `rate_limited`（带 `retryAfterMs`）/ `upstream_error`；协议枚举在解析期拒绝；`resolveModel` 不回退到别的 provider。测试改为 27 例（去掉被误当测试的辅助文件），全部本地 mock 网关，不联网。
 - P3 2026-12-08 完成：契约补 `description` / `parameters`（门禁校验非空与 `type: object`）；生成 `MODEL_TOOLS` 供 provider；回合改为多步（`maxSteps` 上限），`exec: client` 挂起等页面回填（`/v1/chat/tool-result` 幂等，重复/过期回 409），`exec: server` 暂回 `exception`；工具链以 OpenAI 形状原样回放（assistant `tool_calls` + `tool` 消息，I4）；超时预算取「工具声明」与「`limits.toolTimeoutMs` 上限」的较小值；`vision.enabled` 关闭时工具不下发（health `toolsVisible` 15/16）。32 例全绿。
+- P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
 - P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，末尾两段禁目录校验）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 
