@@ -1,5 +1,6 @@
 // Client tool execution: the page owns navigation, snapshots, screenshots and the bridge.
 // Server never sees these; it only receives the outcome via /v1/chat/tool-result.
+import { commandIdFor } from './commandIds';
 
 export interface Shot {
   dataUrl: string;
@@ -24,7 +25,7 @@ export interface ClientToolHost {
   state(): Record<string, unknown>;
   /** Readable control tree for ui.snapshot; `detail` decides role/name vs +value/state. */
   snapshot(view: string, detail: 'summary' | 'full'): { nodes: Array<Record<string, string>>; truncated: boolean };
-  sendCommand(type: string, payload: Record<string, unknown>): Promise<ToolCommandResult>;
+  sendCommand(type: string, payload: Record<string, unknown>, commandId?: string): Promise<ToolCommandResult>;
   capture(): Promise<Shot>;
   visionEnabled(): boolean;
 }
@@ -89,7 +90,8 @@ export async function executeClientTool(
     }
 
     if (COMMAND_TOOLS.has(name)) {
-      const result = await host.sendCommand(name, args);
+      // Same (tool, args) => same id: a retry after a timeout is de-duplicated by the bridge.
+      const result = await host.sendCommand(name, args, commandIdFor(name, args));
       if (!result.ok) return { outcome: 'error', code: result.code || 'exception' };
       return ok(result.value ?? { ok: true, code: result.code });
     }

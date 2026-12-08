@@ -19,7 +19,12 @@ export interface UnitySession {
   start(): Promise<void>;
   dispose(): void;
   send(type: string, payload: Record<string, unknown>, id?: string): void;
-  sendCommand(type: string, payload: Record<string, unknown>, timeoutMs?: number): Promise<CommandResult>;
+  sendCommand(
+    type: string,
+    payload: Record<string, unknown>,
+    timeoutMs?: number,
+    commandId?: string,
+  ): Promise<CommandResult>;
 }
 
 export interface SessionOptions {
@@ -111,9 +116,22 @@ export function createUnitySession(options: SessionOptions): UnitySession {
     send(type, payload, id) {
       bridge.send(type, payload, id);
     },
-    sendCommand(type, payload, timeoutMs = options.commandTimeoutMs ?? COMMAND_TIMEOUT_MS) {
+    sendCommand(type, payload, timeoutMs = options.commandTimeoutMs ?? COMMAND_TIMEOUT_MS, commandId) {
       seq += 1;
-      const id = `${clientId}:${seq}`;
+      // A caller-supplied id makes retries idempotent; otherwise keep the per-page counter.
+      const id = commandId ?? `${clientId}:${seq}`;
+      const inFlight = pending.get(id);
+      if (inFlight) {
+        // Same action already on the wire: share the answer instead of sending it twice.
+        return new Promise<CommandResult>((resolve) => {
+          const existing = pending.get(id)!;
+          const previous = existing.resolve;
+          existing.resolve = (result) => {
+            previous(result);
+            resolve(result);
+          };
+        });
+      }
       return new Promise<CommandResult>((resolve) => {
         const timer = setTimeout(() => {
           pending.delete(id);

@@ -129,6 +129,19 @@
 2. 确认框用 `position: sticky` 常驻消息区底部并 `scrollIntoView`，不能被滚出视口。
 3. 回合结束后**迟到的 `tool-result` 收到 409 属正常**（没人等了），前端静默丢弃，不显示为错误。
 
+### 5.2.2 超时与「结果未知」（P10.6，issue #53）
+
+运行态写入（`step.*` / `process.jump` / `task.start` / `cli.command`）超时后，**结果是不确定的**：命令可能已经在 Unity 侧生效。三条硬规则：
+
+| 规则 | 实现 |
+|---|---|
+| 页面超时含义 | 8s 释放 UI，回报 `{outcome:'error', code:'timeout', value:{unknown:true}}`；底层 promise 继续跑，桥真正返回后**再补发一次** `tool-result`（同一 `callId`） |
+| 服务端宽限 | `limits.toolResultGraceMs`（默认 30000）内接受延迟回执，写入会话 `tool.late` 事件（审计用，不进 SSE、不影响已发出的回答）；超出宽限回 409 |
+| 禁止自动重试 | 一旦某写入回 `timeout`，本回合后续**任何运行态写入**都直接回 `permission_denied`（`message` 说明"结果未知，先读 state"），且 `exec:'server'` 让页面根本不执行 |
+| 幂等 id | 页面按 `(tool, args)` 生成稳定 `commandId`（`web/src/assistant/commandIds.ts`），重试复用同一 id；桥侧（`ConnectionManager`）缓存最近 64 条回执（5 分钟），重复 id 直接回缓存 `command.result`，不再执行 |
+
+判据：桥 9 秒才返回时，页面报 `timeout` 后**不产生**第二次 `step.next`；`tool.late` 里能看到真实结果；同 `callId` 第二次回执不报 409。
+
 ### 5.3 CLI 三条不变量
 
 1. **禁读 `/v1/commands`**（单消费者）；只用 `POST /v1/command` + `GET /v1/results?since=` + `GET /v1/state`。
@@ -299,6 +312,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 - P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，任一路径段禁目录校验，P10.4 收紧）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
+- P10.6 2026-12-08 超时与未知结果（#53，含桥词表允许扩展）：页面超时改报 `value.unknown` 并保留底层 promise，桥真正返回后补发 `tool-result`；服务端新增 `limits.toolResultGraceMs`（默认 30s）接受延迟回执并记 `tool.late`；本回合后续运行态写入一律 `permission_denied`（`exec:'server'`，页面不执行）；页面按 `(tool,args)` 生成稳定 `commandId`，`ConnectionManager` 缓存最近 64 条回执（5 分钟）对重复 id 直接回缓存，不再二次执行。新增 3 + 6 例测试，assistant 97 / web 44 全绿。
 - P10.5 2026-12-08 剩余四条评审 issue 收口：① 截图开关单轨——新增 `POST /v1/settings`，面板开关写服务端、删本地 `localStorage` 权威（#39）；② 上下文预算——新增 `tokens.mjs` 保守估算，开轮预检超窗回 `context_overflow` 且不发请求，步数上限改用 `assistant.step_limit`，`session.window()` 暴露 `shifted` 并由 `message.done.windowShifted` 上报（#44）；③ 面板加「新会话」按钮，「本页面实例允许」改为页面实例级并写明不落盘、不跨刷新（#45）；④ `present` 降为可选（页面按 `name+args` 自渲染）；`ui.snapshot` 实现 `detail`/`value`/`state` 与节点+字节双上限、`truncated` 真实值；health 的 `builtAt` 改为真实扫描时间（#50）。
 - P10.4 2026-12-08 评审整改（GitHub #39 之外的一批）：① `Host` 必须 loopback、无 Origin 显式视为本机进程（#52）；② 密钥不再进 config，按 `providers.*.apiKeyEnv` 读环境（#47）；③ env 派生 provider 默认 `input:['text']`，`ASSISTANT_INPUT` 才加 `image`；无图能力的模型调 `ui.screenshot` 由服务端直接回 `image_unsupported` 且页面不执行（#46）；④ 工具步文本不再重复写进会话日志（#40）；⑤ `message.done.sources` 汇总 `kb.*` 命中（相对路径、去重、≤10 条）（#42）；⑥ 实现 `image.taken`（只含元信息，页面卡片显示尺寸/体积）（#41）；⑦ 禁目录改为**任一路径段**命中且只有一份实现（#49）；⑧ 门禁补三条负例（事件未发出 / 禁目录根 / 页面工具缺实现）并把 `registries.webTools` 指向 `executor.ts`（#48）；⑨ 页面超时回报 `value.unknown` 并在提示词写明「timeout 禁止自动重试」（#53）；⑩ 页面把 `bridge` 真实状态随 `POST /v1/chat` 上送，`[context] bridge=` 不再恒为 off（#43）。
 - P10.3 2026-12-08 语音换成 DeepSeek 官方 TTS（`POST /v1/tools/tts`，`stella`/`tide`，wav，`filter_markdown`）。新增代理端点 `POST /v1/voice/speak`（密钥只在服务端，页面拿 `audio/wav` blob）；`voice.enabled` 语义改为**服务端能力开关**（默认开），面板开关只决定是否朗读；文本清洗支持句中引用，超 400 字按句截断。错误映射：400→`voice_rejected`、429→`rate_limited`、401/403→`auth_failed`、503/504→`upstream_error`。实测：真实 key 1.1s 返回 284 KB RIFF/WAVE；面板开关后回答触发 `/v1/voice/speak` 200 且无错误行。80 + 37 例全绿。
@@ -313,7 +327,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 
 | 项 | 当前值 |
 |---|---|
-| 用例 | `cd assistant; node --test` → **94 例**；`cd web; npm run test` → 37 例；`cd desktop; npm run test` → 13 例 |
+| 用例 | `cd assistant; node --test` → **97 例**；`cd web; npm run test` → 44 例；`cd desktop; npm run test` → 13 例 |
 | 门禁 | `node .github/scripts/check.mjs` 全绿（含 assistant 自检 12 类负例） |
 | 端点 | 12 个（含 `POST /v1/voice/speak`） |
 | 工具 | 16 个（`vision.enabled=false` 时模型可见 15 个） |
@@ -345,7 +359,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 | 页面无桥 | 只读工具与 `ui.navigate` 可用；步骤类回 `not_ready` |
 | 截图不支持 | `image_unavailable`，降级到 `ui.snapshot` |
 | 语音不支持 | `voice_unsupported`，开关置灰 |
-| 客户端工具超时 | 服务端补 `timeout` 继续，回合不悬挂 |
+| 客户端工具超时 | 服务端补 `timeout` + `value.unknown` 继续（回合不悬挂）；宽限期内接受延迟回执并记 `tool.late`；本回合后续运行态写入一律 `permission_denied`，重试用同一 `commandId` 由桥去重 |
 | 超上下文窗口 | `assistant.context_overflow`，提示开新会话（不压缩） |
 
 ## 14 待裁决

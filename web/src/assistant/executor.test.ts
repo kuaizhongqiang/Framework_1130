@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { executeClientTool, type ClientToolHost } from './executor';
 
-function makeHost(overrides: Partial<ClientToolHost> = {}): ClientToolHost & { navigated: string[]; commands: string[] } {
+function makeHost(
+  overrides: Partial<ClientToolHost> = {},
+): ClientToolHost & { navigated: string[]; commands: string[]; commandIds: string[] } {
   const navigated: string[] = [];
   const commands: string[] = [];
+  const commandIds: string[] = [];
   const host = {
     navigated,
     commands,
+    commandIds,
     view: () => 'home',
     views: () => ['home', 'knowledge'],
     navigate: (view: string) => {
@@ -17,8 +21,9 @@ function makeHost(overrides: Partial<ClientToolHost> = {}): ClientToolHost & { n
       nodes: detail === 'full' ? [{ role: 'button', name: '开始', state: 'disabled' }] : [{ role: 'button', name: '开始' }],
       truncated: false,
     }),
-    sendCommand: async (type: string) => {
+    sendCommand: async (type: string, _payload: Record<string, unknown>, commandId?: string) => {
       commands.push(type);
+      if (commandId) commandIds.push(commandId);
       return { ok: true, code: 'ok', value: { ok: true, code: 'ok' } };
     },
     capture: async () => ({ dataUrl: 'data:image/jpeg;base64,AAAA', mimeType: 'image/jpeg', bytes: 3, width: 10, height: 10 }),
@@ -78,6 +83,18 @@ describe('executeClientTool', () => {
     const result = await executeClientTool('cli.state', {}, makeHost());
     expect(result.outcome).toBe('error');
     expect(result.code).toBe('assistant.tool_unknown');
+  });
+
+  it('sends a stable command id so a retry after timeout is de-duplicated (#53)', async () => {
+    const host = makeHost();
+    await executeClientTool('step.next', {}, host);
+    await executeClientTool('step.next', {}, host);
+    await executeClientTool('step.jump', { process: 1, step: 2 }, host);
+
+    expect(host.commandIds).toHaveLength(3);
+    expect(host.commandIds[0]).toBe(host.commandIds[1]);
+    expect(host.commandIds[0]).not.toBe(host.commandIds[2]);
+    expect(host.commandIds[0]).toMatch(/^a-[0-9a-z]+$/);
   });
 
   it('honours ui.snapshot detail and passes truncated through', async () => {

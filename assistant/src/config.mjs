@@ -22,6 +22,8 @@ export const DEFAULTS = {
   limits: {
     maxSteps: 8,
     toolTimeoutMs: 10000,
+    // How long a timed-out runtime write may still report its real result (issue #53).
+    toolResultGraceMs: 30000,
     turnTimeoutMs: 90000,
     maxOutputTokens: 2048,
     maxTurns: 40,

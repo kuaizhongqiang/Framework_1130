@@ -547,6 +547,7 @@ export const CONFIG_KEYS = [
   "defaultModel",
   "limits.maxSteps",
   "limits.toolTimeoutMs",
+  "limits.toolResultGraceMs",
   "limits.turnTimeoutMs",
   "limits.maxOutputTokens",
   "limits.maxTurns",
