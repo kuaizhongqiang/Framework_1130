@@ -5,7 +5,7 @@
 // contracts/assistant.json.
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
-import { activeModel, loadConfig } from './config.mjs';
+import { activeModel, loadConfig, validateMetering } from './config.mjs';
 import { createFakeModel } from './model/fake.mjs';
 import { resolveModel } from './model/resolve.mjs';
 import { ASSISTANT_ERROR_CODES, SSE_EVENTS, TOOL_NAMES } from './schema/assistant.gen.mjs';
@@ -16,6 +16,7 @@ import { cachePolicyVersion as cacheFingerprint } from './request.mjs';
 import { createCliClient } from './tools/cli.mjs';
 import { createServerExecutors } from './tools/executors.mjs';
 import { createTurnRunner, visibleTools } from './turn.mjs';
+import { createUsageLedger, quotaEnforcement } from './usage.mjs';
 import { TOOL_NAMES as REGISTERED_TOOL_NAMES } from './tools/registry.mjs';
 
 export const ROUTES = [
@@ -23,6 +24,7 @@ export const ROUTES = [
   { id: 'session.create', method: 'POST', path: '/v1/session' },
   { id: 'session.read', method: 'GET', path: '/v1/session/:id' },
   { id: 'session.usage', method: 'GET', path: '/v1/session/:id/usage' },
+  { id: 'usage.summary', method: 'GET', path: '/v1/usage' },
   { id: 'session.delete', method: 'DELETE', path: '/v1/session/:id' },
   { id: 'chat', method: 'POST', path: '/v1/chat' },
   { id: 'chat.toolResult', method: 'POST', path: '/v1/chat/tool-result' },
@@ -133,7 +135,18 @@ export function createAssistantServer({
   const cli = createCliClient({ env, fetchImpl: cliFetchImpl });
   const knowledge = createKnowledge({ config, baseDir: dirname(config.configPath ?? process.cwd()) });
   const executors = createServerExecutors({ cli, knowledge });
-  const runner = createTurnRunner({ sessions, model: adapter, config, executors, limits: config.limits });
+  const ledger = createUsageLedger({
+    file: join(dirname(config.configPath ?? join(process.cwd(), 'config.json')), 'usage.json'),
+    pricingFor: (model) => config.pricing?.[model] ?? {},
+  });
+  const runner = createTurnRunner({
+    sessions,
+    model: adapter,
+    config,
+    executors,
+    limits: config.limits,
+    onUsage: (entry) => ledger.record(entry),
+  });
 
   // /v1/health must stay cheap: probe the CLI service at most once per 5s.
   let cliProbe = { value: 'unknown', at: 0 };
@@ -171,7 +184,10 @@ export function createAssistantServer({
     vision: { enabled: config.vision.enabled, supported: false },
     voice: { enabled: config.voice.enabled, supported: false },
     cachePolicyVersion: cacheFingerprint(config),
-    stage: 'P1-skeleton',
+    usage: ledger.summary().totals,
+    quota: { ...quotaEnforcement(config), remainingCredit: ledger.remaining(config) },
+    configWarnings: validateMetering(config),
+    stage: 'P7-metering',
   });
 
   async function handleChat(request, response) {
@@ -187,6 +203,12 @@ export function createAssistantServer({
         code: resolved.code ?? 'assistant.no_provider',
         message: resolved.detail ?? 'no model adapter available',
       });
+      return;
+    }
+
+    // Metering only by default: ledger.remaining() is null unless quota is enforced.
+    if (ledger.remaining(config) === 0) {
+      sendJson(response, 429, { code: 'assistant.quota_exceeded', message: 'credit exhausted' });
       return;
     }
 
@@ -224,6 +246,13 @@ export function createAssistantServer({
     health: async (_request, response) => {
       await cliStatus();
       sendJson(response, 200, healthPayload());
+    },
+
+    'usage.summary': (_request, response) => {
+      sendJson(response, 200, {
+        ...ledger.summary(),
+        quota: { ...quotaEnforcement(config), remainingCredit: ledger.remaining(config) },
+      });
     },
 
     'session.create': (_request, response) => {

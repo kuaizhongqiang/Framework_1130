@@ -481,6 +481,12 @@ export const ENDPOINTS = [
     "purpose": "accumulated usage incl. cache hit/miss"
   },
   {
+    "id": "usage.summary",
+    "method": "GET",
+    "path": "/v1/usage",
+    "purpose": "cross-session ledger totals (byModel/byDay) + quota state"
+  },
+  {
     "id": "session.delete",
     "method": "DELETE",
     "path": "/v1/session/:id",

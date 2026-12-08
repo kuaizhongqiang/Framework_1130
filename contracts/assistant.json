@@ -16,6 +16,7 @@
     { "id": "session.create", "method": "POST", "path": "/v1/session", "purpose": "create session, return sessionId" },
     { "id": "session.read", "method": "GET", "path": "/v1/session/:id", "purpose": "paged history" },
     { "id": "session.usage", "method": "GET", "path": "/v1/session/:id/usage", "purpose": "accumulated usage incl. cache hit/miss" },
+    { "id": "usage.summary", "method": "GET", "path": "/v1/usage", "purpose": "cross-session ledger totals (byModel/byDay) + quota state" },
     { "id": "session.delete", "method": "DELETE", "path": "/v1/session/:id", "purpose": "delete session file" },
     { "id": "chat", "method": "POST", "path": "/v1/chat", "purpose": "one turn, text/event-stream" },
     { "id": "chat.toolResult", "method": "POST", "path": "/v1/chat/tool-result", "purpose": "client-executed tool result (turnId + callId idempotent)" },

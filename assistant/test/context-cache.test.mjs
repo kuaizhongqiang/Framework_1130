@@ -119,7 +119,8 @@ test('turn appends a context event and the provider receives usage cache counter
 
       const page = await (await fetch(`${url}/v1/session/${sessionId}`)).json();
       const types = page.events.map((event) => event.type);
-      assert.deepEqual(types, ['session', 'context', 'user', 'assistant', 'usage']);
+      // usage is appended per model request (P7), so it precedes the final assistant event
+      assert.deepEqual(types, ['session', 'context', 'user', 'usage', 'assistant']);
       assert.equal(page.events[1].text, '[context] view=home bridge=off');
 
       const summed = await (await fetch(`${url}/v1/session/${sessionId}/usage`)).json();
