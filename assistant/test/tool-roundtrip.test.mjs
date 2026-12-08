@@ -80,13 +80,10 @@ test('client tool call round-trips: call, wait for page result, continue the sam
     });
 
     const events = frames.map((frame) => frame.event);
-    assert.deepEqual(events.filter((name) => name !== 'message.delta'), [
-      'turn.start',
-      'tool.call',
-      'tool.result',
-      'usage',
-      'message.done',
-    ].filter((name) => events.includes(name)));
+    for (const required of ['turn.start', 'tool.call', 'tool.result', 'usage', 'message.done']) {
+      assert.ok(events.includes(required), `missing ${required} in ${events.join(',')}`);
+    }
+    assert.equal(events.filter((name) => name === 'usage').length, 2, 'usage is emitted per model request');
     assert.equal(frames.find((frame) => frame.event === 'tool.result').data.outcome, 'ok');
     assert.equal(frames.at(-1).data.finishReason, 'stop');
 

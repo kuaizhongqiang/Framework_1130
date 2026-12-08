@@ -70,7 +70,7 @@ test('chat streams turn.start -> delta -> usage -> message.done and persists the
 
     const page = await (await fetch(`${harness.url}/v1/session/${created.sessionId}`)).json();
     const types = page.events.map((event) => event.type);
-    assert.deepEqual(types, ['session', 'context', 'user', 'assistant', 'usage']);
+    assert.deepEqual(types, ['session', 'context', 'user', 'usage', 'assistant']);
     assert.equal(page.events[1].text, '[context] view=home bridge=off');
     assert.equal(page.events[2].view, 'home');
 
@@ -119,7 +119,7 @@ test('health reports the fake model and tool counts while no provider is configu
     assert.equal(health.model, 'fake-echo');
     assert.equal(health.tools, 16);
     assert.equal(health.toolsExpected, 16);
-    assert.equal(health.stage, 'P1-skeleton');
+    assert.equal(health.stage, 'P7-metering');
   } finally {
     await harness.close();
   }

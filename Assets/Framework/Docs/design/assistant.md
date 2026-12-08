@@ -35,8 +35,9 @@
 | GET | `/v1/health` | 就绪与摘要 | `{ok, provider, model, knowledge:{roots:[{id,fileCount}],builtAt}, tools:n, cli, vision:{enabled,supported}, voice:{supported}}` |
 | POST | `/v1/session` | 新建会话 | 回 `{sessionId, createdAt}` |
 | GET | `/v1/session/:id` | 读历史 | 分页 `?before=<seq>&limit=<n>` |
-| GET | `/v1/session/:id/usage` | 累计用量 | 含 `cacheHit` / `cacheMiss` |
-| DELETE | `/v1/session/:id` | 删会话 | 连带清 `usage.json` 对应项 |
+| GET | `/v1/session/:id/usage` | 该会话累计用量 | 含 `cacheHit` / `cacheMiss` |
+| GET | `/v1/usage` | 跨会话账本 | `{totals, byModel, byDay, quota}`；本机调试与面板用量条 |
+| DELETE | `/v1/session/:id` | 删会话 | 只删会话文件；账本是全局累计，不回退 |
 | POST | `/v1/chat` | 一轮对话 | `text/event-stream` |
 | POST | `/v1/chat/tool-result` | 客户端工具回填 | `{turnId, callId, outcome, code?, value?}`，幂等 |
 | POST | `/v1/chat/cancel` | 取消一轮 | `{turnId}` |
@@ -203,10 +204,11 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 
 ## 10 用量
 
-- 每次模型请求读端点 `usage`；记录 `in` / `out` / `cacheHit` / `cacheMiss`；缺失时按字符估算并标 `estimated:true`。
-- 落盘：`usage` 事件写 JSONL，另记 `usage.json`；`GET /v1/session/:id/usage` 与 `message.done.usage` 同源。
-- **当前不拦截**：`quota.mode = none`；`assistant.quota_exceeded` 预留不产生。
-- 预留接口：`pricing[modelId] = {inRate, outRate, multiplier}`（每千 token credit 单价，当前全 0）、`quota.mode = session|daily` 开轮前检查余额。
+- 每次模型请求读端点 `usage`；记录 `in` / `out` / `cacheHit` / `cacheMiss`；缺失时按字符估算并标 `estimated:true`。多步回合**每个模型请求各发一次** `usage` 事件，`message.done.usage` 是本回合合计。
+- 落盘分两处：会话内逐条 `usage` 事件（JSONL，`/v1/session/:id/usage` 汇总）；跨会话账本 `usage.json`（`totals` / `byModel` / `byDay`，`GET /v1/usage`）。账本是全局累计，删会话不回退。
+- `credit` 为整数 micro-credit：`round((in/1000*inRate + out/1000*outRate) * multiplier * 1e6)`；`pricing` 全 0 时恒为 0（计量关闭，接口保留）。
+- **默认不拦截**：`quota.mode = none` 或 `limitCredit = 0` 时 `quotaEnforcement().enforced === false`，`assistant.quota_exceeded` 不产生。只有 `mode = session|daily` 且 `limitCredit > 0` 才在开轮前检查余额并在耗尽时回 429。
+- 配置校验：`validateMetering(config)` 只产出警告（`quota.mode` 非法、`limitCredit` 负数、`warnAtPct` 越界、`pricing` 形状/倍率错误），经 `/v1/health` 的 `configWarnings` 暴露，不阻止启动。
 
 ## 11 分期与判据
 
@@ -232,9 +234,10 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P1 2026-12-08 完成：会话 JSONL 只追加（seq / 分页 / 用量 / 删除）、SSE 分帧、假模型回显、回合取消与超时、工具调用占位（`assistant.tool_unknown`）；`assistant/test` 16 例全绿。
 - P2 2026-12-08 完成：OpenAI 兼容适配器（流式 SSE、`tool_calls` 增量合并、image 块原样透传、缺失 usage 时按字符估算并标 `estimated`）；错误映射 `auth_failed` / `rate_limited`（带 `retryAfterMs`）/ `upstream_error`；协议枚举在解析期拒绝；`resolveModel` 不回退到别的 provider。测试改为 27 例（去掉被误当测试的辅助文件），全部本地 mock 网关，不联网。
 - P3 2026-12-08 完成：契约补 `description` / `parameters`（门禁校验非空与 `type: object`）；生成 `MODEL_TOOLS` 供 provider；回合改为多步（`maxSteps` 上限），`exec: client` 挂起等页面回填（`/v1/chat/tool-result` 幂等，重复/过期回 409），`exec: server` 暂回 `exception`；工具链以 OpenAI 形状原样回放（assistant `tool_calls` + `tool` 消息，I4）；超时预算取「工具声明」与「`limits.toolTimeoutMs` 上限」的较小值；`vision.enabled` 关闭时工具不下发（health `toolsVisible` 15/16）。32 例全绿。
-- P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
-- P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，末尾两段禁目录校验）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
+- P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，末尾两段禁目录校验）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
+- P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
+- P7 2026-12-08 完成：用量账本。跨会话 `usage.json`（`totals` / `byModel` / `byDay`，`GET /v1/usage`），会话内 `usage` 事件改为**每个模型请求一条**、`message.done.usage` 为回合合计；`credit` 以整数 micro-credit 预留（`pricing` 全 0 → 0）；`quota.mode = none` 永不拦截，仅 `session|daily` 且 `limitCredit > 0` 才在开轮前回 429；`validateMetering` 的警告经 health 的 `configWarnings` 暴露，不阻止启动。60 例全绿。
 
 ## 12 扩展流程（新增一条工具 / 事件 / 端点）
 

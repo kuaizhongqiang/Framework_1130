@@ -96,6 +96,37 @@ export function loadConfig(env = process.env) {
   return config;
 }
 
+/**
+ * Structural validation of the metering keys. Returns human-readable warnings; it never
+ * throws, because a bad price table must not stop a local assistant from starting.
+ */
+export function validateMetering(config) {
+  const warnings = [];
+  const quota = config?.quota ?? {};
+  if (!['none', 'session', 'daily'].includes(quota.mode)) {
+    warnings.push(`quota.mode "${quota.mode}" is not one of none|session|daily (treated as none)`);
+  }
+  if (Number(quota.limitCredit) < 0 || !Number.isFinite(Number(quota.limitCredit))) {
+    warnings.push('quota.limitCredit must be a non-negative number (treated as 0)');
+  }
+  if (Number(quota.warnAtPct) < 0 || Number(quota.warnAtPct) > 100) {
+    warnings.push('quota.warnAtPct must be within 0..100');
+  }
+  for (const [model, price] of Object.entries(config?.pricing ?? {})) {
+    if (!isPlainObject(price)) {
+      warnings.push(`pricing["${model}"] must be an object {inRate, outRate, multiplier}`);
+      continue;
+    }
+    if (Number(price.inRate) < 0 || Number(price.outRate) < 0) {
+      warnings.push(`pricing["${model}"] rates must be non-negative`);
+    }
+    if (price.multiplier !== undefined && !(Number(price.multiplier) > 0)) {
+      warnings.push(`pricing["${model}"].multiplier must be > 0`);
+    }
+  }
+  return warnings;
+}
+
 /** Resolve the active model entry, or null when the provider/model pair is unusable. */
 export function activeModel(config) {
   const provider = config.providers?.[config.activeProvider];

@@ -13,7 +13,7 @@ const TOOL_OUTCOMES = new Set(['ok', 'denied', 'cancelled', 'error']);
 
 export { visibleTools };
 
-export function createTurnRunner({ sessions, model, config, executors = {}, limits = DEFAULT_LIMITS }) {
+export function createTurnRunner({ sessions, model, config, executors = {}, limits = DEFAULT_LIMITS, onUsage: usageSink }) {
   const active = new Map();
 
   async function runServerTool(call, args) {
@@ -117,7 +117,7 @@ export function createTurnRunner({ sessions, model, config, executors = {}, limi
     const signal = turn.controller.signal;
     let output = '';
     let finishReason = 'stop';
-    let usage = null;
+    const usageEvents = [];
     let steps = 0;
 
     try {
@@ -146,7 +146,13 @@ export function createTurnRunner({ sessions, model, config, executors = {}, limi
             continue;
           }
           if (chunk.type === 'finish') {
-            if (chunk.usage) usage = chunk.usage;
+            if (chunk.usage) {
+              // One usage event per model request (multi-step turns issue several).
+              usageEvents.push(chunk.usage);
+              sessions.append(sessionId, { type: 'usage', turnId, model: model.id, ...chunk.usage });
+              writer.write('usage', { ...chunk.usage, model: model.id });
+              usageSink?.({ ...chunk.usage, model: model.id });
+            }
             if (chunk.reason) finishReason = chunk.reason;
           }
         }
@@ -245,16 +251,12 @@ export function createTurnRunner({ sessions, model, config, executors = {}, limi
     if (output.length > 0) {
       sessions.append(sessionId, { type: 'assistant', text: output, turnId, finishReason });
     }
-    if (usage) {
-      sessions.append(sessionId, { type: 'usage', turnId, model: model.id, ...usage });
-      writer.write('usage', { ...usage, model: model.id });
-    }
+    const totals = usageEvents.reduce(
+      (sum, entry) => ({ in: sum.in + (entry.in ?? 0), out: sum.out + (entry.out ?? 0) }),
+      { in: 0, out: 0 },
+    );
 
-    writer.write('message.done', {
-      finishReason,
-      usage: usage ? { in: usage.in, out: usage.out } : { in: 0, out: 0 },
-      sources: [],
-    });
+    writer.write('message.done', { finishReason, usage: totals, sources: [] });
     writer.end();
     return { turnId, finishReason, text: output };
   }
