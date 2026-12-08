@@ -85,6 +85,8 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
 
   const speaker: Speaker = createSpeaker();
   const allowSession = new Set<string>();
+  /** null = unknown (before health); false disables the voice toggle. */
+  let voiceAvailable: boolean | null = null;
   let sessionId: string | null = null;
   let busy = false;
   let abort: AbortController | null = null;
@@ -343,7 +345,12 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
         const reason = String(frame.data.finishReason ?? 'stop');
         finishTurn();
         if (reason === 'cancelled') addLine('ai-note', '已停止');
-        if (options.voiceEnabled() && botText.trim()) speaker.speak(botText);
+        if (options.voiceEnabled() && botText.trim()) {
+          void speaker.speak(botText).catch((error: unknown) => {
+            const code = error instanceof AssistantError ? error.code : 'assistant.voice_unsupported';
+            addError(code, error instanceof Error ? error.message : 'TTS failed');
+          });
+        }
         return;
       }
       default:
@@ -446,6 +453,8 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
         .then((health) => {
           setDot(health.ok ? 'ready' : 'down');
           toolsTag.textContent = `${health.toolsVisible}/${health.tools ?? health.toolsVisible}`;
+          voiceAvailable = Boolean(health.voice?.supported);
+          syncToggles();
         })
         .catch((error: unknown) => {
           setDot('down');
@@ -482,7 +491,7 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     voiceButton.textContent = voice ? '语音 开' : '语音 关';
     voiceButton.dataset.on = String(voice);
     voiceButton.setAttribute('aria-pressed', String(voice));
-    voiceButton.disabled = !speaker.supported();
+    voiceButton.disabled = !speaker.supported() || voiceAvailable === false;
     const vision = options.visionEnabled();
     visionButton.textContent = vision ? '截图 开' : '截图 关';
     visionButton.dataset.on = String(vision);

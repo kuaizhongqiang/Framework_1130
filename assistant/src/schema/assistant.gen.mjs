@@ -452,6 +452,7 @@ export const ASSISTANT_ERROR_CODES = [
   "assistant.image_unavailable",
   "assistant.image_too_large",
   "assistant.voice_unsupported",
+  "assistant.voice_rejected",
   "assistant.quota_exceeded"
 ];
 
@@ -521,6 +522,12 @@ export const ENDPOINTS = [
     "method": "GET",
     "path": "/v1/knowledge/tree",
     "purpose": "asset root tree (loopback debug only)"
+  },
+  {
+    "id": "voice.speak",
+    "method": "POST",
+    "path": "/v1/voice/speak",
+    "purpose": "TTS proxy: text -> audio/wav stream (server holds the DeepSeek key)"
   }
 ];
 export const CONFIG_KEYS = [
@@ -558,6 +565,8 @@ export const CONFIG_KEYS = [
   "voice.provider",
   "voice.rate",
   "voice.voiceId",
+  "voice.format",
+  "voice.maxChars",
   "voice.lang",
   "voice.scope",
   "history.appendOnly",
@@ -583,7 +592,7 @@ export const DEFAULTS = {
   "maxTurns": 40,
   "keepaliveMs": 15000,
   "visionEnabled": false,
-  "voiceEnabled": false,
+  "voiceEnabled": true,
   "quotaMode": "none"
 };
 export const CONTEXT = {

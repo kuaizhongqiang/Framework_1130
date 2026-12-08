@@ -17,6 +17,7 @@ import { createCliClient } from './tools/cli.mjs';
 import { createServerExecutors } from './tools/executors.mjs';
 import { createTurnRunner, visibleTools } from './turn.mjs';
 import { createUsageLedger, quotaEnforcement } from './usage.mjs';
+import { createVoiceService } from './voice.mjs';
 import { TOOL_NAMES as REGISTERED_TOOL_NAMES } from './tools/registry.mjs';
 
 export const ROUTES = [
@@ -31,6 +32,7 @@ export const ROUTES = [
   { id: 'chat.cancel', method: 'POST', path: '/v1/chat/cancel' },
   { id: 'knowledge.search', method: 'POST', path: '/v1/knowledge/search' },
   { id: 'knowledge.tree', method: 'GET', path: '/v1/knowledge/tree' },
+  { id: 'voice.speak', method: 'POST', path: '/v1/voice/speak' },
 ];
 
 const ALLOWED_ORIGINS = new Set(['127.0.0.1', 'localhost', '::1']);
@@ -134,6 +136,7 @@ function createAssistantCore({
   const cli = createCliClient({ env, fetchImpl: cliFetchImpl });
   const knowledge = createKnowledge({ config, baseDir: dirname(config.configPath ?? process.cwd()) });
   const executors = createServerExecutors({ cli, knowledge });
+  const voice = createVoiceService({ config, fetchImpl });
   const ledger = createUsageLedger({
     file: join(dirname(config.configPath ?? join(process.cwd(), 'config.json')), 'usage.json'),
     pricingFor: (model) => config.pricing?.[model] ?? {},
@@ -181,8 +184,8 @@ function createAssistantCore({
     sessions: sessions.list().length,
     activeTurns: runner.activeTurns(),
     cli: cliProbe.value,
-    vision: { enabled: config.vision.enabled, supported: false },
-    voice: { enabled: config.voice.enabled, supported: false },
+    vision: { enabled: config.vision.enabled, supported: supportsImage ?? Boolean(active?.model?.input?.includes('image')) },
+    voice: voice.status(),
     cachePolicyVersion: cacheFingerprint(config),
     usage: ledger.summary().totals,
     quota: { ...quotaEnforcement(config), remainingCredit: ledger.remaining(config) },
@@ -345,6 +348,46 @@ function createAssistantCore({
         sendJson(response, 200, payload);
       } catch (error) {
         sendJson(response, 400, { code: error?.code ?? 'exception', message: String(error?.message ?? error).slice(0, 160) });
+      }
+    },
+
+    'voice.speak': async (request, response) => {
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (error) {
+        sendJson(response, 400, { code: 'bad_param', message: String(error.message) });
+        return;
+      }
+      const result = await voice.speak({ text: body?.text, voiceId: body?.voiceId, format: body?.format });
+      if (!result.ok) {
+        sendJson(response, result.status, { code: result.code, message: result.message });
+        return;
+      }
+
+      response.writeHead(200, {
+        'Content-Type': result.contentType,
+        'Cache-Control': 'no-store',
+        'X-Voice-Provider': 'deepseek',
+      });
+      const reader = result.stream.getReader();
+      response.on('close', () => {
+        try {
+          void reader.cancel();
+        } catch {
+          /* stream already gone */
+        }
+      });
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          response.write(value);
+        }
+        response.end();
+      } catch {
+        // Early termination means a failed synthesis (design §9): drop the partial audio.
+        response.destroy();
       }
     },
 

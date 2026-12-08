@@ -34,6 +34,17 @@ node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远
 | `POST /v1/knowledge/search` | 可用（`{query, root?}`，返回 `hits` / `truncated`） |
 | `GET /v1/knowledge/tree` | 可用（根摘要；带 `?root=` 时附文件清单） |
 
+## 语音（DeepSeek TTS，P10.3）
+
+只做 TTS，不做语音识别。用 DeepSeek 官方语音合成，不用浏览器 `speechSynthesis`。
+
+- 上游：`POST https://api.deepseek.com/v1/tools/tts`，`{text, voice_id: stella|tide, format: wav|pcm, filter_markdown}`；响应体是流式音频。
+- 本服务代理：`POST /v1/voice/speak` → `audio/wav`；**密钥只在服务端**，页面拿 blob 交给 `<audio>`。
+- 开关语义：`voice.enabled` 是服务端能力开关（默认 `true`；关掉则端点 403、面板置灰）；面板「语音」按钮是用户偏好。
+- 限制与计费：单次 ≤10,000 计费字符（汉字=2，故中文约 5,000 字）、请求体 ≤64 KiB、不支持语速；3 元/万字符（限时 5 折）。本工程默认每次最多朗读 400 字（`voice.maxChars`），约 800 计费字符。
+- 错误映射：400 → `assistant.voice_rejected`（内容风险/空文本）；429 → `assistant.rate_limited`；401/403 → `assistant.auth_failed`；503/504/断流 → `assistant.upstream_error`。
+- 实测（真实 key）：1.1s 返回 284 KB RIFF/WAVE；面板开语音后回答触发 `/v1/voice/speak` 200，无错误行。
+
 ## 提示词（P10）
 
 - 在 `src/prompt.mjs`：一段固定的 system 消息（8 条硬规则：只承诺存在的能力、资料查不到就说没有、运行态现查、被拒停手、如实转错误码、引用相对路径、截图只在开关打开时、默认中文先结论后依据）。

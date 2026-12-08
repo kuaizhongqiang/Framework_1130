@@ -45,6 +45,7 @@ export type AssistantErrorCode =
   | 'assistant.image_unavailable'
   | 'assistant.image_too_large'
   | 'assistant.voice_unsupported'
+  | 'assistant.voice_rejected'
   | 'assistant.quota_exceeded';
 
 export type AssistantFinishReason =
@@ -164,5 +165,11 @@ export const ASSISTANT_ENDPOINTS: readonly AssistantEndpoint[] = [
     "method": "GET",
     "path": "/v1/knowledge/tree",
     "purpose": "asset root tree (loopback debug only)"
+  },
+  {
+    "id": "voice.speak",
+    "method": "POST",
+    "path": "/v1/voice/speak",
+    "purpose": "TTS proxy: text -> audio/wav stream (server holds the DeepSeek key)"
   }
 ];

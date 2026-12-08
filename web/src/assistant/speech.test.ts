@@ -18,11 +18,15 @@ describe('cleanForSpeech', () => {
     expect(spoken).toContain('文档');
   });
 
-  it('drops citation lines carrying asset paths', () => {
+  it('drops citation lines carrying asset paths, and mid-sentence ones too', () => {
     const spoken = cleanForSpeech('结论第一行。\nknowledge/如何开始实验.md:7\n第二行。');
     expect(spoken).not.toContain('knowledge/');
     expect(spoken).toContain('结论第一行。');
     expect(spoken).toContain('第二行。');
+
+    const inline = cleanForSpeech('先看按钮，依据是 knowledge/如何开始实验.md:22 这一段。');
+    expect(inline).not.toContain('knowledge/');
+    expect(inline).toContain('先看按钮');
   });
 
   it('clips long answers at a sentence boundary and never exceeds the budget by much', () => {
