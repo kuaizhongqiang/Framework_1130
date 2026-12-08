@@ -209,6 +209,11 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 | P9 | 面板实现 + 多模态 + 语音 | 手测 A-AS；依赖未增；截图四档降级；toggle 关闭不可执行 |
 | P10 | 提示词与验收 | 改文案不改结构；`acceptance.md` 增一节 |
 
+进度（只追加）：
+
+- P0 2026-12-08 完成：契约、骨架、四方门禁（先红 16 个工具未注册 exit 1 → 转绿）；GitHub `817b1cf`，Plastic `cs:25`-`cs:26`。
+- P1 2026-12-08 完成：会话 JSONL 只追加（seq / 分页 / 用量 / 删除）、SSE 分帧、假模型回显、回合取消与超时、工具调用占位（`assistant.tool_unknown`）；`assistant/test` 16 例全绿。
+
 ## 12 扩展流程（新增一条工具 / 事件 / 端点）
 
 1. `contracts/assistant.json` 加一项（工具需 `name/exec/policy/permission/output`；事件需 `name/payload`；端点需 `id/method/path`）。

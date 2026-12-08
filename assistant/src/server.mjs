@@ -1,10 +1,16 @@
 // Assistant HTTP service. Zero runtime dependencies: node:http only.
-// P0 scope: route table + /v1/health. The remaining endpoints answer 501 until P1.
-// The route table is declared here (not derived) so the gate can catch drift
-// against contracts/assistant.json.
+// P1 scope: sessions (create/read/usage/delete) + /v1/chat over SSE with a deterministic
+// fake model; tool round-trip and the real provider adapter land in P2/P3.
+// The route table is declared here (not derived) so the gate can catch drift against
+// contracts/assistant.json.
 import { createServer } from 'node:http';
+import { dirname, join } from 'node:path';
 import { activeModel, loadConfig } from './config.mjs';
+import { createFakeModel } from './model/fake.mjs';
 import { ASSISTANT_ERROR_CODES, SSE_EVENTS, TOOL_NAMES } from './schema/assistant.gen.mjs';
+import { createSessionStore, isSessionId } from './session.mjs';
+import { createSseWriter } from './sse.mjs';
+import { createTurnRunner } from './turn.mjs';
 import { TOOL_NAMES as REGISTERED_TOOL_NAMES } from './tools/registry.mjs';
 
 export const ROUTES = [
@@ -21,6 +27,7 @@ export const ROUTES = [
 ];
 
 const ALLOWED_ORIGINS = new Set(['127.0.0.1', 'localhost', '::1']);
+const MAX_BODY_BYTES = 1024 * 1024;
 
 function isLoopbackOrigin(origin) {
   if (!origin) return true;
@@ -39,6 +46,35 @@ function sendJson(response, status, body) {
     'Cache-Control': 'no-store',
   });
   response.end(payload);
+}
+
+function readJson(request) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const parts = [];
+    request.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(new Error('body too large'));
+        request.destroy();
+        return;
+      }
+      parts.push(chunk);
+    });
+    request.on('end', () => {
+      const text = Buffer.concat(parts).toString('utf8').trim();
+      if (!text) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(text));
+      } catch {
+        reject(new Error('invalid json'));
+      }
+    });
+    request.on('error', reject);
+  });
 }
 
 function matchRoute(method, pathname) {
@@ -62,12 +98,32 @@ function matchRoute(method, pathname) {
   return null;
 }
 
-function healthPayload(config) {
+/**
+ * Create the assistant service.
+ * @param {object} options
+ * @param {object} [options.config] loaded config (tests may pass one)
+ * @param {string} [options.sessionsDir] session storage root (default: next to config.json)
+ * @param {object} [options.model] model adapter; defaults to fake when no provider is active
+ * @param {string} [options.mount] same-origin prefix
+ */
+export function createAssistantServer({
+  config = loadConfig(),
+  sessionsDir = join(dirname(config.configPath ?? join(process.cwd(), 'config.json')), 'sessions'),
+  model,
+  mount = '/api/assistant',
+  host = '127.0.0.1',
+  port = 8787,
+  keepaliveMs = 15000,
+} = {}) {
+  const sessions = createSessionStore({ dir: sessionsDir, maxTurns: config.limits.maxTurns });
   const active = activeModel(config);
-  return {
+  const adapter = model ?? createFakeModel();
+  const runner = createTurnRunner({ sessions, model: adapter, limits: config.limits });
+
+  const healthPayload = () => ({
     ok: true,
     provider: active ? active.providerId : null,
-    model: active ? active.model.id : null,
+    model: adapter.id,
     knowledge: {
       roots: config.knowledge.roots.map((root) => ({ id: root.id, fileCount: 0 })),
       builtAt: null,
@@ -77,16 +133,115 @@ function healthPayload(config) {
     toolsExpected: TOOL_NAMES.length,
     events: SSE_EVENTS.length,
     errorCodes: ASSISTANT_ERROR_CODES.length,
+    sessions: sessions.list().length,
+    activeTurns: runner.activeTurns(),
     cli: 'unknown',
     vision: { enabled: config.vision.enabled, supported: false },
     voice: { enabled: config.voice.enabled, supported: false },
     cachePolicyVersion: 1,
-    stage: 'P0-skeleton',
-  };
-}
+    stage: 'P1-skeleton',
+  });
 
-/** Create the assistant service. `mount` trims a same-origin prefix (default /api/assistant). */
-export function createAssistantServer({ config = loadConfig(), mount = '/api/assistant', host = '127.0.0.1', port = 8787 } = {}) {
+  async function handleChat(request, response) {
+    let body;
+    try {
+      body = await readJson(request);
+    } catch (error) {
+      sendJson(response, 400, { code: 'bad_param', message: String(error.message) });
+      return;
+    }
+    const { sessionId, text, view } = body ?? {};
+    if (!isSessionId(sessionId) || !sessions.exists(sessionId)) {
+      sendJson(response, 400, { code: 'bad_param', message: 'unknown sessionId' });
+      return;
+    }
+    if (typeof text !== 'string' || !text.trim()) {
+      sendJson(response, 400, { code: 'bad_param', message: 'empty text' });
+      return;
+    }
+
+    const writer = createSseWriter(response, {
+      keepaliveMs,
+      onClose: () => {
+        // page went away: abort whatever turn is still streaming
+        if (writer.turnId) runner.abortTurn(writer.turnId);
+      },
+    });
+    writer.turnId = null;
+    await runner.runTurn({
+      sessionId,
+      text,
+      view,
+      writer,
+      onTurnStart: (turnId) => {
+        writer.turnId = turnId;
+      },
+    });
+  }
+
+  const handlers = {
+    health: (_request, response) => sendJson(response, 200, healthPayload()),
+
+    'session.create': (_request, response) => {
+      const sessionId = sessions.create();
+      sendJson(response, 200, { sessionId, createdAt: new Date().toISOString() });
+    },
+
+    'session.read': (_request, response, params, url) => {
+      if (!isSessionId(params.id)) {
+        sendJson(response, 400, { code: 'bad_param', message: 'bad sessionId' });
+        return;
+      }
+      const before = url.searchParams.get('before');
+      const limit = Number(url.searchParams.get('limit') ?? 200);
+      const page = sessions.read(params.id, {
+        before: before === null ? undefined : Number(before),
+        limit: Number.isFinite(limit) && limit > 0 ? limit : 200,
+      });
+      if (page === null) {
+        sendJson(response, 404, { code: 'bad_param', message: 'unknown sessionId' });
+        return;
+      }
+      sendJson(response, 200, { sessionId: params.id, ...page });
+    },
+
+    'session.usage': (_request, response, params) => {
+      if (!isSessionId(params.id) || !sessions.exists(params.id)) {
+        sendJson(response, 404, { code: 'bad_param', message: 'unknown sessionId' });
+        return;
+      }
+      sendJson(response, 200, { sessionId: params.id, usage: sessions.usage(params.id) });
+    },
+
+    'session.delete': (_request, response, params) => {
+      if (!isSessionId(params.id)) {
+        sendJson(response, 400, { code: 'bad_param', message: 'bad sessionId' });
+        return;
+      }
+      const removed = sessions.remove(params.id);
+      if (!removed) {
+        sendJson(response, 404, { code: 'bad_param', message: 'unknown sessionId' });
+        return;
+      }
+      sendJson(response, 200, { sessionId: params.id, deleted: true });
+    },
+
+    chat: handleChat,
+
+    'chat.cancel': async (request, response) => {
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (error) {
+        sendJson(response, 400, { code: 'bad_param', message: String(error.message) });
+        return;
+      }
+      const turnId = body?.turnId;
+      const aborted = typeof turnId === 'string' ? runner.abortTurn(turnId) : false;
+      sendJson(response, 200, { turnId: turnId ?? null, aborted });
+    },
+  };
+
   const server = createServer((request, response) => {
     if (!isLoopbackOrigin(request.headers.origin)) {
       sendJson(response, 403, { code: 'permission_denied', message: 'origin not allowed' });
@@ -94,8 +249,10 @@ export function createAssistantServer({ config = loadConfig(), mount = '/api/ass
     }
 
     let pathname;
+    let url;
     try {
-      pathname = decodeURIComponent((request.url ?? '/').split('?')[0]);
+      url = new URL(request.url ?? '/', 'http://127.0.0.1');
+      pathname = decodeURIComponent(url.pathname);
     } catch {
       sendJson(response, 400, { code: 'bad_param', message: 'bad request path' });
       return;
@@ -113,17 +270,30 @@ export function createAssistantServer({ config = loadConfig(), mount = '/api/ass
       return;
     }
 
-    if (matched.route.id === 'health') {
-      sendJson(response, 200, healthPayload(config));
+    const handler = handlers[matched.route.id];
+    if (!handler) {
+      sendJson(response, 501, { code: 'exception', message: `not implemented: ${matched.route.id}` });
       return;
     }
 
-    sendJson(response, 501, { code: 'exception', message: `not implemented in P0: ${matched.route.id}` });
+    Promise.resolve(handler(request, response, matched.params, url)).catch((error) => {
+      if (!response.headersSent) {
+        sendJson(response, 500, { code: 'exception', message: String(error?.message ?? error).slice(0, 200) });
+      } else {
+        try {
+          response.end();
+        } catch {
+          // socket already gone
+        }
+      }
+    });
   });
 
   return {
     server,
     config,
+    sessions,
+    runner,
     async listen() {
       await new Promise((resolve, reject) => {
         const onError = (error) => {
