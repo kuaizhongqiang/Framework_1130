@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Framework.Utils;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -25,7 +26,7 @@ namespace Framework.EditorTools
         public static void WriteVersionStamp()
         {
             string stamp = WriteStamp();
-            Debug.Log("[Build] 版本戳已写入 " + VersionPath + " { buildStamp=" + stamp + " }");
+            Log.Info("[Build] 版本戳已写入 " + VersionPath + " { buildStamp=" + stamp + " }");
         }
 
         [MenuItem("Framework Build/1 出 WebGL（无弹窗）", false, 20)]
@@ -37,7 +38,7 @@ namespace Framework.EditorTools
                 if (!Preflight(out string reason))
                 {
                     Status("FAIL " + reason);
-                    Debug.LogError("[Build] 前置守卫失败：" + reason);
+                    Log.Error("[Build] 前置守卫失败：" + reason);
                     return;
                 }
 
@@ -58,18 +59,18 @@ namespace Framework.EditorTools
                 if (summary.result != BuildResult.Succeeded)
                 {
                     Status("FAIL build result=" + summary.result + " errors=" + summary.totalErrors);
-                    Debug.LogError("[Build] WebGL 出包失败 { result=" + summary.result + ", errors=" + summary.totalErrors + " }");
+                    Log.Error("[Build] WebGL 出包失败 { result=" + summary.result + ", errors=" + summary.totalErrors + " }");
                     return;
                 }
 
                 long bytes = DirectorySize(OutputRoot);
                 Status("DONE stamp=" + stamp + " bytes=" + bytes);
-                Debug.Log("[Build] WebGL 出包成功 { dir=" + OutputRoot + ", bytes=" + bytes + ", buildStamp=" + stamp + " }");
+                Log.Info("[Build] WebGL 出包成功 { dir=" + OutputRoot + ", bytes=" + bytes + ", buildStamp=" + stamp + " }");
             }
             catch (Exception error)
             {
                 Status("FAIL exception " + error.GetType().Name + " " + error.Message);
-                Debug.LogError("[Build] 出包异常：" + error);
+                Log.Error("[Build] 出包异常：" + error);
             }
         }
 
@@ -79,11 +80,11 @@ namespace Framework.EditorTools
             bool ok = Preflight(out string reason);
             if (ok)
             {
-                Debug.Log("[Build] 自检通过 { output=" + OutputRoot + ", scenes=" + CollectScenes().Length + ", compression=Disabled }");
+                Log.Info("[Build] 自检通过 { output=" + OutputRoot + ", scenes=" + CollectScenes().Length + ", compression=Disabled }");
                 return;
             }
 
-            Debug.LogError("[Build] 自检失败：" + reason);
+            Log.Error("[Build] 自检失败：" + reason);
         }
 
         /// <summary>前置守卫：编译、压缩格式、场景列表、数据目录。失败返回原因，不抛。</summary>
