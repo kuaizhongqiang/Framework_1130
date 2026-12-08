@@ -1,7 +1,7 @@
 // OpenAI-compatible chat/completions adapter (streaming). Zero dependencies: fetch + SSE.
 // Maps provider failures to the assistant error codes (design/assistant.md §4.2) and merges
 // fragmented `tool_calls` deltas into one call per index. Tool execution is P3.
-import { serializeChatRequest } from '../request.mjs';
+import { fromWireName, serializeChatRequest } from '../request.mjs';
 
 const CHAT_PATH = '/chat/completions';
 
@@ -135,6 +135,7 @@ export function createOpenAiCompatibleModel({
       let usage = null;
       let finishReason = 'stop';
       let outputChars = 0;
+      let reasoningText = '';
       let finished = false;
 
       const parseLine = (line) => {
@@ -163,6 +164,10 @@ export function createOpenAiCompatibleModel({
           outputChars += text.length;
           deltas.push(text);
         }
+        // Thinking-mode models stream `reasoning_content`; it must come back on the next
+        // request when this assistant message carries tool_calls (DeepSeek rejects otherwise).
+        const reasoning = choice.delta?.reasoning_content;
+        if (typeof reasoning === 'string' && reasoning.length > 0) reasoningText += reasoning;
         for (const call of choice.delta?.tool_calls ?? []) {
           const index = call.index ?? 0;
           const current = pending.get(index) ?? { id: '', name: '', arguments: '' };
@@ -198,6 +203,8 @@ export function createOpenAiCompatibleModel({
       }
       for (const text of drain()) yield { type: 'delta', text };
 
+      if (reasoningText) yield { type: 'reasoning', text: reasoningText };
+
       for (const call of pending.values()) {
         if (!call.name) continue;
         let args;
@@ -209,7 +216,8 @@ export function createOpenAiCompatibleModel({
             `provider sent unparsable tool arguments for ${call.name}`,
           );
         }
-        yield { type: 'tool_call', callId: call.id || undefined, name: call.name, args };
+        // Wire names are sanitized (`ui_navigate`); canonical names stay dotted internally.
+        yield { type: 'tool_call', callId: call.id || undefined, name: fromWireName(call.name), args };
       }
 
       const fallback = {

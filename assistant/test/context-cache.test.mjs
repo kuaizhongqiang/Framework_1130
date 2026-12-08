@@ -73,6 +73,20 @@ test('context line is deterministic and placed before the user turn, once per tu
   }
 });
 
+test('every tool name sent to a provider matches the function-name pattern', () => {
+  const config = loadConfig({ LOCALAPPDATA: 'C:/tmp/assistant-wire' });
+  const body = JSON.parse(
+    serializeChatRequest({ model: 'm', messages: [{ role: 'user', content: 'hi' }], tools: visibleTools(config) }),
+  );
+  assert.equal(body.tools.length, 15);
+  for (const tool of body.tools) {
+    assert.match(tool.function.name, /^[A-Za-z0-9_-]+$/, `${tool.function.name} is not a valid provider function name`);
+  }
+  const names = body.tools.map((tool) => tool.function.name);
+  assert.ok(names.includes('ui_navigate'));
+  assert.equal(names.includes('ui.navigate'), false);
+});
+
 test('cachePolicyVersion is stable and changes when the model-visible tool set changes', () => {
   const base = loadConfig({ LOCALAPPDATA: 'C:/tmp/assistant-cache' });
   const off = { ...base, vision: { ...base.vision, enabled: false } };

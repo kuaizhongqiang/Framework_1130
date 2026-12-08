@@ -106,6 +106,8 @@ export function createSessionStore({ dir, maxTurns = 40 }) {
           messages.push({
             role: 'assistant',
             content: text.length > 0 ? text : null,
+            // Thinking-mode models need their previous reasoning echoed with tool_calls.
+            ...(typeof event.reasoning === 'string' && event.reasoning ? { reasoning_content: event.reasoning } : {}),
             tool_calls: calls.map((call) => ({
               id: call.callId,
               type: 'function',

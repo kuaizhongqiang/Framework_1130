@@ -40,6 +40,15 @@ node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远
 - 位置固定为请求的**第一条** message；`PROMPT_VERSION` 参与 `cachePolicyVersion`，改提示词等于缓存重建一次。
 - 改文案只动这一段，不要往 per-turn 文本里塞规则（否则前缀每轮都变）。
 
+## 真机联调记录（DeepSeek `deepseek-flash`）
+
+真实端点暴露过两个只有线上才会出现的问题，已修并留测试：
+
+1. **函数名不能带点**：DeepSeek 校验 `^[A-Za-z0-9_-]+$`，`ui.navigate` 直接 400。出站统一 `toWireName`（`ui_navigate`），入站 `fromWireName` 映射回契约名；契约与桥词表不变。
+2. **thinking 模式必须回传 `reasoning_content`**：带 `tool_calls` 的 assistant 消息若丢了推理内容，第二次请求 400。现在适配器收集、回合落 `reasoning`、`session.history` 回放；**SSE 里不出现推理文本**。
+
+联调证据：两轮问答 `cacheHit` 1536/1723（前缀缓存生效）；`ui.snapshot` 客户端往返、`kb.list → kb.search → kb.read` 服务端链路在真实模型下跑通，回答引用 `_example.md:22` 这类相对路径+行号。
+
 ## 环境变量（.env）
 
 ```powershell
