@@ -210,7 +210,8 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - **责任划分**：内容由编辑者写；框架只做**路径管理 + 文件级检索**，不规定格式、不替编辑者写文案。
 - **资产根**：`config.knowledge.roots[] = {id, path, include[], maxFileBytes}`；启动解析绝对路径，`/v1/health` 只回 `id + fileCount`。
 - **默认根**：仓库根 `knowledge/`（开发默认）；发布态由配置指向外部目录。
-- **默认禁止作根**：`Docs/`、`contracts/`、`Assets/`、`.plastic/`、`Library/`（启动校验，命中即红）。判定只看路径**末尾两段**（临时目录里也可能有 `temp`，整段匹配会误杀开发/测试环境）；根内遍历与读取都不跟随逃逸链接。
+- **默认禁止作根**：`Docs/`、`contracts/`、`Assets/`、`.plastic/`、`Library/`。判定是**任一路径段**命中（`Assets/Framework/Docs/design/sub` 这类深层嵌套也拒）；`temp` / `logs` 不在名单里，避免误杀 `%TEMP%` 下的开发与测试根。根内遍历与读取都不跟随逃逸链接。
+- **命中后的行为**：`loadConfig` 阶段丢弃该根并记入 `knowledge.rejectedRoots`，**服务照常启动**（该根不参与检索），`/v1/health` 的 `knowledge.rejected` 可见；门禁只对「**默认配置**指向禁目录」判红（运行时配置在仓库外，门禁看不到）。
 - **三个工具**：
   - `kb.list`：列相对路径 + 字节 + mtime，≤200 项。
   - `kb.search`：空格分词 AND、大小写不敏感；先文件名后内容；返回 `{path, line, snippet}`，top3、总 ≤6 KB、每文件最多 1 条。
@@ -339,7 +340,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 | 端点 429 | `assistant.rate_limited` + `retryAfterMs`；不自动重试风暴 |
 | 端点 5xx / 非 JSON | `assistant.upstream_error` |
 | 知识根不存在 | 启动告警，该根 `fileCount=0`；`kb.*` 回 `kb_miss` |
-| 知识根指向禁目录 | 启动红（配置校验），服务仍可起但该根禁用 |
+| 知识根指向禁目录 | 启动时丢弃该根并记入 `knowledge.rejected`（服务照常起、不参与检索）；门禁对默认配置指向禁目录判红 |
 | 本机无 Unity 实例 | `cli.*` / 运行态工具回 `not_ready` |
 | 页面无桥 | 只读工具与 `ui.navigate` 可用；步骤类回 `not_ready` |
 | 截图不支持 | `image_unavailable`，降级到 `ui.snapshot` |

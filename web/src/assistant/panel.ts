@@ -12,6 +12,7 @@ import {
   updateVision,
   type AssistantFrame,
 } from './client';
+import { composeCardState, type ImageMeta } from './cardState';
 import { withDeadline } from './deadline';
 import { executeClientTool, type Shot, type ToolCommandResult } from './executor';
 import { createSpeaker, type Speaker } from './speech';
@@ -160,6 +161,7 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     const stateEl = document.createElement('span');
     stateEl.className = 'ai-tool__state';
     stateEl.textContent = label;
+    card.dataset.code = label;
     head.append(nameEl, stateEl);
     const argsEl = document.createElement('div');
     argsEl.className = 'ai-tool__args';
@@ -170,11 +172,21 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     return card;
   };
 
+  // Screenshot metadata arrives in its own event, possibly *before* tool.result, so the card
+  // keeps both and repaints from `data-code` + this map (issue #41).
+  const imageMeta = new Map<string, ImageMeta>();
+
+  const paintCardState = (card: HTMLElement) => {
+    const stateEl = card.querySelector<HTMLElement>('.ai-tool__state');
+    if (!stateEl) return;
+    stateEl.textContent = composeCardState(card.dataset.code ?? 'pending', card.dataset.callId ? imageMeta.get(card.dataset.callId) : undefined);
+  };
+
   const settleCard = (card: HTMLElement | undefined, outcome: string, code: string) => {
     if (!card) return;
     card.dataset.state = outcome === 'ok' ? 'ok' : outcome === 'denied' ? 'denied' : 'error';
-    const stateEl = card.querySelector<HTMLElement>('.ai-tool__state');
-    if (stateEl) stateEl.textContent = code;
+    card.dataset.code = code;
+    paintCardState(card);
   };
 
   // One dialog at a time; resolved by the user, by the turn ending, or by a deadline.
@@ -338,11 +350,13 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
       case 'image.taken': {
         // Metadata only (design §8): never a data URL on the wire.
         const callId = String(frame.data.callId ?? '');
+        imageMeta.set(callId, {
+          width: Number(frame.data.width ?? 0),
+          height: Number(frame.data.height ?? 0),
+          bytes: Number(frame.data.bytes ?? 0),
+        });
         const card = body.querySelector<HTMLElement>(`.ai-tool[data-call-id="${callId}"]`);
-        const state = card?.querySelector<HTMLElement>('.ai-tool__state');
-        const bytes = Number(frame.data.bytes ?? 0);
-        const kb = bytes > 0 ? ` / ${Math.round(bytes / 1024)} KB` : '';
-        if (state) state.textContent = `已截图 ${Number(frame.data.width ?? 0)}×${Number(frame.data.height ?? 0)}${kb}`;
+        if (card) paintCardState(card);
         return;
       }
       case 'usage': {
