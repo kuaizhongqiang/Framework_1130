@@ -19,6 +19,7 @@
     "gameObject": "Bridge",
     "entryMethod": "OnBridgeMessage",
     "pageHost": "window.__frameworkBridge",
+    "pageHostMethod": "onUpstream",
     "status": "default (Q-10 pending)"
   },
   "kinds": ["handshake", "fact", "expected", "request", "command", "result", "query"],
@@ -532,12 +533,22 @@
     "cliUnityNotInPlay": "commands return not_ready; cli state exits 4",
     "cliDuplicateEditor": "second editor for the same project is rejected with duplicate_editor"
   },
+
+  "types": {
+    "BridgeTransportStats": {
+      "sent": "int",
+      "dropped": "int",
+      "unattached": "int",
+      "malformed": "int",
+      "unknown": "int"
+    }
+  },
   "stats": ["sent", "dropped", "unattached", "malformed", "unknown"],
   "generatedTargets": {
-    "csharpBridgeConstants": "Assets/Framework/Commen/BridgeProtocol.cs (planned)",
+    "csharpBridgeConstants": "Assets/Framework/Commen/Bridge/BridgeProtocol.cs (hand-written; gate compares type/field sets)",
     "csharpBridgePayloads": "Assets/Framework/Commen/BridgePayloads.cs (planned)",
-    "typescriptBridgeUnion": "web/contracts/index.ts (planned)",
+    "typescriptBridgeUnion": "web/contracts/index.ts (generated, do not edit)",
     "csharpCliConstants": "Assets/Framework/Cli/CliGen.cs (generated, do not edit)",
-    "typescriptCliTypes": "cli/src/schema/cli.gen.ts (generated, do not edit)"
+    "typescriptCliTypes": "cli/src/schema/cli.gen.mjs (generated, do not edit)"
   }
 }

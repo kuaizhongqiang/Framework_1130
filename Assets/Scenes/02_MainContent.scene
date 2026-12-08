@@ -335,7 +335,6 @@ GameObject:
   - component: {fileID: 472559098}
   - component: {fileID: 472559099}
   - component: {fileID: 472559100}
-  - component: {fileID: 472559101}
   m_Layer: 0
   m_HasEditorInfo: 1
   m_Name: ContentRoot
@@ -390,21 +389,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   enable: 1
---- !u!114 &472559101
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 472559097}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 27ff6f7fb708abb47b5d4607ecb2be2d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  visible: 1
-  panelWidth: 470
-  fontSize: 14
 --- !u!1 &700538914
 GameObject:
   m_ObjectHideFlags: 0

@@ -203,6 +203,27 @@ namespace Framework.Common.Bridge
             return false;
         }
 
+        /// <summary>读取布尔字段（只认 true / false 字面量；缺字段与类型错都返回 false）。</summary>
+        public static bool TryReadBool(string json, string key, out bool value)
+        {
+            value = false;
+            int index = IndexOfKey(json, key);
+            if (index < 0)
+                return false;
+
+            index = SkipValue(json, index + key.Length + 2);
+            if (index < json.Length && json[index] == 't' && json.Substring(index, 4) == "true")
+            {
+                value = true;
+                return true;
+            }
+
+            if (index < json.Length && json[index] == 'f' && json.Substring(index, 5) == "false")
+                return true;
+
+            return false;
+        }
+
         /// <summary>读取嵌套对象的原始文本（大括号匹配，跳过字符串字面量）。</summary>
         public static bool TryReadObject(string json, string key, out string value)
         {

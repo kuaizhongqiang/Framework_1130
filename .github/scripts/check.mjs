@@ -257,6 +257,29 @@ function runCliGate() {
 }
 runCliGate();
 
+// 12. web gate. Rule bodies live in .github/scripts/check-web.mjs (contract <-> generated web types,
+// artifact hygiene, shell boundary). Declared channel: a missing script is a failure, never a skip.
+function runWebGate() {
+  const script = '.github/scripts/check-web.mjs';
+  const abs = join(ROOT, script);
+  if (!existsSync(abs)) {
+    fail(`web gate script is missing: ${script}`);
+    return;
+  }
+  for (const args of [['--self-test'], []]) {
+    const label = `node ${script}${args.length ? ` ${args.join(' ')}` : ''}`;
+    const res = spawnSync(process.execPath, [abs, ...args], { cwd: ROOT, encoding: 'utf8' });
+    const out = `${res.stdout ?? ''}${res.stderr ?? ''}`.trimEnd();
+    if (out) console.log(out.split('\n').map((line) => `  | ${line}`).join('\n'));
+    if (res.status !== 0) {
+      fail(`web gate failed: ${label} (exit ${res.status ?? 'null'})`);
+      return;
+    }
+  }
+  ok('web gate passed (contract / generated / artifacts / shell boundary)');
+}
+runWebGate();
+
 console.log('');
 if (failures.length) {
   console.log(`[FAIL] gate: ${failures.length} blocking issue(s)`);

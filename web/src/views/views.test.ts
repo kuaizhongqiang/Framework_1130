@@ -1,0 +1,98 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { mountView, REGISTRY, unmountView } from './index';
+import type { ViewContext, ViewId } from './view';
+import type { SessionState } from '../stores/state';
+
+class FakeRoot {
+  html = '';
+  dataset: Record<string, string> = {};
+  set innerHTML(value: string) {
+    this.html = value;
+  }
+  get innerHTML(): string {
+    return this.html;
+  }
+  querySelectorAll(): unknown[] {
+    return [];
+  }
+}
+
+const READY: SessionState = { status: 'ready', dataProgress: 1, unityProgress: 1 };
+
+function makeContext(state: SessionState = READY) {
+  const listeners = new Set<(next: SessionState) => void>();
+  const ctx: ViewContext = {
+    get state() {
+      return state;
+    },
+    navigate: () => {
+      /* navigation is exercised through mountView in these tests */
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+  return { ctx, listeners };
+}
+
+afterEach(() => unmountView());
+
+describe('view registry', () => {
+  it('registers all nine views', () => {
+    const ids: ViewId[] = ['boot', 'home', 'unit', 'session', 'quiz', 'table', 'knowledge', 'doc', 'records'];
+    for (const id of ids) expect(REGISTRY[id], id).toBeDefined();
+  });
+
+  it('mounts every view and each one subscribes exactly once', () => {
+    const markers: Array<[ViewId, string]> = [
+      ['boot', '准备就绪'],
+      ['home', '课程单元'],
+      ['unit', '本单元暂无项目'],
+      ['session', '字幕'],
+      ['quiz', '题干由内容表提供'],
+      ['table', '暂无结果'],
+      ['knowledge', 'knowledge/index.json 尚未生成'],
+      ['doc', '本模块暂无页面'],
+      ['records', '还没有记录'],
+    ];
+
+    for (const [id, marker] of markers) {
+      const root = new FakeRoot();
+      const { ctx, listeners } = makeContext();
+      mountView(root as unknown as HTMLElement, id, ctx);
+      expect(root.html, id).toContain(marker);
+      expect(listeners.size, id).toBe(1);
+      unmountView();
+      expect(listeners.size, id).toBe(0);
+    }
+  });
+
+  it('tears the previous view down before mounting the next', () => {
+    const root = new FakeRoot();
+    const { ctx, listeners } = makeContext();
+
+    mountView(root as unknown as HTMLElement, 'boot', ctx);
+    expect(listeners.size).toBe(1);
+
+    mountView(root as unknown as HTMLElement, 'home', ctx);
+    expect(root.html).toContain('课程单元');
+    expect(listeners.size).toBe(1);
+  });
+
+  it('renders the failure code line when the session carries a reason', () => {
+    const root = new FakeRoot();
+    const { ctx } = makeContext({
+      status: 'failed',
+      reason: 'missing',
+      message: '数据尚未就位：Config/manifest.json 取不到',
+      dataProgress: 0,
+      unityProgress: 0,
+    });
+    mountView(root as unknown as HTMLElement, 'unit', ctx);
+    expect(root.html).toContain('E_DATA_MISSING');
+    expect(root.html).toContain('manifest.json');
+  });
+});

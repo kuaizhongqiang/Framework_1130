@@ -119,3 +119,21 @@
 - 技术取舍：不用 uGUI/TMP（TMP Essentials 会导入上百资产，工程已弃用）；中文靠 `Font.CreateDynamicFontFromOSFont`（默认 Arial 不含中文字形），WebGL 下退回默认字体。
 - 出处：负责人 2026-12-07 指令（「给这个demo做一个gui 把如何操作和本步应如何操作写进去」）。
 - 影响：`design/step-demo.md` §8.3、`02_MainContent/ContentRoot` 上多挂一个 `StepDebugOverlay`。
+
+## D-20261208-01 web/desktop 双通道、端口与数据单源
+
+- 口径：
+  1. `web/`（Vite+TS 浏览器壳）与 `desktop/`（Electron 壳）源码**双通道**（GitHub + Plastic）；依赖与产物（`node_modules/` `dist/` `public/unity/` `release/` `BuildTools/`）两边都忽略。Plastic 侧逐条锚定排除，**不得**整目录排除 `/web` `/desktop`（排除式规则不支持取反）。
+  2. 端口固定：dev `5183`、壳内静态 `7731`、CLI `8766`（`--port auto` 扫 8766..8799）；占用即报错，不静默换端口。
+  3. 数据单源：页面与 Unity 都读站点内 `unity/framework/StreamingAssets/`；dev 由 Vite 中间件映射到 `Assets/StreamingAssets`；发布不拷贝数据，改数据必须重新出包（发布脚本逐文件 sha256 校验）。
+  4. 形态 A 零运行时依赖（Vite 5 + TS 5.6 + 原生 DOM），vitest 只测纯函数；形态 B Electron 33 + electron-builder 25，`asar:false`，产物落 `BuildTools/Desktop`。
+  5. 本期把桥的传输与语义层并入；`D-20261207-06` 的「本期不做 web 页面」在本期解除（该条其余口径不变）；`data.loaded` 运行期对账仍留 G2。
+- 出处：负责人 2026-12-08 指令（双通道但不排源码；端口自定；W9 要搞定桥；三项收窄取消）与 `docs/2026-12-07-web-shell-plan.md` v2.3。
+- 影响：`AGENTS.md` 第 19 条、`.gitignore`、`ignore.conf`、`Docs/design/web.md`（新建）、`Docs/design/data-source.md` §6、`Docs/structure.md` 目录树。
+
+## D-20261208-02 移除 StepDebugOverlay（D-20261207-08 作废）
+
+- 口径：删除 `Assets/Framework/Commen/Steps/StepDebugOverlay.cs`，`02_MainContent/ContentRoot` 不再挂该组件；`StepDebugHotkeys` 保留（它只做键位转发，不参与序列化布局）。
+- 原因：该类整体包在 `UNITY_EDITOR || DEVELOPMENT_BUILD`，发布包不编译；场景却序列化着该组件，WebGL 发布包加载时必报 `A scripted object ... has a different serialization layout (Read 32 bytes but expected 44 bytes)` 并跳过组件。要么发布也编译它（违背 D-08），要么彻底移除；负责人 2026-12-08 选后者。
+- 出处：负责人 2026-12-08 指令（「算了 我们移除掉 StepDebug」）；浏览器实测：移除后产物 `buildStamp=1dc6e7dba935`，启动链之后控制台 0 条 `[ERROR]`。
+- 影响：`design/step-demo.md` §8.3 标为已移除；`StepDirector.Awake` 不再挂载任何覆盖层。

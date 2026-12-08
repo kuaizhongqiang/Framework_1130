@@ -1,0 +1,49 @@
+{
+  "name": "framework-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "main.mjs",
+  "description": "Framework_1130 Windows shell (Electron + zero-dependency static server)",
+  "scripts": {
+    "start": "electron .",
+    "serve": "node server.mjs --root ../web/dist --port 7731",
+    "test": "node --test test/server.test.mjs",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.framework1130.shell",
+    "productName": "Framework1130",
+    "asar": false,
+    "files": [
+      "main.mjs",
+      "server.mjs",
+      "preload.cjs",
+      "cli-proxy.mjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../web/dist",
+        "to": "web"
+      }
+    ],
+    "directories": {
+      "output": "../BuildTools/Desktop"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

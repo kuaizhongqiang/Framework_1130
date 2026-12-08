@@ -17,7 +17,22 @@
 !/ui-mockups/
 !/contracts/
 !/cli/
+!/web/
+!/desktop/
 /cli/node_modules/
 /cli/dist/
 /Assets/StreamingAssets/cli/
 /Assets/StreamingAssets/cli.meta
+
+
+# web / desktop 双通道（源码进 GitHub + Plastic；依赖与产物两边都不进）
+# 注意：本文件是白名单式（第 4 行 /*），放行行必须写在排除行之前。
+/web/node_modules/
+/web/dist/
+/web/dist-*/
+/web/.vite/
+/web/public/unity/
+/desktop/node_modules/
+/desktop/release/
+/desktop/release-*/
+/BuildTools/

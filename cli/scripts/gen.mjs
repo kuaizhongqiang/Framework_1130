@@ -1,9 +1,11 @@
 // Single-direction contract generator.
 // Source of truth: contracts/bridge.json (channel = web | cli | both).
 // Outputs (generated, committed, never hand-edited):
-//   cli/src/schema/cli.gen.mjs          TS/JS side vocabulary
-//   Assets/Framework/Cli/CliGen.cs      Unity side constants
+//   cli/src/schema/cli.gen.mjs          CLI side vocabulary
+//   Assets/Framework/Cli/CliGen.cs      Unity side CLI constants
+//   web/contracts/index.ts              web bridge vocabulary + payload types (channel web|both)
 // Usage: cd cli && npm run gen
+//        node scripts/gen.mjs --check   compare only (gate mode, never writes)
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,6 +16,7 @@ const REPO_ROOT = join(CLI_ROOT, '..');
 const CONTRACT_PATH = join(REPO_ROOT, 'contracts', 'bridge.json');
 const TS_OUT = join(CLI_ROOT, 'src', 'schema', 'cli.gen.mjs');
 const CS_OUT = join(REPO_ROOT, 'Assets', 'Framework', 'Cli', 'CliGen.cs');
+const WEB_OUT = join(REPO_ROOT, 'web', 'contracts', 'index.ts');
 
 const BANNER = 'Generated from contracts/bridge.json by cli/scripts/gen.mjs. Do not edit.';
 
@@ -143,14 +146,200 @@ function buildCs(contract) {
   return lines.join('\n');
 }
 
+// ------------------------------------------------------------------ web output
+// Micro-schema -> TypeScript. Only these forms are accepted; anything else is a
+// hard failure so a new contract shape can never silently generate `any`.
+function tsType(raw, namedTypes) {
+  if (typeof raw !== 'string') fail('payload type must be a string, got ' + typeof raw);
+  let text = raw.trim();
+  let optional = false;
+
+  if (text.endsWith('?')) {
+    optional = true;
+    text = text.slice(0, -1).trim();
+  }
+
+  const arrayForm = /^array<(.+)>$/.exec(text);
+  if (arrayForm) return { type: tsType(arrayForm[1], namedTypes).type + '[]', optional };
+  if (text.endsWith('[]')) return { type: tsType(text.slice(0, -2), namedTypes).type + '[]', optional };
+
+  if (text.startsWith('{') && text.endsWith('}')) {
+    const body = text.slice(1, -1).trim();
+    if (!body) return { type: 'Record<string, never>', optional };
+    const parts = splitTopLevel(body);
+    const fields = parts.map((part) => {
+      const index = part.indexOf(':');
+      if (index < 0) fail('inline object field without ":": ' + part);
+      const name = part.slice(0, index).trim();
+      const value = part.slice(index + 1).trim();
+      const parsed = tsType(value, namedTypes);
+      return name + (parsed.optional ? '?' : '') + ': ' + parsed.type + ';';
+    });
+    return { type: '{ ' + fields.join(' ') + ' }', optional };
+  }
+
+  switch (text) {
+    case 'string':
+      return { type: 'string', optional };
+    case 'bool':
+      return { type: 'boolean', optional };
+    case 'int':
+    case 'number':
+    case 'float':
+      return { type: 'number', optional };
+    default:
+      break;
+  }
+
+  if (namedTypes[text]) return { type: text, optional };
+  fail('unsupported payload type "' + raw + '" (register it in contract.types or use a supported form)');
+}
+
+function splitTopLevel(body) {
+  const parts = [];
+  let depth = 0;
+  let current = '';
+  for (const char of body) {
+    if (char === '{' || char === '<') depth++;
+    if (char === '}' || char === '>') depth--;
+    if (char === ',' && depth === 0) {
+      parts.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function webMessages(contract) {
+  return contract.messages.filter((m) => m.channel === 'web' || m.channel === 'both');
+}
+
+function payloadEntry(rawPayload, namedTypes) {
+  const keys = Object.keys(rawPayload);
+  if (keys.length === 0) return { type: 'Record<string, never>', required: [], optional: [] };
+
+  const required = [];
+  const optional = [];
+  const fields = keys.map((name) => {
+    const parsed = tsType(rawPayload[name], namedTypes);
+    (parsed.optional ? optional : required).push(name);
+    return name + (parsed.optional ? '?' : '') + ': ' + parsed.type + ';';
+  });
+  return { type: '{ ' + fields.join(' ') + ' }', required, optional };
+}
+
+function buildWeb(contract) {
+  const namedTypes = contract.types ?? {};
+  const messages = webMessages(contract);
+  const upstream = messages.filter((m) => m.dir === 'upstream');
+  const downstream = messages.filter((m) => m.dir === 'downstream');
+
+  const lines = [];
+  lines.push('// ' + BANNER);
+  lines.push('// Channel: web | both. Generated payload types come from the contract micro-schema.');
+  lines.push('');
+  lines.push(`export const PROTOCOL = ${contract.envelope.v.value};`);
+  lines.push(`export const SCHEMA_VERSION = ${contract.schemaVersion};`);
+  lines.push('');
+  lines.push('export const BRIDGE_NAMES = {');
+  for (const key of ['gameObject', 'entryMethod', 'pageHost', 'pageHostMethod']) {
+    if (!contract.bridgeNames[key]) fail('bridgeNames.' + key + ' is missing (four-name contract)');
+    lines.push(`  ${key}: '${contract.bridgeNames[key]}',`);
+  }
+  lines.push('} as const;');
+  lines.push('');
+
+  // named types
+  for (const [name, shape] of Object.entries(namedTypes)) {
+    const fields = Object.keys(shape).map((field) => {
+      const parsed = tsType(shape[field], namedTypes);
+      return field + (parsed.optional ? '?' : '') + ': ' + parsed.type + ';';
+    });
+    lines.push(`export interface ${name} { ${fields.join(' ')} }`);
+    lines.push('');
+  }
+
+  lines.push(`export const UPSTREAM_TYPES = [${upstream.map((m) => `'${m.type}'`).join(', ')}] as const;`);
+  lines.push(`export const DOWNSTREAM_TYPES = [${downstream.map((m) => `'${m.type}'`).join(', ')}] as const;`);
+  lines.push('');
+  lines.push('export type UpstreamType = (typeof UPSTREAM_TYPES)[number];');
+  lines.push('export type DownstreamType = (typeof DOWNSTREAM_TYPES)[number];');
+  lines.push('export type BridgeType = UpstreamType | DownstreamType;');
+  lines.push('');
+
+  lines.push('export interface UpstreamPayloads {');
+  for (const message of upstream) {
+    lines.push(`  '${message.type}': ${payloadEntry(message.payload, namedTypes).type};`);
+  }
+  lines.push('}');
+  lines.push('');
+  lines.push('export interface DownstreamPayloads {');
+  for (const message of downstream) {
+    lines.push(`  '${message.type}': ${payloadEntry(message.payload, namedTypes).type};`);
+  }
+  lines.push('}');
+  lines.push('');
+
+  lines.push('export interface PayloadFields { required: readonly string[]; optional: readonly string[] }');
+  lines.push('export const PAYLOAD_FIELDS: Record<string, PayloadFields> = {');
+  for (const message of [...upstream, ...downstream]) {
+    const entry = payloadEntry(message.payload, namedTypes);
+    lines.push(
+      `  '${message.dir}:${message.type}': { required: ${JSON.stringify(entry.required)}, optional: ${JSON.stringify(entry.optional)} },`,
+    );
+  }
+  lines.push('};');
+  lines.push('');
+
+  lines.push('export const ERROR_CODES = [');
+  for (const code of contract.errorCodes) lines.push(`  '${code}',`);
+  lines.push('] as const;');
+  lines.push('export type ErrorCode = (typeof ERROR_CODES)[number];');
+  lines.push('');
+  return lines.join('\n');
+}
+
 function write(path, content) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content, 'utf8');
   console.log('[gen] wrote ' + path);
 }
 
+const checkOnly = process.argv.includes('--check');
 const contract = JSON.parse(readFileSync(CONTRACT_PATH, 'utf8'));
 validate(contract);
-write(TS_OUT, buildTs(contract));
-write(CS_OUT, buildCs(contract));
-console.log(`[gen] ok messages=${contract.messages.length} commands=${cliMessages(contract).filter((m) => m.dir === 'downstream').length} events=${cliMessages(contract).filter((m) => m.dir === 'upstream').length}`);
+
+const outputs = [
+  [TS_OUT, buildTs(contract)],
+  [CS_OUT, buildCs(contract)],
+  [WEB_OUT, buildWeb(contract)],
+];
+
+if (checkOnly) {
+  let drift = 0;
+  for (const [path, expected] of outputs) {
+    let actual = null;
+    try {
+      actual = readFileSync(path, 'utf8');
+    } catch {
+      actual = null;
+    }
+    const normalizedActual = actual === null ? null : actual.replace(/\r\n/g, '\n');
+    const normalizedExpected = expected.replace(/\r\n/g, '\n');
+    if (normalizedActual !== normalizedExpected) {
+      console.error('[gen] FAIL drift ' + path + ' (run: cd cli && npm run gen)');
+      drift++;
+    } else {
+      console.log('[gen] ok ' + path);
+    }
+  }
+  if (drift > 0) fail(drift + ' generated file(s) drifted from the contract');
+  console.log('[gen] check passed');
+  process.exit(0);
+}
+
+for (const [path, content] of outputs) write(path, content);
+console.log(`[gen] ok messages=${contract.messages.length} web=${webMessages(contract).length} commands=${cliMessages(contract).filter((m) => m.dir === 'downstream').length} events=${cliMessages(contract).filter((m) => m.dir === 'upstream').length}`);

@@ -54,13 +54,14 @@
 9. **目录名不得用 `Build` / `build` / `Builds` / `builds`**：`ignore.conf` 无前导斜杠、任意深度匹配，会被 Plastic 静默排除。
 10. **单实例**：同一工程同一时刻只开一个编辑器（`Library` 会锁）。**禁止终止 `Tuanjie.exe` 进程**；要重新编译/导入走 MCP，MCP 不可用就停下来告诉负责人。
 11. **MCP 是独占资源**：同一时刻只允许一个 agent 用；纯读操作也排队，禁并发。
-12. **中文与编码**：本机 ACP=936，控制台中文回显不可信，一律以文件字节为准；`.ps1` 注释与输出只用 ASCII；提交说明一律 UTF-8 无 BOM 文件，禁 `-m "中文"`。
+12. **中文与编码**：本机 ACP=936，控制台中文回显不可信，一律以文件字节为准；`.ps1` 注释与输出只用 ASCII；提交说明一律 UTF-8 无 BOM 文件，禁 `-m "中文"`。**读文件须显式编码**：PowerShell 一律 `[IO.File]::ReadAllLines` / `Get-Content -Encoding UTF8` / `Select-String -Encoding UTF8`（或直接用 `node` / `rg` 读字节）；默认编码会让行数被低估、中文检索假 0 命中，且退出码与日志都正常，无法自查。**行数不作单独证据**：`split('\n')` 与 `wc -l` 差 1，报行数须同时给口径，或直接给字节数 + sha256。
 13. **提交按显式路径**：禁 `cm add .` / `cm co .` / `git add -A` / `git add .`；改已纳管文件前先 `cm co <文件>`；提交后用 `cm log cs:N --xml --encoding=utf-8` 回读。
 14. **不跑 `dotnet build`**：Unity 编译校验走编辑器或批处理 `Tuanjie.exe -batchmode`，且批处理只在编辑器已关闭时用。
 15. **无 emoji**：代码、日志、文档、提交说明不出现 emoji；日志用 ASCII 标签 `[OK]` `[WARN]` `[FAIL]`；正文箭头 `→` 属排版符号可用。
 16. **先自查再问人**：能从代码、资产、GUID、MCP 读到的，一律自己查证并给证据；只有产品口径、范围取舍、优先级、外部依赖四类可以问负责人，提问须写明已查范围。
 17. **GitHub 只走 PR + merge**：禁止直接 `git push origin main`，也禁止在网页直接提交 `main`；所有 GitHub 改动先分支 → 提交 → 推送 → `gh pr create` → CI → `gh pr merge` → 本地切回 `main` 并 `git pull --ff-only`。管理员不得绕过。
-18. **CLI 产物不入库**：`cli/node_modules/` `cli/dist/` `Assets/StreamingAssets/cli/` `port.json` 两边都忽略；`cli/` 归 **GitHub 文本通道**（Plastic `ignore.conf` 的 `/cli` 排除），`contracts/` 双通道（口径 `Docs/DECISION.md` `D-20261207-02`）。CLI 命令先改 `contracts/bridge.json` 与 `Docs/design/cli.md`，再跑 `cli` 门禁；只改一端视为未完成。
+18. **CLI 产物不入库**：`cli/node_modules/` `cli/dist/` `Assets/StreamingAssets/cli/` `port.json` 两边都忽略；`cli/` 归 **GitHub 文本通道**（Plastic `ignore.conf` 的 `/cli` 排除），`contracts/` 双通道（口径 `Docs/DECISION.md` `D-20261207-02`）。CLI 命令先改 `contracts/bridge.json` 与 `Docs/design/cli.md`，再跑 `cli` 门禁；只改一端视为未完成。 `web/` `desktop/` 通道与端口见第 19 条。
+19. **web/desktop 双通道与端口**：`web/`（Vite+TS 浏览器壳）与 `desktop/`（Electron 壳）源码**两边都纳管**（GitHub + Plastic），但 `node_modules/` `dist/` `public/unity/` `release/` `BuildTools/` 两边都排除；Plastic 侧**禁止**把 `/web` `/desktop` 写成整目录排除（排除式规则不支持取反，会静默丢源码）。端口：dev `5183`、壳内静态 `7731`、CLI `8766`（`--port auto` 扫 8766..8799），占用即报错不静默换端口。数据只有一位面：页面与 Unity 都读站点内 `unity/framework/StreamingAssets/`，发布不拷贝数据，改数据必须重新出包。口径 `Docs/DECISION.md` `D-20261208-01`。
 
 ## 4 提交纪律
 

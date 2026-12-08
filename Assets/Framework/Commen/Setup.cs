@@ -30,9 +30,15 @@ namespace Framework.Common
         [Tooltip("加载内容场景后是否卸载本启动场景。")]
         [SerializeField] private bool unloadSetupScene = true;
 
+        private bool _failed;
+
         private IEnumerator Start()
         {
             Log.Info("[Setup] 启动链开始 { scene=" + gameObject.scene.name + " }");
+
+            ConnectionMgr bridge = ConnectionMgr.SafeInstance;
+            if (bridge != null)
+                bridge.Emit("loading.start", "{\"reason\":\"startup\"}");
 
             // 依赖顺序（C-02）：数据 → 场景 → 资源 → AA → 桥 → 相机 → 交互
             yield return WaitFor<DataMgr>("DataManager");
@@ -42,6 +48,14 @@ namespace Framework.Common
             yield return WaitFor<ConnectionMgr>("ConnectionManager");
             yield return WaitFor<CameraMgr>("CameraManager");
             yield return WaitFor<InteractiveMgr>("InteractiveManager");
+
+            if (_failed)
+            {
+                // 失败路径也必须发 loading.end（否则遮罩永远不解除），但绝不发 boot.ready。
+                Emit("error.report", "{\"code\":\"not_ready\",\"message\":\"启动链超时\",\"severity\":\"fatal\"}");
+                Emit("loading.end", "{\"reason\":\"startup\"}");
+                yield break;
+            }
 
             List<string> loaded = new List<string>();
             for (int i = 0; i < baseSceneNames.Length; i++)
@@ -54,6 +68,7 @@ namespace Framework.Common
                 if (operation == null)
                 {
                     Log.Error("[Setup] 内容场景加载失败（既不在 BuildSettings 也未登记 AA）{ scene=" + sceneName + " }");
+                    _failed = true;
                     continue;
                 }
 
@@ -70,8 +85,20 @@ namespace Framework.Common
                 else
                 {
                     Log.Error("[Setup] 内容场景加载完成但不可用 { scene=" + sceneName + " }");
+                    _failed = true;
                 }
             }
+
+            if (_failed)
+            {
+                Emit("error.report", "{\"code\":\"not_ready\",\"message\":\"内容场景加载失败\",\"severity\":\"fatal\"}");
+                Emit("loading.end", "{\"reason\":\"startup\"}");
+                yield break;
+            }
+
+            // 就绪权威只有这一处：loading.end 先收口遮罩，boot.ready 再翻状态。
+            Emit("loading.end", "{\"reason\":\"startup\"}");
+            Emit("boot.ready", "{}");
 
             if (unloadSetupScene && gameObject.scene.IsValid())
             {
@@ -84,6 +111,14 @@ namespace Framework.Common
             Log.Info("[Setup] 启动链完成 { loaded=" + loaded.Count + " }");
         }
 
+        /// <summary>上行出口；退出期拿不到实例就静默丢弃（不刷 Exit 期告警）。</summary>
+        private static void Emit(string type, string payloadJson)
+        {
+            ConnectionMgr bridge = ConnectionMgr.SafeInstance;
+            if (bridge != null)
+                bridge.Emit(type, payloadJson);
+        }
+
         /// <summary>逐个等待管理器就绪；用 Exists 探测避免「缺挂载时被 Instance 自动创建」掩盖配置错误。</summary>
         private IEnumerator WaitFor<T>(string label) where T : SingletonGlobalMgr<T>
         {
@@ -94,6 +129,7 @@ namespace Framework.Common
                 if (remain <= 0f)
                 {
                     Log.Error("[Setup] 等待管理器超时 { mgr=" + label + ", timeout=" + initTimeoutSeconds + " }");
+                    _failed = true;
                     yield break;
                 }
 
