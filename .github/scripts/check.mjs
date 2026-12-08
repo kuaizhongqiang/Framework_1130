@@ -280,6 +280,30 @@ function runWebGate() {
 }
 runWebGate();
 
+// 13. assistant gate. Rule bodies live in .github/scripts/check-assistant.mjs
+// (contract <-> generated schema/web types <-> server routes <-> tool registry).
+// Both the negative self-test and the full scan must exit 0; a missing script is a failure.
+function runAssistantGate() {
+  const script = '.github/scripts/check-assistant.mjs';
+  const abs = join(ROOT, script);
+  if (!existsSync(abs)) {
+    fail(`assistant gate script is missing: ${script}`);
+    return;
+  }
+  for (const args of [['--self-test'], []]) {
+    const label = `node ${script}${args.length ? ` ${args.join(' ')}` : ''}`;
+    const res = spawnSync(process.execPath, [abs, ...args], { cwd: ROOT, encoding: 'utf8' });
+    const out = `${res.stdout ?? ''}${res.stderr ?? ''}`.trimEnd();
+    if (out) console.log(out.split('\n').map((line) => `  | ${line}`).join('\n'));
+    if (res.status !== 0) {
+      fail(`assistant gate failed: ${label} (exit ${res.status ?? 'null'})`);
+      return;
+    }
+  }
+  ok('assistant gate passed (contract / generated / routes / registry)');
+}
+runAssistantGate();
+
 console.log('');
 if (failures.length) {
   console.log(`[FAIL] gate: ${failures.length} blocking issue(s)`);

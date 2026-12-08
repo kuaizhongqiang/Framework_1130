@@ -110,6 +110,13 @@
 - **证据**：`Assets/Framework/Commen/Managers/StepDirector.cs`（`SingletonBase` + 静态 `Instance` + `Awake`/`OnDestroy`）、`design/steps.md` §8。
 - **处置建议**：`architecture.md` §2 表外补一行说明；7 个管理器的计数保持不变；需求原文不改。
 
+### D-16 运行时 AI 助手不在需求真源，属新增口径
+
+- **现象**：`raw-requirement.md` 三个目标（G1 数据化任务 / G2 数据来源与一致性 / G3 桥扩展性）未包含 AI 助手；`overview.md` §5「本期不做」还明确列了「Agent / MCP 服务」。而负责人 2026-12-08 要求本期做 web 运行时助手。
+- **口径**（`DECISION.md` `D-20261208-03`）：助手属 web 侧运行时功能，Unity 零改动、桥词表零新增；不引 dsh 运行时 / AI SDK；助手对外口径来自编辑者资产（`knowledge/`），不用 `Docs/`；用量只记账不拦截。
+- **证据**：`overview.md` §5 两条例外段；`Docs/README.md` §2/§3；`design/assistant.md`；`contracts/assistant.json`。
+- **处置建议**：需求原文不改（只读），以 DECISION 条目为权威；`overview.md` §5 已登记为例外，不属「Agent / MCP 服务」那一行。
+
 ## 4 未发现偏差的核对项（正面确认）
 
 | 核对项 | 结论 |
@@ -141,3 +148,4 @@
 | 2026-11-30 | D-01 / D-03 / D-04 | 状态不变，仍待裁决 | 本次变更只涉及仓库通道，不触碰需求真源只读标注、schema 真源双主、`IData` 签名冲突 |
 | 2026-12-07 | D-14 / D-15 | **新增**：步骤条件接口不落 `Interfaces`；`StepDirector` 为场景级静态单例（`SingletonBase`），不计入 7 个全局管理器、不进启动等待链 | 步骤系统落地（G1-12，负责人 2026-12-07 批准 P1/P2 口径与「步骤导演不得是全局单例」） |
 | 2026-12-07 | D-02（部分） | `contracts/` `cli/` 已放行到 GitHub 文本通道、Plastic 排除；剩余 `web/` `tools/` 待 Q-07 | `DECISION.md` `D-20261207-02`（Q-CLI-04）；`.gitignore` 与 `ignore.conf` 实读 |
+| 2026-12-08 | D-16 | **新增**：运行时 AI 助手纳入本期（web 侧、Unity 零改动、桥词表零新增） | `DECISION.md` `D-20261208-03`；`overview.md` §5 例外段 |

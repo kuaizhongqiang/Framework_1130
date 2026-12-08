@@ -137,3 +137,20 @@
 - 原因：该类整体包在 `UNITY_EDITOR || DEVELOPMENT_BUILD`，发布包不编译；场景却序列化着该组件，WebGL 发布包加载时必报 `A scripted object ... has a different serialization layout (Read 32 bytes but expected 44 bytes)` 并跳过组件。要么发布也编译它（违背 D-08），要么彻底移除；负责人 2026-12-08 选后者。
 - 出处：负责人 2026-12-08 指令（「算了 我们移除掉 StepDebug」）；浏览器实测：移除后产物 `buildStamp=1dc6e7dba935`，启动链之后控制台 0 条 `[ERROR]`。
 - 影响：`design/step-demo.md` §8.3 标为已移除；`StepDirector.Awake` 不再挂载任何覆盖层。
+
+## D-20261208-03 本期纳入 web 运行时 AI 助手
+
+- 口径：
+  1. 助手是 **web 侧运行时功能**：`assistant/`（Node 零依赖 ESM 服务）+ 页面浮层面板；Unity 代码零改动、桥词表零新增，动 Unity 只用 `contracts/bridge.json` 已有 command。
+  2. 模型接入只实现 OpenAI 兼容 `chat/completions`；`protocol` 枚举保留 `openai-completions` / `openai-responses` / `anthropic-messages`，后两者可写、启动不炸，运行回 `assistant.protocol_unsupported`。
+  3. 工具混合执行：`exec: server`（知识、CLI）/ `exec: client`（页面导航、桥命令、读 UI）；权限 `policy: auto | ask`，`ask` 三态（允许一次 / 本会话允许 / 拒绝），判定在执行侧。
+  4. CLI 对助手开放读写，但只走 `POST /v1/command` + `GET /v1/state` / `/v1/results` / `/v1/events`，**禁读 `/v1/commands`**（单消费者）；`cli.command` 只允许白名单 type（`step.next` / `step.jump` / `process.jump` / `task.start`）；同一轮单写入者（有桥用桥，无桥用 CLI）。
+  5. 知识资产由编辑者维护，框架只做路径管理（`knowledge.roots[]`）+ 文件级检索（`kb.list` / `kb.search` / `kb.read`）；`Docs/`、`contracts/`、`Assets/`、`Library/` 默认不得作为资产根；模型只见相对路径与行号。
+  6. 上下文严格 append-only；工具集全集固定（不按页裁剪）；`vision.enabled` 是唯一允许改变工具表的配置级开关，变更时 `cachePolicyVersion` 自增。
+  7. 截图由面板独立 toggle 控制：关闭时 `ui.screenshot` 不进 `tools`、不进能力清单、调用回 `tool_not_permitted`；截图不落盘，日志不含 base64。
+  8. 语音只做 TTS（浏览器 `speechSynthesis`），不做语音识别。
+  9. 用量只记账（含 `prompt_cache_hit_tokens` / `prompt_cache_miss_tokens`），额度接口预留，当前按无限流量不拦截。
+  10. 开发文档不进模型：`Docs/` 属开发期资料，助手对外口径来自编辑者资产。
+- 否决项：不引 `deepseek-harness-sdk` 运行时、不引 dsh `api/gateway`、不引 AI SDK / Agents SDK、不用向量检索。
+- 出处：负责人 2026-12-08 三轮答复（八问 + 六问 + 四问）；计划稿 `docs/2026-12-08-assistant-plan.md` v5。
+- 影响：`overview.md` §5 例外、`Docs/README.md` §2/§3、`design/README.md` §1、`design/assistant.md`（新建）、`contracts/assistant.json`（新建）、`Review/01` D-16、`structure.md` §1；端口口径不变（同源挂 7731，`AGENTS.md` §3.19 不改）。

@@ -1,0 +1,15 @@
+{
+  "name": "framework-assistant",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Framework_1130 runtime AI assistant service (zero runtime dependencies).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "gen": "node scripts/gen.mjs",
+    "dev": "node dev.mjs",
+    "test": "node --test"
+  }
+}

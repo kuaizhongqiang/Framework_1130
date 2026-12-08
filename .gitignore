@@ -17,6 +17,8 @@
 !/ui-mockups/
 !/contracts/
 !/cli/
+!/assistant/
+!/knowledge/
 !/web/
 !/desktop/
 /cli/node_modules/
@@ -36,3 +38,8 @@
 /desktop/release/
 /desktop/release-*/
 /BuildTools/
+
+# 运行时 AI 助手：源码进 GitHub；依赖、产物、资产构建目录不进（会话与 config 在仓库外）
+/assistant/node_modules/
+/assistant/dist/
+/assistant/knowledge/build/
