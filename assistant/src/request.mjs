@@ -3,7 +3,23 @@
 // no timestamps, no random ids, no environment-dependent values.
 import { createHash } from 'node:crypto';
 import { PROMPT_VERSION } from './prompt.mjs';
-import { MODEL_TOOLS, TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
+import { MODEL_TOOLS, TOOL_NAMES, TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
+
+/**
+ * Providers validate function names against `^[A-Za-z0-9_-]+$` (DeepSeek rejects dots with
+ * 400); our canonical names are dotted to match bridge commands. Translate at the wire edge.
+ */
+export function toWireName(name) {
+  return String(name ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
+}
+
+const WIRE_TO_CANONICAL = new Map(TOOL_NAMES.map((name) => [toWireName(name), name]));
+
+/** Reverse the wire name; unknown names pass through so the turn reports tool_unknown. */
+export function fromWireName(name) {
+  const raw = String(name ?? '');
+  return WIRE_TO_CANONICAL.get(raw) ?? raw;
+}
 
 /** Model-visible tool set: fixed union minus configuration-gated tools (never per page). */
 export function visibleTools(config) {
@@ -37,6 +53,10 @@ export function canonicalMessage(message) {
   } else {
     out.content = message?.content === undefined ? null : message.content;
   }
+  // DeepSeek thinking mode requires the previous reasoning to be echoed back with tool_calls.
+  if (typeof message?.reasoning_content === 'string' && message.reasoning_content) {
+    out.reasoning_content = message.reasoning_content;
+  }
   if (Array.isArray(message?.tool_calls)) {
     out.tool_calls = message.tool_calls.map((call) => ({
       id: String(call?.id ?? ''),
@@ -56,7 +76,7 @@ export function canonicalTools(tools) {
   return tools.map((tool) => ({
     type: 'function',
     function: {
-      name: String(tool?.function?.name ?? ''),
+      name: toWireName(tool?.function?.name),
       description: String(tool?.function?.description ?? ''),
       parameters: tool?.function?.parameters ?? { type: 'object', properties: {} },
     },

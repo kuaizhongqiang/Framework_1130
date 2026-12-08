@@ -162,6 +162,7 @@ export function createTurnRunner({
         const messages = [systemMessage(), ...sessions.history(sessionId), ...images];
         let call = null;
         let stepText = '';
+        let stepReasoning = '';
 
         for await (const chunk of model.stream({ messages, tools, system: null, signal })) {
           if (signal.aborted) break;
@@ -169,6 +170,11 @@ export function createTurnRunner({
             stepText += chunk.text;
             output += chunk.text;
             writer.write('message.delta', { text: chunk.text });
+            continue;
+          }
+          if (chunk.type === 'reasoning') {
+            // Never streamed to the page; replayed to the provider with the tool_calls message.
+            stepReasoning += chunk.text;
             continue;
           }
           if (chunk.type === 'tool_call') {
@@ -196,6 +202,7 @@ export function createTurnRunner({
           type: 'assistant',
           text: stepText,
           toolCalls: [{ callId, name: call.name, args }],
+          ...(stepReasoning ? { reasoning: stepReasoning } : {}),
           turnId,
         });
 

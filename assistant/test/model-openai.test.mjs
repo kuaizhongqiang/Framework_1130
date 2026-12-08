@@ -70,6 +70,77 @@ test('fragmented tool_calls deltas merge into one parsed call', async () => {
   }
 });
 
+test('thinking-mode reasoning is collected and surfaced before the tool call', async () => {
+  const gateway = await startGateway((_request, response) => {
+    sseHead(response);
+    send(response, { choices: [{ delta: { reasoning_content: '先看看' } }] });
+    send(response, { choices: [{ delta: { reasoning_content: '状态。' } }] });
+    send(response, { choices: [{ delta: { content: '好' } }] });
+    send(response, {
+      choices: [
+        {
+          delta: {
+            tool_calls: [{ index: 0, id: 'call_r1', type: 'function', function: { name: 'state_read', arguments: '{}' } }],
+          },
+        },
+      ],
+    });
+    send(response, { choices: [{ delta: {}, finish_reason: 'tool_calls' }] });
+    done(response);
+  });
+  try {
+    const model = createOpenAiCompatibleModel({ id: 'm1', baseURL: gateway.url, apiKey: 'k' });
+    const chunks = await collect(model.stream({ messages: [{ role: 'user', content: 'hi' }] }));
+    const reasoning = chunks.find((chunk) => chunk.type === 'reasoning');
+    assert.equal(reasoning.text, '先看看状态。');
+    assert.deepEqual(
+      chunks.filter((chunk) => chunk.type === 'delta').map((chunk) => chunk.text),
+      ['好'],
+      'reasoning must not leak into the visible answer',
+    );
+    const call = chunks.find((chunk) => chunk.type === 'tool_call');
+    assert.equal(call.name, 'state.read');
+  } finally {
+    await gateway.close();
+  }
+});
+
+test('tool names are sanitized on the wire and mapped back to canonical dotted names', async () => {
+  const gateway = await startGateway((_request, response) => {
+    sseHead(response);
+    send(response, {
+      choices: [
+        {
+          delta: {
+            tool_calls: [
+              { index: 0, id: 'call_9', type: 'function', function: { name: 'ui_navigate', arguments: '{"view":"knowledge"}' } },
+            ],
+          },
+        },
+      ],
+    });
+    send(response, { choices: [{ delta: {}, finish_reason: 'tool_calls' }] });
+    done(response);
+  });
+  try {
+    const model = createOpenAiCompatibleModel({ id: 'm1', baseURL: gateway.url, apiKey: 'k' });
+    const tools = [
+      { type: 'function', function: { name: 'ui.navigate', description: 'go', parameters: { type: 'object', properties: {} } } },
+    ];
+    const chunks = await collect(model.stream({ messages: [{ role: 'user', content: 'go' }], tools }));
+
+    const call = chunks.find((chunk) => chunk.type === 'tool_call');
+    assert.equal(call.name, 'ui.navigate', 'incoming wire name maps back to the canonical dotted name');
+    assert.deepEqual(call.args, { view: 'knowledge' });
+
+    const sent = gateway.requests[0].body.tools;
+    assert.equal(sent[0].function.name, 'ui_navigate', 'providers reject dots in function names');
+    assert.match(sent[0].function.name, /^[A-Za-z0-9_-]+$/);
+  } finally {
+    await gateway.close();
+  }
+});
+
 test('unparsable tool arguments surface as upstream_error, not a silent empty call', async () => {
   const gateway = await startGateway((_request, response) => {
     sseHead(response);
