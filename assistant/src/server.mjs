@@ -11,6 +11,8 @@ import { resolveModel } from './model/resolve.mjs';
 import { ASSISTANT_ERROR_CODES, SSE_EVENTS, TOOL_NAMES } from './schema/assistant.gen.mjs';
 import { createSessionStore, isSessionId } from './session.mjs';
 import { createSseWriter } from './sse.mjs';
+import { createCliClient } from './tools/cli.mjs';
+import { createServerExecutors } from './tools/executors.mjs';
 import { createTurnRunner, visibleTools } from './turn.mjs';
 import { TOOL_NAMES as REGISTERED_TOOL_NAMES } from './tools/registry.mjs';
 
@@ -114,6 +116,8 @@ export function createAssistantServer({
   model,
   devFake = false,
   fetchImpl,
+  cliFetchImpl,
+  env = process.env,
   mount = '/api/assistant',
   host = '127.0.0.1',
   port = 8787,
@@ -124,7 +128,22 @@ export function createAssistantServer({
   const resolved = model ? { model } : resolveModel(config, { fetchImpl });
   const adapter = resolved.model ?? (devFake ? createFakeModel() : null);
   const modelSource = model ? 'injected' : resolved.model ? 'provider' : adapter ? 'fake' : null;
-  const runner = createTurnRunner({ sessions, model: adapter, config, limits: config.limits });
+  const cli = createCliClient({ env, fetchImpl: cliFetchImpl });
+  const executors = createServerExecutors({ cli });
+  const runner = createTurnRunner({ sessions, model: adapter, config, executors, limits: config.limits });
+
+  // /v1/health must stay cheap: probe the CLI service at most once per 5s.
+  let cliProbe = { value: 'unknown', at: 0 };
+  async function cliStatus() {
+    if (Date.now() - cliProbe.at < 5000) return cliProbe.value;
+    try {
+      const health = await cli.health();
+      cliProbe = { value: health.ok === true ? 'ok' : 'down', at: Date.now() };
+    } catch {
+      cliProbe = { value: 'down', at: Date.now() };
+    }
+    return cliProbe.value;
+  }
 
   const healthPayload = () => ({
     ok: true,
@@ -145,7 +164,7 @@ export function createAssistantServer({
     errorCodes: ASSISTANT_ERROR_CODES.length,
     sessions: sessions.list().length,
     activeTurns: runner.activeTurns(),
-    cli: 'unknown',
+    cli: cliProbe.value,
     vision: { enabled: config.vision.enabled, supported: false },
     voice: { enabled: config.voice.enabled, supported: false },
     cachePolicyVersion: 1,
@@ -198,7 +217,10 @@ export function createAssistantServer({
   }
 
   const handlers = {
-    health: (_request, response) => sendJson(response, 200, healthPayload()),
+    health: async (_request, response) => {
+      await cliStatus();
+      sendJson(response, 200, healthPayload());
+    },
 
     'session.create': (_request, response) => {
       const sessionId = sessions.create();

@@ -4,6 +4,7 @@
 // fixed union minus configuration-gated tools (design/assistant.md I3 + §5).
 import { randomUUID } from 'node:crypto';
 import { MODEL_TOOLS, TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
+import { RUNTIME_WRITERS } from './tools/executors.mjs';
 
 const DEFAULT_LIMITS = { turnTimeoutMs: 90000, toolTimeoutMs: 10000, maxSteps: 8, maxTurns: 40 };
 const TOOL_OUTCOMES = new Set(['ok', 'denied', 'cancelled', 'error']);
@@ -18,8 +19,30 @@ export function visibleTools(config) {
   });
 }
 
-export function createTurnRunner({ sessions, model, config, limits = DEFAULT_LIMITS }) {
+export function createTurnRunner({ sessions, model, config, executors = {}, limits = DEFAULT_LIMITS }) {
   const active = new Map();
+
+  async function runServerTool(call, args) {
+    const execute = executors[call.name];
+    if (typeof execute !== 'function') {
+      return { outcome: 'error', code: 'exception', message: `no server implementation for ${call.name}` };
+    }
+    try {
+      const result = await execute({ args, callId: call.callId });
+      return {
+        outcome: result?.outcome ?? 'ok',
+        code: result?.code ?? 'ok',
+        ...(result?.value === undefined ? {} : { value: result.value }),
+        ...(result?.message ? { message: result.message } : {}),
+      };
+    } catch (error) {
+      return {
+        outcome: 'error',
+        code: typeof error?.code === 'string' ? error.code : 'exception',
+        message: String(error?.message ?? error).slice(0, 180),
+      };
+    }
+  }
 
   function abortTurn(turnId) {
     const turn = active.get(turnId);
@@ -78,7 +101,7 @@ export function createTurnRunner({ sessions, model, config, limits = DEFAULT_LIM
     }
 
     const turnId = `t-${randomUUID().slice(0, 8)}`;
-    const turn = { controller: new AbortController(), pending: new Map() };
+    const turn = { controller: new AbortController(), pending: new Map(), writer: undefined };
     active.set(turnId, turn);
     onTurnStart?.(turnId);
 
@@ -167,17 +190,32 @@ export function createTurnRunner({ sessions, model, config, limits = DEFAULT_LIM
           continue;
         }
 
+        // Single writer per turn: the bridge and the CLI must never drive the same runtime twice.
+        const channel = meta.exec === 'client' ? 'client' : 'cli';
+        if (RUNTIME_WRITERS.has(call.name) && turn.writer !== undefined && turn.writer !== channel) {
+          const blocked = {
+            outcome: 'error',
+            code: 'permission_denied',
+            message: `runtime writer already used "${turn.writer}" in this turn`,
+          };
+          writer.write('tool.result', { callId, outcome: blocked.outcome, code: blocked.code });
+          sessions.append(sessionId, { type: 'tool', callId, name: call.name, ...blocked });
+          continue;
+        }
+        if (RUNTIME_WRITERS.has(call.name)) turn.writer = channel;
+
+        // `limits.toolTimeoutMs` is a ceiling: a tool may ask for less, never for more.
+        const budget = Math.min(meta.timeoutMs ?? limits.toolTimeoutMs, limits.toolTimeoutMs);
+
         let result;
         if (meta.exec === 'client') {
-          // `limits.toolTimeoutMs` is a ceiling: a tool may ask for less, never for more.
-          const budget = Math.min(meta.timeoutMs ?? limits.toolTimeoutMs, limits.toolTimeoutMs);
           result = await waitForToolResult(turn, callId, budget);
+        } else if (meta.policy === 'ask') {
+          // Server tools with policy "ask" still need a human: the page approves, we execute.
+          const approval = await waitForToolResult(turn, callId, budget);
+          result = approval.outcome === 'ok' ? await runServerTool(call, args) : approval;
         } else {
-          result = {
-            outcome: 'error',
-            code: 'exception',
-            message: `server tool not implemented yet: ${call.name}`,
-          };
+          result = await runServerTool(call, args);
         }
 
         writer.write('tool.result', { callId, ...result });

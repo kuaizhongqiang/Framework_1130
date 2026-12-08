@@ -3,7 +3,7 @@
 读者：AI / 维护者
 类型：事实（本目录命令与落点）
 权威：契约在 `Assets/Framework/Docs/design/assistant.md` 与 `contracts/assistant.json`；本文件只写怎么跑
-状态：2026-12-08 P3 完成（工具往返：页面执行 + 回填、多步、门控；服务端工具仍为占位）
+状态：2026-12-08 P4 完成（CLI 通道接入：state/log/command；知识工具仍为占位）
 依赖：`../../contracts/assistant.json`、`Assets/Framework/Docs/design/assistant.md`
 
 ## 命令
@@ -13,7 +13,7 @@ node assistant/scripts/gen.mjs            # 契约 -> 生成物（不改手写�
 node assistant/scripts/gen.mjs --check    # 只校验生成物是否最新
 node .github/scripts/check-assistant.mjs  # 四方门禁（契约 / 生成物 / 注册表 / 路由）
 node assistant/dev.mjs --port 8787        # 开发态服务（生产不用这个端口）
-cd assistant; node --test                 # 32 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具往返
+cd assistant; node --test                 # 40 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具往返 / CLI
 ```
 
 ## 已实现端点（P1）
@@ -36,7 +36,17 @@ cd assistant; node --test                 # 32 例：SSE / 会话 / 对话 / 取
 - `exec: client`：服务端发 `tool.call` 后**挂起**该回合，等页面 `POST /v1/chat/tool-result`；超时预算取「工具声明 `timeoutMs`」与「`limits.toolTimeoutMs` 上限」的较小值，超时回 `timeout` 并让模型继续解释。
 - `exec: server`：P3 阶段一律回 `exception`（`server tool not implemented yet`），P4/P5 接 CLI 与知识后替换。
 - 工具链按 OpenAI 形状原样回放：`assistant(tool_calls)` 紧跟 `tool` 消息（`tool_call_id` 对应），不合并、不摘要——这是 KV cache 前缀稳定的前提。
-- `ask` 的「允许一次 / 本会话允许 / 拒绝」由页面判定，服务端只收 `outcome`（`ok` / `denied` / `cancelled` / `error`）。
+- `ask` 的「允许一次 / 本会话允许 / 拒绝」由页面判定，服务端只收 `outcome`（`ok` / `denied` / `cancelled` / `error`）。服务端工具若为 `ask`（如 `cli.command`），也是**页面先批准、服务端再执行**。
+
+## CLI 工具（P4）
+
+- 发现：`%LOCALAPPDATA%\Framework1130\cli\port.json`（`FRAMEWORK_CLI_STATE_DIR` 可覆盖），带 `X-Cli-Token`。
+- `cli.health` / `cli.state`：`GET /health`、`GET /v1/state`（不经命令队列）。
+- `cli.log` / `cli.command`：`POST /v1/command` 后按 id 轮询 `GET /v1/results?since=`，**从不读命令队列的拉取端点**（门禁扫描固化）。
+- `cli.command` 只允许 `step.next` / `step.jump` / `process.jump` / `task.start`；其他 type 在执行前回 `assistant.tool_not_permitted`。
+- 无 `port.json` 或 `/health` 不通 → `not_ready`；「CLI 连的是本机 Unity 实例」的口径写进工具描述。
+- 回合级写锁：同一轮里第一次运行态写入（桥的 `step.*` / `process.jump` / `task.start` 或 `cli.command`）锁定通道，换通道写 → `permission_denied`，不执行。
+- health 的 `cli` 字段按 5s 缓存探测（`ok` / `down` / `unknown`），不会每次请求都打 CLI。
 
 ## 模型适配（P2）
 
