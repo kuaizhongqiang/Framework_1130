@@ -1,5 +1,7 @@
-// Voice answer (TTS only, never STT). design/assistant.md §9.
-// Speaks the final answer, never deltas or tool cards; strips markdown and references first.
+// Voice output: DeepSeek TTS through the assistant service (design §9).
+// The browser never holds the API key; it POSTs text and plays the returned audio/wav blob.
+// No Web Speech API: the voice must be the same one the product is billed for.
+import { ASSISTANT_BASE, AssistantError } from './client';
 
 const MAX_CHARS = 400;
 
@@ -12,7 +14,8 @@ export function cleanForSpeech(text: string, max = MAX_CHARS): string {
   out = out.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
   out = out.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
   out = out.replace(/\bhttps?:\/\/\S+/gi, ' ');
-  out = out.replace(/^\s*(?:knowledge|kb)\/[^\s:]+:\d+\s*$/gim, ' ');
+  // Citations can sit mid-sentence and right after punctuation (`。knowledge/x.md:12`).
+  out = out.replace(/(?:knowledge|kb)\/[^\s:()]+:\d+/g, ' ');
   out = out.replace(/^\s*[#>*-]+\s*/gm, '');
   out = out.replace(/[*_~]{1,3}/g, '');
   out = out.replace(/\s+/g, ' ').trim();
@@ -26,45 +29,72 @@ export function cleanForSpeech(text: string, max = MAX_CHARS): string {
 
 export interface Speaker {
   supported(): boolean;
-  voices(): SpeechSynthesisVoice[];
-  speak(text: string): void;
+  speak(text: string): Promise<void>;
   cancel(): void;
-  setRate(rate: number): void;
 }
 
-/** Browser-only wrapper; in tests (node) `supported()` is false and calls are no-ops. */
-export function createSpeaker(options: { lang?: string; rate?: number; synthesis?: SpeechSynthesis | null } = {}): Speaker {
-  const synthesis = options.synthesis ?? (typeof window === 'undefined' ? null : window.speechSynthesis ?? null);
-  const lang = options.lang ?? 'zh-CN';
-  let rate = options.rate ?? 1;
+export function createSpeaker(options: { base?: string } = {}): Speaker {
+  const base = options.base ?? ASSISTANT_BASE;
+  let audio: HTMLAudioElement | null = null;
+  let objectUrl: string | null = null;
+  let seq = 0;
+
+  const stopPlayback = () => {
+    audio?.pause();
+    audio = null;
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+      objectUrl = null;
+    }
+  };
 
   return {
     supported() {
-      return Boolean(synthesis && typeof SpeechSynthesisUtterance !== 'undefined');
+      return typeof Audio !== 'undefined' && typeof fetch === 'function';
     },
-    voices() {
-      if (!synthesis) return [];
-      const all = synthesis.getVoices();
-      const preferred = all.filter((voice) => voice.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
-      return preferred.length ? preferred : all;
-    },
-    setRate(next) {
-      rate = Number.isFinite(next) ? Math.min(1.5, Math.max(0.8, next)) : 1;
-    },
-    speak(text) {
-      if (!synthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+
+    async speak(text) {
       const spoken = cleanForSpeech(text);
       if (!spoken) return;
-      synthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(spoken);
-      utterance.lang = lang;
-      utterance.rate = rate;
-      const [voice] = this.voices();
-      if (voice) utterance.voice = voice;
-      synthesis.speak(utterance);
+
+      stopPlayback();
+      const mine = (seq += 1);
+
+      const response = await fetch(`${base}/v1/voice/speak`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: spoken }),
+      });
+      if (mine !== seq) return;
+      if (!response.ok) {
+        let code = 'assistant.voice_unsupported';
+        let message = `TTS failed (${response.status})`;
+        try {
+          const body: unknown = await response.json();
+          if (body && typeof body === 'object') {
+            const record = body as Record<string, unknown>;
+            if (typeof record.code === 'string') code = record.code;
+            if (typeof record.message === 'string') message = record.message;
+          }
+        } catch {
+          /* keep the default */
+        }
+        throw new AssistantError(code, message, response.status);
+      }
+
+      const blob = await response.blob();
+      if (mine !== seq) return;
+      if (!blob.size) throw new AssistantError('assistant.upstream_error', 'TTS returned empty audio', 200);
+
+      objectUrl = URL.createObjectURL(blob);
+      audio = new Audio(objectUrl);
+      // Autoplay can be blocked; the click that enabled voice counts as the gesture.
+      await audio.play().catch(() => undefined);
     },
+
     cancel() {
-      synthesis?.cancel();
+      seq += 1;
+      stopPlayback();
     },
   };
 }

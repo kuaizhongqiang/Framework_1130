@@ -7,6 +7,7 @@
     "工具集是全集合集：不按页面裁剪，否则请求序列化前缀（tools 在 messages 之前）会整段失效，KV cache 命中率归零。",
     "vision.enabled 是唯一允许改变工具集的配置级开关；切换时 cachePolicyVersion 自增，会话缓存重建一次。",
     "cli.command 只接受 cliCommandWhitelist 内的 type；禁读 /v1/commands（单消费者）。",
+    "voice.speak 代理 DeepSeek 官方 TTS（POST /v1/tools/tts，stella|tide，wav|pcm，filter_markdown 默认 true）；密钥只在服务端，页面只拿 audio/wav 流。",
     "status 2026-12-08: P0 契约稿，代码按 design/assistant.md §11 分期。"
   ],
   "channels": ["web"],
@@ -22,7 +23,8 @@
     { "id": "chat.toolResult", "method": "POST", "path": "/v1/chat/tool-result", "purpose": "client-executed tool result (turnId + callId idempotent)" },
     { "id": "chat.cancel", "method": "POST", "path": "/v1/chat/cancel", "purpose": "cancel one turn" },
     { "id": "knowledge.search", "method": "POST", "path": "/v1/knowledge/search", "purpose": "search asset roots (debug/reuse)" },
-    { "id": "knowledge.tree", "method": "GET", "path": "/v1/knowledge/tree", "purpose": "asset root tree (loopback debug only)" }
+    { "id": "knowledge.tree", "method": "GET", "path": "/v1/knowledge/tree", "purpose": "asset root tree (loopback debug only)" },
+    { "id": "voice.speak", "method": "POST", "path": "/v1/voice/speak", "purpose": "TTS proxy: text -> audio/wav stream (server holds the DeepSeek key)" }
   ],
   "mountPrefix": "/api/assistant",
   "sseEvents": [
@@ -240,6 +242,7 @@
     "assistant.image_unavailable",
     "assistant.image_too_large",
     "assistant.voice_unsupported",
+    "assistant.voice_rejected",
     "assistant.quota_exceeded"
   ],
   "context": {
@@ -285,6 +288,8 @@
     "voice.provider",
     "voice.rate",
     "voice.voiceId",
+    "voice.format",
+    "voice.maxChars",
     "voice.lang",
     "voice.scope",
     "history.appendOnly",
@@ -304,7 +309,7 @@
     "maxTurns": 40,
     "keepaliveMs": 15000,
     "visionEnabled": false,
-    "voiceEnabled": false,
+    "voiceEnabled": true,
     "quotaMode": "none"
   },
   "generatedTargets": {

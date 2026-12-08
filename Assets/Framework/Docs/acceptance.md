@@ -36,7 +36,7 @@
 | A-AS-5 | 「现在跑到哪一步」 | agent 主动调 `state.read` 或 `cli.state`，答案与实况一致 |
 | A-AS-6 | 「资料里搜一下 XX」 | `kb.search` 命中带行号；越界/穿越回 `kb_denied` |
 | A-AS-7 | 「画面上现在是什么」 | 截图开关关闭时工具不出现且调用被拒；打开后确认截图并用画面作答 |
-| A-AS-8 | 开语音后提问 | 只朗读最终回答；发新消息或点停止即中断 |
+| A-AS-8 | 开语音后提问 | 只朗读最终回答（DeepSeek TTS `stella`，`/v1/voice/speak` 回 200 `audio/wav`）；发新消息或点停止即中断；`voice.enabled=false` 时端点回 403 且面板开关置灰 |
 | A-AS-9 | 同会话连续 5 轮 | 第 2 轮起 `usage.cacheHit > 0`，`cachePolicyVersion` 不变 |
 | A-AS-10 | 中途「停止」/ 端点 401 / 429 | 流中断且给出稳定 code；响应与日志里没有密钥、没有本机绝对路径 |
 

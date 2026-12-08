@@ -226,12 +226,29 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 
 ## 9 语音回答
 
-- 浏览器 `speechSynthesis`，零依赖、无外发；`lang` 默认 `zh-CN`；只朗读 `message.done` 的最终回答，不朗读 delta 与工具卡片。
-- 设置：`enabled`（默认关）、`voiceId`、`rate`（0.8~1.5）、`lang`、`scope`（固定 `final`）。
-- 停止：发送新消息 / 点停止 / 页面隐藏 → `speechSynthesis.cancel()`。
-- 清洗后朗读：剥 markdown、代码块、URL、引用行、credit 数字；超 400 字只读前 400 字并提示看文字。
-- 不支持 → `assistant.voice_unsupported`，开关置灰。
-- 已知冲突：**TTS 与 Unity 音频会重叠**；v1 不做 ducking（需 Unity 配合，属桥新增消息，越界），面板提示建议静音游戏音频。
+只做 TTS，不做语音识别（`Q-AS-19`）。**用 DeepSeek 官方语音合成**，不用浏览器 `speechSynthesis`（音色不可控、与计费/产品口径不一致）。
+
+### 9.1 上游事实（api-docs.deepseek.com/zh-cn/guides/tts）
+
+| 项 | 值 |
+|---|---|
+| 整段合成 | `POST https://api.deepseek.com/v1/tools/tts`（响应体本身就是流式音频，最多 30 分钟） |
+| 流式合成 | `wss://api.deepseek.com/v1/tools/tts`（本期不用：只读最终回答，整段足够） |
+| 请求体 | `{text, voice_id, format, filter_markdown}`；`text` 必填；`voice_id` = `stella`(女,默认)/`tide`(男)；`format` = `wav`(默认)/`pcm`；`filter_markdown` 默认 `true` |
+| 语种 | **无参数**，按文本自动识别（zh/yue/en/ja/ko/ms/ar/id/th/vi） |
+| 限制 | 单次 ≤10,000 **计费字符**（汉字=2，故中文约 5,000 字）、请求体 ≤64 KiB、并发 50、不支持语速与断点续传 |
+| 错误 | 400 空文本/内容风险；429 并发超限；503 繁忙；504 合成超时；**音频中途断开要按失败处理** |
+| 计费 | 3 元/万字符（限时 5 折 1.5 元/万） |
+
+### 9.2 本工程口径
+
+- **代理端点**：`POST /v1/voice/speak`（`{text, voiceId?, format?}` → `audio/wav` 流）。密钥只在服务端，页面永远拿不到 key；页面把它当 blob 交给 `<audio>` 播放。
+- **开关语义**：`voice.enabled` 是**服务端能力开关**（默认开；关掉则端点回 403 `voice_unsupported`、面板开关置灰）；面板上的「语音」按钮是**用户偏好**（localStorage），决定要不要朗读。
+- **朗读范围**：只读 `message.done` 的最终回答，不读 delta、不读工具卡片与推理内容；超 `voice.maxChars`（默认 400）按句截断。
+- **清洗**：剥 markdown、代码块、URL、`knowledge/x.md:12` 这类引用（含句中位置）；`filter_markdown: true` 再兜一层。
+- **错误映射**：上游 400 → `assistant.voice_rejected`；429 → `assistant.rate_limited`；401/403 → `assistant.auth_failed`；503/504/断流 → `assistant.upstream_error`；面板显示 code 并停止朗读，不影响文字回答。
+- **中断**：发新消息 / 点停止 / 收起面板 / 页面隐藏 → `Audio.pause()` + `revokeObjectURL`；音频不落盘。
+- **已知冲突**：TTS 与 Unity 音频会重叠；v1 不做 ducking（需 Unity 配合，属桥新增消息，越界），面板提示建议静音游戏音频。
 
 ## 10 用量
 
@@ -268,6 +285,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 - P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，末尾两段禁目录校验）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
+- P10.3 2026-12-08 语音换成 DeepSeek 官方 TTS（`POST /v1/tools/tts`，`stella`/`tide`，wav，`filter_markdown`）。新增代理端点 `POST /v1/voice/speak`（密钥只在服务端，页面拿 `audio/wav` blob）；`voice.enabled` 语义改为**服务端能力开关**（默认开），面板开关只决定是否朗读；文本清洗支持句中引用，超 400 字按句截断。错误映射：400→`voice_rejected`、429→`rate_limited`、401/403→`auth_failed`、503/504→`upstream_error`。实测：真实 key 1.1s 返回 284 KB RIFF/WAVE；面板开关后回答触发 `/v1/voice/speak` 200 且无错误行。80 + 37 例全绿。
 - P10.1 2026-12-08 真机联调（DeepSeek `deepseek-flash`，四轮）：发现并修掉两个只有真实端点才会暴露的问题。① provider 拒绝带点号的函数名（400 `Invalid 'tools[0].function.name'`）→ 出站统一 `toWireName`，入站 `fromWireName` 映射回契约名；② thinking 模式下带 `tool_calls` 的 assistant 消息必须回传 `reasoning_content`（否则 400）→ 适配器收集、回合落 `reasoning`、历史回放并**不进 SSE**。联调结果：两轮问答命中前缀缓存（`cacheHit` 1536/1723），`ui.snapshot` 与 `kb.list/search/read` 链路在真实模型下跑通，引用带相对路径与行号（`_example.md:22`）。74 例全绿。
 - P10 附加 2026-12-08：测试环境。`.env.example` 入库 / `.env` 不入库；`assistant/src/env.mjs` 零依赖解析（只补未设置变量）；无 `config.json` 时由 env 生成 deepseek provider（默认 `deepseek-flash`、`https://api.deepseek.com/v1`）；实测 7731 同源 `/api/assistant/v1/health` 返回 `provider=deepseek`、`modelDetail=missing API key (ASSISTANT_API_KEY)`、`tools=16`、静态页 200。69 例全绿。
 - P10 2026-12-08 完成：提示词与同源挂载收口。`assistant/src/prompt.mjs` 落定 8 条硬规则的 system 消息（稳定首条，`PROMPT_VERSION` 进缓存指纹）；`server.mjs` 拆出 `createAssistantHandler`，`desktop/server.mjs` 增 `api` 钩子委派 `/api/assistant`（未挂载回 503，不做 SPA 回退），Electron 主进程与 CLI 两条入口都接线，打包 `extraResources` 带 `assistant/src`；`vite.config.ts` 增开发代理；`acceptance.md` 新增 §3 A-AS-1~10。64 + 13 + 34 例全绿，`check.mjs` 全绿。

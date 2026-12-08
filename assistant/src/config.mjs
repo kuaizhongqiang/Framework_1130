@@ -32,7 +32,9 @@ export const DEFAULTS = {
     maxHistoryImages: 3,
     targets: { canvas: true, viewport: false, domSnapshot: true },
   },
-  voice: { enabled: false, provider: 'browser', rate: 1.0, voiceId: null, lang: 'zh-CN', scope: 'final' },
+  // DeepSeek TTS proxy (design §9): the page never sees the key, it only receives audio/wav.
+  // enabled is the server-side capability switch; the panel toggle only decides whether to read.
+  voice: { enabled: true, provider: 'deepseek', rate: 1.0, voiceId: 'stella', format: 'wav', maxChars: 400, lang: 'zh-CN', scope: 'final' },
   history: { appendOnly: true, injectContextAs: 'user' },
   pricing: {},
   quota: { mode: 'none', limitCredit: 0, warnAtPct: 80 },
