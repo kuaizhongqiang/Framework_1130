@@ -25,7 +25,7 @@
 
 ## 3 运行时 AI 助手（A-AS）
 
-前置：`node assistant/dev.mjs --port 8787`（开发，Vite 代理 `/api/assistant`）；或打包壳在同一 7731 上挂 `/api/assistant`。配置在仓库外 `%LOCALAPPDATA%\Framework1130\assistant\config.json`，`/v1/health` 必须能说清 `provider` / `model` / `modelSource`。
+前置：把 `.env.example` 复制成 `.env` 并填 `ASSISTANT_API_KEY`（`.env` 不入库）。然后二选一：`node assistant/dev.mjs --port 8787`（开发，Vite 代理 `/api/assistant`），或 `cd desktop; npm run serve`（同源 7731，托管 `web/dist` 且挂 `/api/assistant`）。`/v1/health` 必须能说清 `provider` / `model` / `modelSource` / `modelDetail`。
 
 | 编号 | 场景 | 判据 |
 |---|---|---|
