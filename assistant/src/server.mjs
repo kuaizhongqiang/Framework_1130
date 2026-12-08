@@ -12,6 +12,7 @@ import { ASSISTANT_ERROR_CODES, SSE_EVENTS, TOOL_NAMES } from './schema/assistan
 import { createSessionStore, isSessionId } from './session.mjs';
 import { createSseWriter } from './sse.mjs';
 import { createKnowledge } from './knowledge.mjs';
+import { cachePolicyVersion as cacheFingerprint } from './request.mjs';
 import { createCliClient } from './tools/cli.mjs';
 import { createServerExecutors } from './tools/executors.mjs';
 import { createTurnRunner, visibleTools } from './turn.mjs';
@@ -169,7 +170,7 @@ export function createAssistantServer({
     cli: cliProbe.value,
     vision: { enabled: config.vision.enabled, supported: false },
     voice: { enabled: config.voice.enabled, supported: false },
-    cachePolicyVersion: 1,
+    cachePolicyVersion: cacheFingerprint(config),
     stage: 'P1-skeleton',
   });
 
@@ -189,7 +190,7 @@ export function createAssistantServer({
       return;
     }
 
-    const { sessionId, text, view } = body ?? {};
+    const { sessionId, text, view, bridge } = body ?? {};
     if (!isSessionId(sessionId) || !sessions.exists(sessionId)) {
       sendJson(response, 400, { code: 'bad_param', message: 'unknown sessionId' });
       return;
@@ -211,6 +212,7 @@ export function createAssistantServer({
       sessionId,
       text,
       view,
+      bridge: bridge === true,
       writer,
       onTurnStart: (turnId) => {
         writer.turnId = turnId;

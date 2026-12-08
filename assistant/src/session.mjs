@@ -91,6 +91,11 @@ export function createSessionStore({ dir, maxTurns = 40 }) {
           messages.push({ role: 'user', content: event.text });
           continue;
         }
+        if (event.type === 'context') {
+          // Persisted once per turn so the next request replays it as an exact prefix (I2/I5).
+          messages.push({ role: 'user', content: event.text });
+          continue;
+        }
         if (event.type === 'assistant') {
           const calls = Array.isArray(event.toolCalls) ? event.toolCalls : [];
           const text = typeof event.text === 'string' ? event.text : '';
