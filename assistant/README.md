@@ -3,7 +3,7 @@
 读者：AI / 维护者
 类型：事实（本目录命令与落点）
 权威：契约在 `Assets/Framework/Docs/design/assistant.md` 与 `contracts/assistant.json`；本文件只写怎么跑
-状态：2026-12-08 P2 完成（真实 OpenAI 兼容适配器；工具执行仍为占位）
+状态：2026-12-08 P3 完成（工具往返：页面执行 + 回填、多步、门控；服务端工具仍为占位）
 依赖：`../../contracts/assistant.json`、`Assets/Framework/Docs/design/assistant.md`
 
 ## 命令
@@ -13,7 +13,7 @@ node assistant/scripts/gen.mjs            # 契约 -> 生成物（不改手写�
 node assistant/scripts/gen.mjs --check    # 只校验生成物是否最新
 node .github/scripts/check-assistant.mjs  # 四方门禁（契约 / 生成物 / 注册表 / 路由）
 node assistant/dev.mjs --port 8787        # 开发态服务（生产不用这个端口）
-cd assistant; node --test                 # 27 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider 端到端
+cd assistant; node --test                 # 32 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具往返
 ```
 
 ## 已实现端点（P1）
@@ -27,8 +27,16 @@ cd assistant; node --test                 # 27 例：SSE / 会话 / 对话 / 取
 | `DELETE /v1/session/:id` | 可用 |
 | `POST /v1/chat` | 可用（SSE：turn.start / delta / usage / message.done；取消会补 error + cancelled） |
 | `POST /v1/chat/cancel` | 可用（回 `{turnId, aborted}`） |
-| `POST /v1/chat/tool-result` | 501（P3） |
+| `POST /v1/chat/tool-result` | 可用（`{turnId, callId, outcome, code?, value?}`；重复/过期回 409） |
 | `/v1/knowledge/*` | 501（P5） |
+
+## 工具往返（P3）
+
+- 模型可见工具 = 契约里的 16 个，减去 `vision.enabled` 关闭时的 `ui.screenshot`（health 的 `toolsVisible` 会显示 15/16）。
+- `exec: client`：服务端发 `tool.call` 后**挂起**该回合，等页面 `POST /v1/chat/tool-result`；超时预算取「工具声明 `timeoutMs`」与「`limits.toolTimeoutMs` 上限」的较小值，超时回 `timeout` 并让模型继续解释。
+- `exec: server`：P3 阶段一律回 `exception`（`server tool not implemented yet`），P4/P5 接 CLI 与知识后替换。
+- 工具链按 OpenAI 形状原样回放：`assistant(tool_calls)` 紧跟 `tool` 消息（`tool_call_id` 对应），不合并、不摘要——这是 KV cache 前缀稳定的前提。
+- `ask` 的「允许一次 / 本会话允许 / 拒绝」由页面判定，服务端只收 `outcome`（`ok` / `denied` / `cancelled` / `error`）。
 
 ## 模型适配（P2）
 

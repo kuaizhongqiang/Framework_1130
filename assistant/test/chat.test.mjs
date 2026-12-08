@@ -124,10 +124,10 @@ test('health reports the fake model and tool counts while no provider is configu
   }
 });
 
-test('tool call from the model is rejected with tool_unknown until P3', async () => {
+test('unknown tool call is rejected with tool_unknown', async () => {
   const model = createFakeModel({
     script: async function* () {
-      yield { type: 'tool_call', callId: 'c-1', name: 'ui.navigate', args: { view: 'knowledge' } };
+      yield { type: 'tool_call', callId: 'c-1', name: 'fake.unknown', args: {} };
     },
   });
   const harness = await startApp({ model });

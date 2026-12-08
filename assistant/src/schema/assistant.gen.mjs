@@ -36,6 +36,22 @@ export const TOOLS = [
   {
     "name": "kb.list",
     "category": "knowledge",
+    "description": "List files under a knowledge asset root (relative path, size, mtime).",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "root": {
+          "type": "string",
+          "description": "asset root id; omit for the first root"
+        },
+        "prefix": {
+          "type": "string",
+          "description": "relative path prefix filter"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "server",
     "policy": "auto",
     "permission": "read",
@@ -44,6 +60,23 @@ export const TOOLS = [
   {
     "name": "kb.search",
     "category": "knowledge",
+    "description": "Full-text search inside knowledge asset roots; returns path, line and snippet.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "space separated terms, AND matched, case insensitive"
+        },
+        "root": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
     "exec": "server",
     "policy": "auto",
     "permission": "read",
@@ -52,6 +85,29 @@ export const TOOLS = [
   {
     "name": "kb.read",
     "category": "knowledge",
+    "description": "Read a text fragment from a knowledge asset by relative path.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "relative path returned by kb.list or kb.search"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
     "exec": "server",
     "policy": "auto",
     "permission": "read",
@@ -60,6 +116,13 @@ export const TOOLS = [
   {
     "name": "ui.list_views",
     "category": "ui",
+    "description": "List page views and which one is currently mounted.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "auto",
     "permission": "read",
@@ -68,6 +131,30 @@ export const TOOLS = [
   {
     "name": "ui.navigate",
     "category": "ui",
+    "description": "Switch the page to another view.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": "string",
+          "enum": [
+            "boot",
+            "home",
+            "unit",
+            "session",
+            "quiz",
+            "table",
+            "knowledge",
+            "doc",
+            "records"
+          ]
+        }
+      },
+      "required": [
+        "view"
+      ],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "auto",
     "permission": "control",
@@ -76,6 +163,21 @@ export const TOOLS = [
   {
     "name": "ui.snapshot",
     "category": "ui",
+    "description": "Read the current page as a compact control tree (role, name, value, state).",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "full"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "auto",
     "permission": "read",
@@ -84,6 +186,21 @@ export const TOOLS = [
   {
     "name": "ui.screenshot",
     "category": "ui",
+    "description": "Capture the current canvas as a JPEG for the model. Requires the vision toggle to be on.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "enum": [
+            "canvas",
+            "viewport"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "toggle",
     "permission": "control",
@@ -93,6 +210,13 @@ export const TOOLS = [
   {
     "name": "state.read",
     "category": "runtime",
+    "description": "Read the runtime state snapshot (phase, playing, clipId, taskType, stepId, bridge stats).",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "auto",
     "permission": "read",
@@ -101,6 +225,17 @@ export const TOOLS = [
   {
     "name": "step.next",
     "category": "runtime",
+    "description": "Advance one step; when stepId is given it must match the current step.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "stepId": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "ask",
     "permission": "control",
@@ -109,6 +244,25 @@ export const TOOLS = [
   {
     "name": "step.jump",
     "category": "runtime",
+    "description": "Jump to a 0-based (process, step); out of range answers unknown_process or unknown_step.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "process": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "process",
+        "step"
+      ],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "ask",
     "permission": "control",
@@ -117,6 +271,20 @@ export const TOOLS = [
   {
     "name": "process.jump",
     "category": "runtime",
+    "description": "Jump to the first step of a 0-based process index.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "process": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "process"
+      ],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "ask",
     "permission": "control",
@@ -125,6 +293,19 @@ export const TOOLS = [
   {
     "name": "task.start",
     "category": "runtime",
+    "description": "Start a task by clipId.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "clipId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "clipId"
+      ],
+      "additionalProperties": false
+    },
     "exec": "client",
     "policy": "ask",
     "permission": "control",
@@ -133,6 +314,13 @@ export const TOOLS = [
   {
     "name": "cli.health",
     "category": "cli",
+    "description": "Read the local CLI service health (port, pid, buildId, protocol).",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "server",
     "policy": "auto",
     "permission": "read",
@@ -141,6 +329,13 @@ export const TOOLS = [
   {
     "name": "cli.state",
     "category": "cli",
+    "description": "Read runtime state from the local Unity instance through the CLI channel.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "server",
     "policy": "auto",
     "permission": "read",
@@ -149,6 +344,27 @@ export const TOOLS = [
   {
     "name": "cli.log",
     "category": "cli",
+    "description": "Read recent log entries from the local Unity instance.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warn",
+            "error",
+            "all"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "exec": "server",
     "policy": "auto",
     "permission": "read",
@@ -157,6 +373,30 @@ export const TOOLS = [
   {
     "name": "cli.command",
     "category": "cli",
+    "description": "Send one whitelisted bridge command to the local Unity instance through the CLI channel.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "step.next",
+            "step.jump",
+            "process.jump",
+            "task.start"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "description": "command payload per bridge.json"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
     "exec": "server",
     "policy": "ask",
     "permission": "control",
@@ -165,6 +405,13 @@ export const TOOLS = [
 ];
 export const TOOL_NAMES = TOOLS.map((tool) => tool.name);
 export const TOOLS_BY_NAME = Object.fromEntries(TOOLS.map((tool) => [tool.name, tool]));
+
+/** OpenAI tools payload. Gated tools are filtered by the caller per configuration. */
+export const MODEL_TOOLS = TOOLS.map((tool) => ({
+  type: 'function',
+  function: { name: tool.name, description: tool.description, parameters: tool.parameters },
+}));
+export const MODEL_TOOLS_BY_NAME = Object.fromEntries(MODEL_TOOLS.map((tool) => [tool.function.name, tool]));
 
 export const TOGGLE_GATED_TOOLS = {
   "ui.screenshot": "vision.enabled"

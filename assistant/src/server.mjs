@@ -11,7 +11,7 @@ import { resolveModel } from './model/resolve.mjs';
 import { ASSISTANT_ERROR_CODES, SSE_EVENTS, TOOL_NAMES } from './schema/assistant.gen.mjs';
 import { createSessionStore, isSessionId } from './session.mjs';
 import { createSseWriter } from './sse.mjs';
-import { createTurnRunner } from './turn.mjs';
+import { createTurnRunner, visibleTools } from './turn.mjs';
 import { TOOL_NAMES as REGISTERED_TOOL_NAMES } from './tools/registry.mjs';
 
 export const ROUTES = [
@@ -124,7 +124,7 @@ export function createAssistantServer({
   const resolved = model ? { model } : resolveModel(config, { fetchImpl });
   const adapter = resolved.model ?? (devFake ? createFakeModel() : null);
   const modelSource = model ? 'injected' : resolved.model ? 'provider' : adapter ? 'fake' : null;
-  const runner = createTurnRunner({ sessions, model: adapter, limits: config.limits });
+  const runner = createTurnRunner({ sessions, model: adapter, config, limits: config.limits });
 
   const healthPayload = () => ({
     ok: true,
@@ -139,6 +139,7 @@ export function createAssistantServer({
       rejected: config.knowledge.rejectedRoots,
     },
     tools: REGISTERED_TOOL_NAMES.length,
+    toolsVisible: visibleTools(config).length,
     toolsExpected: TOOL_NAMES.length,
     events: SSE_EVENTS.length,
     errorCodes: ASSISTANT_ERROR_CODES.length,
@@ -244,6 +245,23 @@ export function createAssistantServer({
     },
 
     chat: handleChat,
+
+    'chat.toolResult': async (request, response) => {
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (error) {
+        sendJson(response, 400, { code: 'bad_param', message: String(error.message) });
+        return;
+      }
+      const { turnId, callId } = body ?? {};
+      if (typeof turnId !== 'string' || typeof callId !== 'string') {
+        sendJson(response, 400, { code: 'bad_param', message: 'turnId and callId are required' });
+        return;
+      }
+      const accepted = runner.submitToolResult(turnId, callId, body);
+      sendJson(response, accepted ? 200 : 409, { turnId, callId, accepted });
+    },
 
     'chat.cancel': async (request, response) => {
       let body;

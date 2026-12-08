@@ -1,18 +1,68 @@
-// Turn orchestration: one user prompt -> SSE events -> append-only session log.
-// P1 handles text only. Tool calls are recognised but rejected with tool_unknown
-// until P3 wires the registry and the client round-trip (design/assistant.md §5).
+// Turn orchestration: one user prompt -> (model -> tool -> model)* -> SSE events, with every
+// step appended to the session log. Tool calls execute either on the page (`exec: client`,
+// result submitted back) or on the server (`exec: server`); the model-visible tool set is a
+// fixed union minus configuration-gated tools (design/assistant.md I3 + §5).
 import { randomUUID } from 'node:crypto';
+import { MODEL_TOOLS, TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
 
-const DEFAULT_LIMITS = { turnTimeoutMs: 90000, maxTurns: 40 };
+const DEFAULT_LIMITS = { turnTimeoutMs: 90000, toolTimeoutMs: 10000, maxSteps: 8, maxTurns: 40 };
+const TOOL_OUTCOMES = new Set(['ok', 'denied', 'cancelled', 'error']);
 
-export function createTurnRunner({ sessions, model, limits = DEFAULT_LIMITS }) {
+/** Filter the model-visible tool set by configuration-level gates (never by page). */
+export function visibleTools(config) {
+  return MODEL_TOOLS.filter((tool) => {
+    const meta = TOOLS_BY_NAME[tool.function.name];
+    if (!meta?.gatedBy) return true;
+    if (meta.gatedBy === 'vision.enabled') return Boolean(config?.vision?.enabled);
+    return false;
+  });
+}
+
+export function createTurnRunner({ sessions, model, config, limits = DEFAULT_LIMITS }) {
   const active = new Map();
 
   function abortTurn(turnId) {
-    const controller = active.get(turnId);
-    if (!controller) return false;
-    controller.abort(new Error('cancelled by client'));
+    const turn = active.get(turnId);
+    if (!turn) return false;
+    turn.controller.abort(new Error('cancelled by client'));
     return true;
+  }
+
+  /** Called by the HTTP layer when the page submits a client tool result. */
+  function submitToolResult(turnId, callId, payload) {
+    const turn = active.get(turnId);
+    if (!turn) return false;
+    const waiter = turn.pending.get(callId);
+    if (!waiter) return false;
+    waiter.resolve(normalizeOutcome(payload));
+    return true;
+  }
+
+  function normalizeOutcome(payload) {
+    const outcome = TOOL_OUTCOMES.has(payload?.outcome) ? payload.outcome : 'error';
+    return {
+      outcome,
+      code: typeof payload?.code === 'string' ? payload.code : outcome === 'ok' ? 'ok' : 'exception',
+      ...(payload?.value === undefined ? {} : { value: payload.value }),
+    };
+  }
+
+  function waitForToolResult(turn, callId, timeoutMs) {
+    return new Promise((resolve) => {
+      const settle = (value) => {
+        clearTimeout(timer);
+        turn.pending.delete(callId);
+        resolve(value);
+      };
+      const timer = setTimeout(() => settle({ outcome: 'error', code: 'timeout' }), Math.max(1, timeoutMs));
+      timer.unref?.();
+      turn.pending.set(callId, { resolve: settle });
+      turn.controller.signal.addEventListener(
+        'abort',
+        () => settle({ outcome: 'error', code: 'assistant.cancelled' }),
+        { once: true },
+      );
+    });
   }
 
   async function runTurn({ sessionId, text, view, writer, onTurnStart }) {
@@ -28,10 +78,11 @@ export function createTurnRunner({ sessions, model, limits = DEFAULT_LIMITS }) {
     }
 
     const turnId = `t-${randomUUID().slice(0, 8)}`;
-    const controller = new AbortController();
-    active.set(turnId, controller);
+    const turn = { controller: new AbortController(), pending: new Map() };
+    active.set(turnId, turn);
     onTurnStart?.(turnId);
-    const timeout = setTimeout(() => controller.abort(new Error('turn timeout')), limits.turnTimeoutMs);
+
+    const timeout = setTimeout(() => turn.controller.abort(new Error('turn timeout')), limits.turnTimeoutMs);
     timeout.unref?.();
 
     sessions.append(sessionId, {
@@ -42,51 +93,110 @@ export function createTurnRunner({ sessions, model, limits = DEFAULT_LIMITS }) {
 
     writer.write('turn.start', { turnId, sessionId, model: model.id });
 
+    const tools = visibleTools(config);
+    const signal = turn.controller.signal;
     let output = '';
     let finishReason = 'stop';
     let usage = null;
+    let steps = 0;
 
     try {
-      const messages = sessions.history(sessionId);
-      for await (const chunk of model.stream({ messages, system: null, tools: [], signal: controller.signal })) {
-        if (controller.signal.aborted) break;
-
-        if (chunk.type === 'delta') {
-          output += chunk.text;
-          writer.write('message.delta', { text: chunk.text });
-          continue;
+      while (!signal.aborted) {
+        steps += 1;
+        if (steps > limits.maxSteps) {
+          finishReason = 'tool-error';
+          writer.write('error', { code: 'assistant.context_overflow', message: `max steps (${limits.maxSteps}) exceeded` });
+          break;
         }
 
-        if (chunk.type === 'tool_call') {
-          writer.write('tool.call', {
-            callId: chunk.callId ?? `c-${randomUUID().slice(0, 8)}`,
-            name: chunk.name,
-            args: chunk.args ?? {},
-            exec: 'server',
-            policy: 'auto',
-          });
-          writer.write('tool.result', {
-            callId: chunk.callId ?? 'unknown',
-            outcome: 'error',
-            code: 'assistant.tool_unknown',
-          });
+        const messages = sessions.history(sessionId);
+        let call = null;
+        let stepText = '';
+
+        for await (const chunk of model.stream({ messages, tools, system: null, signal })) {
+          if (signal.aborted) break;
+          if (chunk.type === 'delta') {
+            stepText += chunk.text;
+            output += chunk.text;
+            writer.write('message.delta', { text: chunk.text });
+            continue;
+          }
+          if (chunk.type === 'tool_call') {
+            call = chunk;
+            continue;
+          }
+          if (chunk.type === 'finish') {
+            if (chunk.usage) usage = chunk.usage;
+            if (chunk.reason) finishReason = chunk.reason;
+          }
+        }
+
+        if (signal.aborted || !call) break;
+
+        const callId = call.callId ?? `c-${randomUUID().slice(0, 8)}`;
+        const args = call.args ?? {};
+        const meta = TOOLS_BY_NAME[call.name];
+        sessions.append(sessionId, {
+          type: 'assistant',
+          text: stepText,
+          toolCalls: [{ callId, name: call.name, args }],
+          turnId,
+        });
+
+        if (!meta) {
+          writer.write('tool.call', { callId, name: call.name, args, exec: 'server', policy: 'auto' });
+          writer.write('tool.result', { callId, outcome: 'error', code: 'assistant.tool_unknown' });
+          sessions.append(sessionId, { type: 'tool', callId, name: call.name, outcome: 'error', code: 'assistant.tool_unknown' });
           finishReason = 'tool-error';
           break;
         }
 
-        if (chunk.type === 'finish') {
-          finishReason = chunk.reason ?? 'stop';
-          usage = chunk.usage ?? null;
-          break;
+        const gatedOff = meta.gatedBy === 'vision.enabled' && !config?.vision?.enabled;
+        writer.write('tool.call', {
+          callId,
+          name: call.name,
+          args,
+          exec: meta.exec,
+          policy: meta.policy,
+        });
+
+        if (gatedOff) {
+          const denied = { outcome: 'error', code: 'assistant.tool_not_permitted' };
+          writer.write('tool.result', { callId, ...denied });
+          sessions.append(sessionId, { type: 'tool', callId, name: call.name, ...denied });
+          continue;
         }
+
+        let result;
+        if (meta.exec === 'client') {
+          // `limits.toolTimeoutMs` is a ceiling: a tool may ask for less, never for more.
+          const budget = Math.min(meta.timeoutMs ?? limits.toolTimeoutMs, limits.toolTimeoutMs);
+          result = await waitForToolResult(turn, callId, budget);
+        } else {
+          result = {
+            outcome: 'error',
+            code: 'exception',
+            message: `server tool not implemented yet: ${call.name}`,
+          };
+        }
+
+        writer.write('tool.result', { callId, ...result });
+        sessions.append(sessionId, {
+          type: 'tool',
+          callId,
+          name: call.name,
+          outcome: result.outcome,
+          code: result.code,
+          ...(result.value === undefined ? {} : { value: result.value }),
+        });
       }
 
-      if (controller.signal.aborted) {
+      if (signal.aborted) {
         finishReason = 'cancelled';
         writer.write('error', { code: 'assistant.cancelled', message: 'turn cancelled' });
       }
     } catch (error) {
-      const cancelled = controller.signal.aborted;
+      const cancelled = signal.aborted;
       const declared = typeof error?.code === 'string' && error.code.startsWith('assistant.') ? error.code : null;
       const code = cancelled ? 'assistant.cancelled' : declared ?? 'assistant.upstream_error';
       const retry = error?.retryAfterMs ? ` (retryAfterMs=${error.retryAfterMs})` : '';
@@ -100,7 +210,6 @@ export function createTurnRunner({ sessions, model, limits = DEFAULT_LIMITS }) {
     if (output.length > 0) {
       sessions.append(sessionId, { type: 'assistant', text: output, turnId, finishReason });
     }
-
     if (usage) {
       sessions.append(sessionId, { type: 'usage', turnId, model: model.id, ...usage });
       writer.write('usage', { ...usage, model: model.id });
@@ -115,5 +224,5 @@ export function createTurnRunner({ sessions, model, limits = DEFAULT_LIMITS }) {
     return { turnId, finishReason, text: output };
   }
 
-  return { runTurn, abortTurn, activeTurns: () => active.size };
+  return { runTurn, abortTurn, submitToolResult, activeTurns: () => active.size };
 }
