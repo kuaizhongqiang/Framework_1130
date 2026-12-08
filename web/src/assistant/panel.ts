@@ -26,7 +26,7 @@ export interface PanelOptions {
   /** Whether the Unity bridge is mounted right now (goes into `[context] bridge=`). */
   bridge(): boolean;
   snapshot(view: string, detail: 'summary' | 'full'): { nodes: Array<Record<string, string>>; truncated: boolean };
-  sendCommand(type: string, payload: Record<string, unknown>): Promise<ToolCommandResult>;
+  sendCommand(type: string, payload: Record<string, unknown>, commandId?: string): Promise<ToolCommandResult>;
   capture(): Promise<Shot>;
   /** User preference only; the screenshot permission itself lives on the server (#39). */
   voiceEnabled(): boolean;
@@ -278,13 +278,27 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
 
     // A bridge command can block for 15s; never let one tool freeze the whole panel.
     // `value.unknown` tells the model the command may still have taken effect (issue #53).
-    const result = await withDeadline(executeClientTool(name, args, host), 8000, {
+    const task = executeClientTool(name, args, host);
+    const result = await withDeadline(task, 8000, {
       outcome: 'error',
       code: 'timeout',
       value: { unknown: true },
     } as const);
     settleCard(card, result.outcome, result.code);
     await replyTool({ turnId: turnId ?? '', callId, outcome: result.outcome, code: result.code, value: result.value });
+
+    if (result.code === 'timeout') {
+      // The UI is released, but the bridge may still answer inside the server grace window;
+      // report the real outcome so the audit trail stops saying "unknown" (issue #53).
+      const myTurn = turnId;
+      void task
+        .then((late) => {
+          if (!myTurn || myTurn !== turnId) return;
+          settleCard(card, late.outcome, late.code);
+          return replyTool({ turnId: myTurn, callId, outcome: late.outcome, code: late.code, value: late.value });
+        })
+        .catch(() => undefined);
+    }
   };
 
   /**
@@ -306,7 +320,7 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     navigate: (view: string) => options.navigate(view),
     state: () => options.getState(),
     snapshot: (view: string, detail: 'summary' | 'full') => options.snapshot(view, detail),
-    sendCommand: (type: string, payload: Record<string, unknown>) => options.sendCommand(type, payload),
+    sendCommand: (type: string, payload: Record<string, unknown>, commandId?: string) => options.sendCommand(type, payload, commandId),
     capture: () => options.capture(),
     visionEnabled: () => visionOn,
   };

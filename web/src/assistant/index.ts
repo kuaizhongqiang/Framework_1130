@@ -15,7 +15,12 @@ export interface AssistantWiringOptions {
   state(): SessionState;
   /** Live bridge-mounted flag, read on every turn (goes into `[context] bridge=`). */
   bridge(): boolean;
-  sendCommand(type: string, payload: Record<string, unknown>, timeoutMs?: number): Promise<{ ok: boolean; code: string; message: string }>;
+  sendCommand(
+    type: string,
+    payload: Record<string, unknown>,
+    timeoutMs?: number,
+    commandId?: string,
+  ): Promise<{ ok: boolean; code: string; message: string }>;
 }
 
 const VOICE_KEY = 'assistant.voice';
@@ -90,8 +95,8 @@ export function mountAssistant(options: AssistantWiringOptions): AssistantPanel 
     getState: () => options.state() as unknown as Record<string, unknown>,
     bridge: () => options.bridge(),
     snapshot: (_view, detail) => snapshotControls(options.viewRoot, detail),
-    sendCommand: async (type, payload): Promise<ToolCommandResult> => {
-      const result = await options.sendCommand(type, payload);
+    sendCommand: async (type, payload, commandId): Promise<ToolCommandResult> => {
+      const result = await options.sendCommand(type, payload, undefined, commandId);
       return { ok: result.ok, code: result.code, value: { ok: result.ok, code: result.code, message: result.message } };
     },
     capture: () => captureCanvas(options.canvas),

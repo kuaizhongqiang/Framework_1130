@@ -114,9 +114,59 @@ namespace Framework.Common.Managers
             if (string.IsNullOrEmpty(envelope.Id))
                 return;
 
+            // Remember the answer: a retry with the same id must not run the command twice.
+            _recentResults[envelope.Id] = new RecentResult(ok, code, message, Time.realtimeSinceStartup);
+            if (_recentResults.Count > RecentResultLimit)
+                PruneRecentResults();
+
             Emit("command.result",
                 "{\"id\":" + Quote(envelope.Id) + ",\"ok\":" + (ok ? "true" : "false") +
                 ",\"code\":" + Quote(code) + ",\"message\":" + Quote(message) + "}");
+        }
+
+        private const int RecentResultLimit = 64;
+        private const float RecentResultTtlSeconds = 300f;
+
+        private readonly Dictionary<string, RecentResult> _recentResults =
+            new Dictionary<string, RecentResult>(StringComparer.Ordinal);
+
+        private struct RecentResult
+        {
+            public readonly bool Ok;
+            public readonly string Code;
+            public readonly string Message;
+            public readonly float At;
+
+            public RecentResult(bool ok, string code, string message, float at)
+            {
+                Ok = ok;
+                Code = code;
+                Message = message;
+                At = at;
+            }
+        }
+
+        private void PruneRecentResults()
+        {
+            float now = Time.realtimeSinceStartup;
+            var expired = new List<string>();
+            foreach (var pair in _recentResults)
+            {
+                if (now - pair.Value.At > RecentResultTtlSeconds)
+                    expired.Add(pair.Key);
+            }
+
+            foreach (var id in expired)
+                _recentResults.Remove(id);
+
+            // Still above the cap (all entries fresh): drop the oldest half.
+            if (_recentResults.Count <= RecentResultLimit)
+                return;
+
+            var ordered = new List<KeyValuePair<string, RecentResult>>(_recentResults);
+            ordered.Sort((a, b) => a.Value.At.CompareTo(b.Value.At));
+            for (int i = 0; i < ordered.Count - RecentResultLimit / 2; i++)
+                _recentResults.Remove(ordered[i].Key);
         }
 
         /// <summary>JSON 字符串字面量（null 输出 null，不输出 \"null\"）。</summary>
@@ -140,6 +190,21 @@ namespace Framework.Common.Managers
                 _stats.Dropped++;
                 Log.Warning("[Bridge] 下行被丢弃 { reason=" + reason + ", raw=" + (json ?? "(null)") + " }");
                 return;
+            }
+
+            // Idempotency (contracts/bridge.json `requiresId`): a repeated id returns the
+            // cached receipt instead of running the command a second time (issue #53).
+            RecentResult cached;
+            if (!string.IsNullOrEmpty(envelope.Id) && _recentResults.TryGetValue(envelope.Id, out cached))
+            {
+                if (Time.realtimeSinceStartup - cached.At <= RecentResultTtlSeconds)
+                {
+                    Log.Info("[Bridge] 重复命令按缓存回执 { id=" + envelope.Id + ", type=" + envelope.Type + " }");
+                    Reply(envelope, cached.Ok, cached.Code, cached.Message);
+                    return;
+                }
+
+                _recentResults.Remove(envelope.Id);
             }
 
             Action<BridgeEnvelope> handler;

@@ -363,8 +363,8 @@ function createAssistantCore({
         sendJson(response, 400, { code: 'bad_param', message: 'turnId and callId are required' });
         return;
       }
-      const accepted = runner.submitToolResult(turnId, callId, body);
-      sendJson(response, accepted ? 200 : 409, { turnId, callId, accepted });
+      const outcome = runner.submitToolResult(turnId, callId, body);
+      sendJson(response, outcome.accepted ? 200 : 409, { turnId, callId, ...outcome });
     },
 
     'knowledge.search': async (request, response) => {

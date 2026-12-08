@@ -38,6 +38,8 @@ export function createTurnRunner({
   onUsage: usageSink,
 }) {
   const active = new Map();
+  // Late receipts whose turn already ended, `turnId:callId` -> { name, timer } (#53).
+  const orphanLate = new Map();
 
   async function runServerTool(call, args) {
     const execute = executors[call.name];
@@ -71,11 +73,42 @@ export function createTurnRunner({
   /** Called by the HTTP layer when the page submits a client tool result. */
   function submitToolResult(turnId, callId, payload) {
     const turn = active.get(turnId);
-    if (!turn) return false;
+    if (!turn) {
+      // The turn already ended; a receipt inside the grace window is still auditable.
+      const lateOnly = orphanLate.get(`${turnId}:${callId}`);
+      if (!lateOnly) return { accepted: false, late: false };
+      clearTimeout(lateOnly.timer);
+      orphanLate.delete(`${turnId}:${callId}`);
+      sessions.append(lateOnly.sessionId, {
+        type: 'tool.late',
+        callId,
+        name: lateOnly.name,
+        turnId,
+        ...normalizeOutcome(payload),
+      });
+      return { accepted: true, late: true };
+    }
     const waiter = turn.pending.get(callId);
-    if (!waiter) return false;
-    waiter.resolve(normalizeOutcome(payload));
-    return true;
+    if (waiter) {
+      waiter.resolve(normalizeOutcome(payload));
+      return { accepted: true, late: false };
+    }
+
+    // Late answer inside the grace window: the turn already moved on, but the audit trail
+    // must record what really happened (issue #53).
+    const late = turn.late.get(callId) ?? orphanLate.get(`${turnId}:${callId}`);
+    if (!late) return { accepted: false, late: false };
+    clearTimeout(late.timer);
+    turn.late.delete(callId);
+    orphanLate.delete(`${turnId}:${callId}`);
+    sessions.append(turn.sessionId, {
+      type: 'tool.late',
+      callId,
+      name: late.name,
+      turnId,
+      ...normalizeOutcome(payload),
+    });
+    return { accepted: true, late: true };
   }
 
   function normalizeOutcome(payload) {
@@ -87,11 +120,20 @@ export function createTurnRunner({
     };
   }
 
-  function waitForToolResult(turn, callId, timeoutMs) {
+  function waitForToolResult(turn, callId, timeoutMs, { name = null, graceMs = 0 } = {}) {
     return new Promise((resolve) => {
       const settle = (value) => {
         clearTimeout(timer);
         turn.pending.delete(callId);
+        if (value.code === 'timeout' && name && graceMs > 0) {
+          // Keep the door open: a slow bridge may still answer after the UI gave up.
+          const lateTimer = setTimeout(() => {
+            turn.late.delete(callId);
+            orphanLate.delete(`${turn.turnId}:${callId}`);
+          }, graceMs);
+          lateTimer.unref?.();
+          turn.late.set(callId, { name, timer: lateTimer, sessionId: turn.sessionId });
+        }
         resolve(value);
       };
       const timer = setTimeout(() => settle({ outcome: 'error', code: 'timeout' }), Math.max(1, timeoutMs));
@@ -118,7 +160,18 @@ export function createTurnRunner({
     }
 
     const turnId = `t-${randomUUID().slice(0, 8)}`;
-    const turn = { controller: new AbortController(), pending: new Map(), writer: undefined, images: [] };
+    const turn = {
+      controller: new AbortController(),
+      pending: new Map(),
+      // Answers that arrive after the tool budget elapsed but inside `toolResultGraceMs`.
+      late: new Map(),
+      // Runtime writers that timed out with an unknown result (blocks further writes).
+      unknown: new Set(),
+      sessionId,
+      turnId,
+      writer: undefined,
+      images: [],
+    };
     active.set(turnId, turn);
     onTurnStart?.(turnId);
 
@@ -243,11 +296,16 @@ export function createTurnRunner({
         // A model that cannot read images must not trigger a capture at all (issue #46):
         // the page must never execute the tool, so declare the call `server` and deny it here.
         const imageUnsupported = call.name === 'ui.screenshot' && !supportsImage;
+        // A previous timeout whose result is unknown may already have mutated the runtime;
+        // refuse further writes until the model reads state (issue #53).
+        const unknownWriteBlocked = RUNTIME_WRITERS.has(call.name) && turn.unknown.size > 0;
         const earlyDenied = gatedOff
           ? 'assistant.tool_not_permitted'
           : imageUnsupported
             ? 'assistant.image_unsupported'
-            : null;
+            : unknownWriteBlocked
+              ? 'permission_denied'
+              : null;
 
         writer.write('tool.call', {
           callId,
@@ -258,7 +316,13 @@ export function createTurnRunner({
         });
 
         if (earlyDenied) {
-          const denied = { outcome: 'error', code: earlyDenied };
+          const denied = {
+            outcome: 'error',
+            code: earlyDenied,
+            ...(unknownWriteBlocked
+              ? { message: `previous ${[...turn.unknown].join(',')} timed out with an unknown result; read state before writing again` }
+              : {}),
+          };
           writer.write('tool.result', { callId, ...denied });
           sessions.append(sessionId, { type: 'tool', callId, name: call.name, ...denied });
           continue;
@@ -281,15 +345,23 @@ export function createTurnRunner({
         // `limits.toolTimeoutMs` is a ceiling: a tool may ask for less, never for more.
         const budget = Math.min(meta.timeoutMs ?? limits.toolTimeoutMs, limits.toolTimeoutMs);
 
+        const graceMs = Number(limits.toolResultGraceMs) > 0 ? Number(limits.toolResultGraceMs) : 0;
+        const waitOptions = { name: call.name, graceMs: RUNTIME_WRITERS.has(call.name) ? graceMs : 0 };
+
         let result;
         if (meta.exec === 'client') {
-          result = await waitForToolResult(turn, callId, budget);
+          result = await waitForToolResult(turn, callId, budget, waitOptions);
         } else if (meta.policy === 'ask') {
           // Server tools with policy "ask" still need a human: the page approves, we execute.
-          const approval = await waitForToolResult(turn, callId, budget);
+          const approval = await waitForToolResult(turn, callId, budget, waitOptions);
           result = approval.outcome === 'ok' ? await runServerTool(call, args) : approval;
         } else {
           result = await runServerTool(call, args);
+        }
+
+        if (RUNTIME_WRITERS.has(call.name) && result.code === 'timeout') {
+          // Result unknown: the command may have landed, so block further runtime writes.
+          turn.unknown.add(call.name);
         }
 
         const { image, stored } = takeImage(result.value);
@@ -341,6 +413,9 @@ export function createTurnRunner({
     } finally {
       clearTimeout(timeout);
       active.delete(turnId);
+      // The turn is over, but late receipts inside the grace window are still useful.
+      for (const [callId, info] of turn.late) orphanLate.set(`${turnId}:${callId}`, info);
+      turn.late.clear();
     }
 
     // Only the last step's text, and only when that step produced no tool call: tool steps
