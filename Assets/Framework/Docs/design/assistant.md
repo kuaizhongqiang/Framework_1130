@@ -1,0 +1,251 @@
+# 运行时 AI 助手（服务端 / 页面 / 契约）
+
+读者：AI / 负责人
+类型：契约（运行时 AI 助手唯一人类可读真源）
+权威：端点、SSE 事件、工具与权限、知识资产、上下文不变量、用量口径、分期判据都在本文；机器可读词表统一在 `../../../contracts/assistant.json`，两者由 `assistant` 四方门禁比对
+状态：2026-12-08 建立（P0 契约稿；代码按 §11 分期，P0 只落文档/契约/门禁/骨架）
+依赖：`../DECISION.md` `D-20261208-03`、`cli.md`、`bridge.md`、`../../../contracts/bridge.json`、`../../../contracts/assistant.json`、`../../../../docs/2026-12-08-assistant-plan.md`（评审稿 v5）、DeepSeek《上下文硬盘缓存》
+
+## 1 范围与定位
+
+- **定位**：web 侧运行时功能，与桥（页面 ↔ Unity）、CLI（Agent/CI ↔ 运行态）、MCP（AI ↔ 编辑器）并列但**不新增传输通道**。助手把「已存在的契约」与「编辑者写的资产」翻译成自然语言，并把自然语言翻译成「已存在的动作」。
+- **做**：对话（SSE 流式）、工具调用（服务端 + 页面）、知识检索（文件级）、读 UI（控件树/截图）、语音回答（TTS）、用量记账。
+- **不做**：Unity 代码改动、桥词表新增、语音识别、向量检索、token 预算与压缩、远程访问与多租户、提示词在线编辑。
+- **能力边界**：助手能做的事 = `bridge.json` 已有 command + 本文 §5 工具表；表外一概回答没有。
+
+## 2 部署与端口
+
+| 形态 | 页面 | 助手宿主 | 同源 |
+|---|---|---|---|
+| 开发 | Vite `5183` | `node assistant/dev.mjs`（`8787`，仅开发） | Vite `server.proxy['/api/assistant']` → 8787 |
+| 静态浏览器 | `desktop/server.mjs` `7731` | 同端口挂载 | `/api/assistant/*` |
+| Electron 壳 | `7731` | 主进程内创建 | 同上 |
+| WebGL 纯页面 | — | 同上 | 同上 |
+
+- **生产零新增端口**：一律同源挂 `7731`；`8787` 只允许出现在开发配置与开发文档。
+- 鉴权：只接受 `Origin` 为 `127.0.0.1` / `localhost` 的请求；无 token、无远程。
+- 配置与会话落仓库外：`%LOCALAPPDATA%\Framework1130\assistant\{config.json, sessions\, usage.json}`。
+
+## 3 端点
+
+服务内实现在 `/v1/*`，对外挂 `/api/assistant/v1/*`。
+
+| 方法 | 路径 | 作用 | 备注 |
+|---|---|---|---|
+| GET | `/v1/health` | 就绪与摘要 | `{ok, provider, model, knowledge:{roots:[{id,fileCount}],builtAt}, tools:n, cli, vision:{enabled,supported}, voice:{supported}}` |
+| POST | `/v1/session` | 新建会话 | 回 `{sessionId, createdAt}` |
+| GET | `/v1/session/:id` | 读历史 | 分页 `?before=<seq>&limit=<n>` |
+| GET | `/v1/session/:id/usage` | 累计用量 | 含 `cacheHit` / `cacheMiss` |
+| DELETE | `/v1/session/:id` | 删会话 | 连带清 `usage.json` 对应项 |
+| POST | `/v1/chat` | 一轮对话 | `text/event-stream` |
+| POST | `/v1/chat/tool-result` | 客户端工具回填 | `{turnId, callId, outcome, code?, value?}`，幂等 |
+| POST | `/v1/chat/cancel` | 取消一轮 | `{turnId}` |
+| POST | `/v1/knowledge/search` | 检索 | 调试与外部复用 |
+| GET | `/v1/knowledge/tree` | 资产树 | 仅本机，相对路径 |
+
+## 4 SSE 事件与错误码
+
+### 4.1 事件
+
+| 事件 | 载荷 | 说明 |
+|---|---|---|
+| `turn.start` | `{turnId, sessionId, model}` | 关联用 |
+| `message.delta` | `{text}` | 文本增量 |
+| `tool.call` | `{callId, name, args, exec, policy, present?}` | `present` 为 UI 卡片意图 |
+| `tool.result` | `{callId, outcome, code, value?, presentation?}` | `outcome` = `ok` / `denied` / `cancelled` / `error` |
+| `usage` | `{in, out, cacheHit, cacheMiss, model, estimated?}` | 每次模型请求后 |
+| `image.taken` | `{callId, mimeType, bytes, width, height}` | 不回 base64 |
+| `message.done` | `{finishReason, usage, sources:[{root,path,line}]}` | `sources` 只含相对路径 |
+| `error` | `{code, message}` | 见 §4.2 |
+| `keepalive` | `{}` | 默认 15s |
+
+`finishReason`：`stop` / `length` / `tool-error` / `cancelled` / `error`。
+帧格式固定 `event: <name>\ndata: <json>\n\n`；客户端只按事件名分派。
+
+### 4.2 错误码
+
+- **跨面无表情**（与 `bridge.json` 同口径）：`ok` / `not_ready` / `timeout` / `permission_denied` / `bad_param` / `unknown_command` / `exception`。
+- **助手自有**：`assistant.no_provider` / `auth_failed` / `rate_limited` / `upstream_error` / `protocol_unsupported` / `context_overflow` / `cancelled` / `tool_unknown` / `tool_not_permitted` / `kb_miss` / `kb_denied` / `image_unsupported` / `image_unavailable` / `image_too_large` / `voice_unsupported` / `quota_exceeded`（预留）。
+- `message` 一律 ASCII 英文短句；中文映射在页面侧。
+
+## 5 工具与权限
+
+### 5.1 工具表（全集固定，不按页裁剪）
+
+| 工具 | 分类 | exec | policy | permission |
+|---|---|---|---|---|
+| `kb.list` / `kb.search` / `kb.read` | 知识 | server | auto | read |
+| `ui.list_views` | 界面 | client | auto | read |
+| `ui.navigate` | 界面 | client | auto | control |
+| `ui.snapshot` | 界面 | client | auto | read |
+| `ui.screenshot` | 界面 | client | toggle（`vision.enabled`） | control |
+| `state.read` | 运行态 | client | auto | read |
+| `step.next` / `step.jump` / `process.jump` | 运行态 | client | ask | control |
+| `task.start` | 运行态 | client | ask | control |
+| `cli.health` / `cli.state` / `cli.log` | CLI | server | auto | read |
+| `cli.command` | CLI | server | ask | control |
+
+- **永不注册**：`interact.drop`、`quiz.submit`、任何 destructive（代玩家操作会破坏教学判定）。
+- **为什么全集固定**：工具定义在请求序列化里位于 messages 之前，按页裁剪会让每次换页都从第一个变化的 schema token 起失去缓存（§6）。
+- **唯一例外**：`vision.enabled` 为配置级开关，变更时 `cachePolicyVersion` 自增，接受一次性重建。
+- `cli.command` 只接受白名单 type：`step.next` / `step.jump` / `process.jump` / `task.start`；其他回 `assistant.tool_not_permitted`。
+
+### 5.2 权限（auto / ask + 三态）
+
+- `auto`：直通，仍写事件（可回放审计）。
+- `ask`：页面弹确认，三态 **允许一次 / 本会话允许 / 拒绝**；拒绝回 `permission_denied`，模型不得重试同一动作。
+- 「本会话允许」作用域 = **工具名 + 会话**，不按参数放宽；写 `allow` 事件落 JSONL，会话结束失效。
+- 判定在**执行侧**（client 在页面、server 在服务端）；模型自称已获准无效。
+
+### 5.3 CLI 三条不变量
+
+1. **禁读 `/v1/commands`**（单消费者）；只用 `POST /v1/command` + `GET /v1/results?since=` + `GET /v1/state`。
+2. 命令必须带 id（`<clientId>:<seq>`），等 `command.result`；超时回 `timeout`，不重试。
+3. **单写入者**：页面已收到 `bridge.hello` → 用桥（client）；否则读 `cli/port.json` 用 CLI（server）；都不可用 → `not_ready`。同一轮锁定，中途不换。
+
+CLI 连的是**本机 Unity 实例**（Editor Play / standalone），不是页面里的 WebGL 实例；无本机实例即 `not_ready`，助手不拉起实例。
+
+### 5.4 工具定义字段
+
+`name` / `description` / `parameters`（JSON Schema，open object）/ `output`（**必填** JSON Schema）/ `exec` / `policy` / `timeoutMs` / `present`（纯函数 `args → {kind:'card', title, fields}`，供 UI 与回放）。
+
+## 6 上下文组装与 KV cache
+
+### 6.1 官方规则（DeepSeek《上下文硬盘缓存》）
+
+1. 必须**完整匹配**已落盘的缓存前缀单元；仅部分前缀重复当轮不命中。
+2. 缓存单元落盘时机：请求结束位置、公共前缀检测、固定 token 间隔。
+3. 参与缓存的是**用户输入的完整前缀**；输出不复用。
+4. 命中条件 = 前缀不变 + 只在末尾追加。
+5. 提高命中：稳定长内容前置、变化问题后置、保留完整历史。
+6. 缓存「尽力而为」：构建秒级，不再使用后数小时到数天清空。
+7. `usage` 提供 `prompt_cache_hit_tokens` / `prompt_cache_miss_tokens`。
+
+### 6.2 十条不变量（实现必须遵守，逐条可测）
+
+| 编号 | 不变量 |
+|---|---|
+| I1 | `messages` 只追加，永不重写、不重排、不删除中间项 |
+| I2 | 顺序固定：`system(稳定)` → 历史（原样）→ 末尾追加本轮消息 |
+| I3 | 工具集全集固定；仅 `vision.enabled` 这类配置级开关可改变（`cachePolicyVersion` 自增） |
+| I4 | 带 `tool_calls` 的 assistant 后必须紧跟对应 `tool` 消息（按 `tool_call_id`），不合并、不摘要 |
+| I5 | `system` 只放稳定内容；页面能力、运行态、检索结果作为**尾部追加的 user 消息**（`[context]` 段） |
+| I6 | 不做摘要/裁剪/重排；`maxTurns` 只取尾部窗口，窗口后移即建议开新会话 |
+| I7 | 序列化确定性：不写时间戳、随机 id 进消息体；键序稳定 |
+| I8 | 换 model / 换 provider = 新缓存域 |
+| I9 | 续用同一会话优先于新建（TTL 数小时~数天） |
+| I10 | 记录 `prompt_cache_hit_tokens` / `prompt_cache_miss_tokens` 到 `usage` |
+
+### 6.3 组装
+
+```
+msgs = [SYSTEM_STABLE] + session.history + [CONTEXT(view, capabilities)] + [USER_TURN]
+POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: true }
+```
+
+- `CONTEXT` 每轮新增一条（不改旧的），前缀仍命中，只付末尾 miss。
+- 检索结果作为 `tool` 消息进入历史（符合 I4）。
+- 图片作为 user 消息的 `image_url` 块追加（§8），默认保留在历史。
+
+## 7 知识资产
+
+- **责任划分**：内容由编辑者写；框架只做**路径管理 + 文件级检索**，不规定格式、不替编辑者写文案。
+- **资产根**：`config.knowledge.roots[] = {id, path, include[], maxFileBytes}`；启动解析绝对路径，`/v1/health` 只回 `id + fileCount`。
+- **默认根**：仓库根 `knowledge/`（开发默认）；发布态由配置指向外部目录。
+- **默认禁止作根**：`Docs/`、`contracts/`、`Assets/`、`.plastic/`、`Library/`（启动校验，命中即红）。
+- **三个工具**：
+  - `kb.list`：列相对路径 + 字节 + mtime，≤200 项。
+  - `kb.search`：空格分词 AND、大小写不敏感；先文件名后内容；返回 `{path, line, snippet}`，top3、总 ≤6 KB、每文件最多 1 条。
+  - `kb.read`：按字节偏移读片段，≤8 KB/次，二进制拒绝。
+- **不做索引**：语料小，直接扫描 + 60s 内存清单缓存；不建向量、不做正则/glob、只读 UTF-8。
+- **安全五例**（单测必覆盖）：路径穿越、符号链接逃逸、扩展名绕过、大文件/二进制、绝对路径外泄（SSE 与日志断言无 `[A-Za-z]:\\`）→ 一律 `assistant.kb_denied`。
+- **样例与规则**（不门禁）：`knowledge/README.md` 给 5 条写法建议（一文件一主题、首行标题、关键词前置、短句短段、文件名=主题）；`knowledge/_example.md` 给可照抄样例；`node assistant/scripts/lint-knowledge.mjs` 只警告并 exit 0。
+- **引用**：`sources: [{root, path, line}]`（相对路径）；零命中回 `assistant.kb_miss`。
+
+## 8 读 UI（控件树 + 截图）
+
+| 工具 | 产出 | 用途 | 权限 |
+|---|---|---|---|
+| `ui.snapshot` | 结构化文本树（`role/name/value/state`，节点与字节双上限） | 读界面结构 | auto |
+| `ui.screenshot` | JPEG（长边 ≤1280、q0.7、≤300 KB）data URL | 读画面 | `vision.enabled` 全局 toggle |
+
+- **toggle 即权限**：关闭（默认）→ 不进 `tools`、不进能力清单、调用回 `assistant.tool_not_permitted`；开启 → 会话内免逐次确认，面板常显状态。toggle 变化使 `cachePolicyVersion` 自增（一次性重建缓存）。
+- **采集降级链**：Electron 主进程 `capturePage()` → 浏览器 `canvas.captureStream()` → `canvas.toDataURL()`（需 `preserveDrawingBuffer`）→ 全失败 `assistant.image_unavailable` 并降级到 `ui.snapshot`。Unity 不改、不出包。
+- **模型侧**：仅当 `models[].input` 含 `image` 才截图，否则 `assistant.image_unsupported`（省一次截图）；图片以 `image_url` data URL 追加在尾部。
+- **隐私**：不落盘、日志不含 base64、`image.taken` 只回 `{bytes,width,height}`；`retainInHistory` 默认保留，`maxHistoryImages` 3。
+- DOM 整页截图零依赖做不到 → 用 `ui.snapshot`；`vision.targets.viewport` 默认关。
+
+## 9 语音回答
+
+- 浏览器 `speechSynthesis`，零依赖、无外发；`lang` 默认 `zh-CN`；只朗读 `message.done` 的最终回答，不朗读 delta 与工具卡片。
+- 设置：`enabled`（默认关）、`voiceId`、`rate`（0.8~1.5）、`lang`、`scope`（固定 `final`）。
+- 停止：发送新消息 / 点停止 / 页面隐藏 → `speechSynthesis.cancel()`。
+- 清洗后朗读：剥 markdown、代码块、URL、引用行、credit 数字；超 400 字只读前 400 字并提示看文字。
+- 不支持 → `assistant.voice_unsupported`，开关置灰。
+- 已知冲突：**TTS 与 Unity 音频会重叠**；v1 不做 ducking（需 Unity 配合，属桥新增消息，越界），面板提示建议静音游戏音频。
+
+## 10 用量
+
+- 每次模型请求读端点 `usage`；记录 `in` / `out` / `cacheHit` / `cacheMiss`；缺失时按字符估算并标 `estimated:true`。
+- 落盘：`usage` 事件写 JSONL，另记 `usage.json`；`GET /v1/session/:id/usage` 与 `message.done.usage` 同源。
+- **当前不拦截**：`quota.mode = none`；`assistant.quota_exceeded` 预留不产生。
+- 预留接口：`pricing[modelId] = {inRate, outRate, multiplier}`（每千 token credit 单价，当前全 0）、`quota.mode = session|daily` 开轮前检查余额。
+
+## 11 分期与判据
+
+判据 = 命令 + 期望输出 + exit code；CI 不跑 Unity、不跑真实模型端点。
+
+| 期 | 内容 | 判据 |
+|---|---|---|
+| P0 | 本文 + `contracts/assistant.json` + 四方门禁（先红）+ `assistant/` 骨架 | 契约多一条未实现事件 → `node .github/scripts/check.mjs` exit 1；补齐 exit 0 |
+| P1 | 骨架：health/session/chat（假模型）、SSE、取消、JSONL | `node --test assistant` 全绿；`turn.start→delta→done` |
+| P2 | 模型适配器：SSE + `tool_calls` 合并、image 块、401/429/5xx、协议拒绝 | mock 四例；错误码正确；不联网 |
+| P3 | 工具与权限：注册表、`exec` 分派、回填、三态 | `ui.navigate` 端到端；拒绝不重试；`/v1/commands` 零引用 |
+| P4 | CLI 工具：`port.json`、只读三工具、`cli.command` 白名单、单写入者 | 有实例读到 `phase`；无实例 `not_ready`；桥/CLI 不并存 |
+| P5 | 知识：资产根、三工具、安全五例、样例与软检查 | 五攻击面 `kb_denied`；搜索带行号；SSE 无绝对路径 |
+| P6 | 上下文与缓存：§6.3 组装、确定性序列化、`cachePolicyVersion` | 相同前缀两次请求消息体逐字节相同；`usage.cacheHit` 有值 |
+| P7 | 用量记账与 `/usage` | mock usage 与文件一致；`mode=none` 不拦 |
+| P8 | UI 样张 `ui-mockups/page-assistant.html` 十状态 + 登记 | `node ui-mockups/tools/check-ui.mjs --self-test` exit 0 |
+| P9 | 面板实现 + 多模态 + 语音 | 手测 A-AS；依赖未增；截图四档降级；toggle 关闭不可执行 |
+| P10 | 提示词与验收 | 改文案不改结构；`acceptance.md` 增一节 |
+
+## 12 扩展流程（新增一条工具 / 事件 / 端点）
+
+1. `contracts/assistant.json` 加一项（工具需 `name/exec/policy/permission/output`；事件需 `name/payload`；端点需 `id/method/path`）。
+2. `node assistant/scripts/gen.mjs` 生成 `assistant/src/schema/assistant.gen.mjs` 与 `web/src/assistant/types.gen.ts`（生成物不手改）。
+3. 服务端：`assistant/src/tools/registry.mjs` 注册（server 工具）或 `assistant/src/server.mjs` 路由表；页面侧：`web/src/assistant/tools.gen.ts` 对应实现。
+4. 同批更新本文 §5/§3/§4 表。
+5. 跑门禁 `node .github/scripts/check-assistant.mjs`（四方比对：契约 / 生成物 / 服务端注册表 / web 类型）。
+
+禁止：另建第二套工具词表；在传输层写业务分支；模型侧裁剪工具集（违反 I3）。
+
+## 13 降级
+
+| 场景 | 期望 |
+|---|---|
+| 未配置 provider | `assistant.no_provider`，面板提示去配置，不崩 |
+| 端点 401/403 | `assistant.auth_failed`；不显示密钥 |
+| 端点 429 | `assistant.rate_limited` + `retryAfterMs`；不自动重试风暴 |
+| 端点 5xx / 非 JSON | `assistant.upstream_error` |
+| 知识根不存在 | 启动告警，该根 `fileCount=0`；`kb.*` 回 `kb_miss` |
+| 知识根指向禁目录 | 启动红（配置校验），服务仍可起但该根禁用 |
+| 本机无 Unity 实例 | `cli.*` / 运行态工具回 `not_ready` |
+| 页面无桥 | 只读工具与 `ui.navigate` 可用；步骤类回 `not_ready` |
+| 截图不支持 | `image_unavailable`，降级到 `ui.snapshot` |
+| 语音不支持 | `voice_unsupported`，开关置灰 |
+| 客户端工具超时 | 服务端补 `timeout` 继续，回合不悬挂 |
+| 超上下文窗口 | `assistant.context_overflow`，提示开新会话（不压缩） |
+
+## 14 待裁决
+
+无。`Q-AS-01`~`Q-AS-21` 已于 2026-12-08 全部由负责人关闭；后续新歧义登记本节并分配 `Q-AS-22` 起编号。
+
+保留说明（非待裁决）：`knowledge/` 开发默认放仓库根；编辑者不在仓库内工作时，把 `knowledge.roots[].path` 指向外部目录即可，代码不改。
+
+## 15 参考来源
+
+- 计划稿：`docs/2026-12-08-assistant-plan.md`（v5，含 v1→v5 变更日志）。
+- 模型缓存规则：DeepSeek《上下文硬盘缓存》`https://api-docs.deepseek.com/zh-cn/guides/kv_cache`（2026-12-08 实读）。
+- 工具契约思想：dsh `packages/core/tools`（`ToolDefinition` 的 `output`/`execute`/`presentCall`/`presentResult`）；只借字段语义，不引实现。
+- 通道与权限：`design/cli.md`（单消费者、错误码）、`design/bridge.md`（信封、kind、permission）。
+- 页面能力：`web/src/views/view.ts`（`ViewId` / `ViewContext.navigate`）、`web/src/app/shell.ts`（`#unity-canvas` 常驻）。

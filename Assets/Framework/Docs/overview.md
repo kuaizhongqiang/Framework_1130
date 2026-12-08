@@ -110,6 +110,8 @@ Framework_1130 是**第五代框架工作区**，不是业务项目。工作副�
 
 例外（2026-12-07 拍板，`DECISION.md` `D-20261207-02`）：本期**纳入** CLI 控制通道（`design/cli.md`），仅 Editor（Play）与 Windows standalone，明确不支持 WebGL。它不属于上表「第四代编辑器 / EXE 运维桥」与「Agent / MCP 服务」两项。
 
+例外（2026-12-08 拍板，`DECISION.md` `D-20261208-03`）：本期**纳入** web 运行时 AI 助手（`design/assistant.md` + `contracts/assistant.json` + `assistant/`）。它属 web 侧运行时功能，Unity 零改动、桥词表零新增；不引 dsh 运行时、不引 AI SDK、不用向量检索，助手对外的项目口径来自编辑者资产而不是 `Docs/`。它同样不属于上表「Agent / MCP 服务」。
+
 ## 6 读序
 
 先读 `README.md` §2（按问题查询的指引链）与 §3（文档地图），再按需要下钻：需求与阶段目标 → `raw-requirement.md`（只读真源）；架构与分层 → `architecture.md`；字段与消息契约 → `design/`；调研依据 → `Research/README.md` → `Research/01`~`05`；纪律与红线 → 仓库根 `AGENTS.md`。本目录新增文档须先在 `README.md` §3 登记。

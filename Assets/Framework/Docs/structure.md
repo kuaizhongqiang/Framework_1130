@@ -25,14 +25,16 @@
 │  └─ UniversalRenderPipelineGlobalSettings.asset
 ├─ Packages/                  manifest.json + packages-lock.json（后者由引擎生成）
 ├─ ProjectSettings/           工程设置（ProjectVersion.txt / EditorBuildSettings.asset 等）
-├─ contracts/                 消息机器可读契约源 bridge.json（Assets 外，双通道：GitHub + Plastic）
+├─ contracts/                 消息机器可读契约源 bridge.json + assistant.json（Assets 外，双通道：GitHub + Plastic）
 ├─ cli/                       CLI 控制通道源码（Node/ESM，仅 GitHub 文本通道；node_modules/ dist/ 不入库）
+├─ assistant/                 运行时 AI 助手服务（Node/ESM，仅 GitHub 文本通道；node_modules/ dist/ 与生成会话不入库）
+├─ knowledge/                 助手知识资产（编辑者维护的纯文本；双通道；内容由编辑者提交，框架只管路径）
 ├─ .agents/                   场景技能 skills/ + notes/（GitHub 文本通道）
 ├─ .github/                   PR/issue 模板 + workflows + scripts（GitHub 文本通道）
 └─ 生成目录（不入库、不手改、不评审）：Library/ Temp/ Logs/ UserSettings/ obj/ + *.csproj / *.sln
 ```
 
-- 文档树不在仓库根，而在 `Assets/Framework/Docs/`（见 §3）；放在 `Assets/` 外的工程目录只有两个：`contracts/`（契约源，双通道）与 `cli/`（CLI 工具链源码，仅 GitHub）。
+- 文档树不在仓库根，而在 `Assets/Framework/Docs/`（见 §3）；放在 `Assets/` 外的工程目录有四个：`contracts/`（契约源，双通道）、`cli/`（CLI 工具链源码，仅 GitHub）、`assistant/`（助手服务源码，仅 GitHub）、`knowledge/`（编辑者维护的知识资产，双通道）。
 - 双通道同库（2026-11-30 口径）：Plastic 与 GitHub 都管 `Assets/` `Packages/` `ProjectSettings/` + 文本 + 许可证；本工程无大资产，Unity 工程文件也走 GitHub PR。两端根目录相同，生成目录与 `.git/` `.plastic/` 各归各的 VCS，细节见 `AGENTS.md` §4 与 `repo.md`（纪律在 `AGENTS.md`，事实在 `repo.md`）。
 
 ## 2 Assets/Framework 分层

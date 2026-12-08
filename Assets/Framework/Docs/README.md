@@ -29,6 +29,7 @@
 | 资源怎么加载、AB 怎么卸载 | `design/assets.md` §1~§5 | 扩展点 → §6；坑 → `Research/04` §9.4.3 | AA 未实现，调用显式报错 |
 | 要加一条桥消息 / 桥出问题 | `design/bridge.md` §6 消息表 → §9 扩展流程 | 改契约 → `contracts/bridge.json`；严格解析 → §4；降级 → §11；纯 http → §13 | 六处同批（契约源+生成物+两端 handler+登记+文档）；只改一端门禁红 |
 | 要加一条 CLI 命令 / CLI 连不上 / 写场景脚本 | `design/cli.md` §6 命令表 → §13 扩展流程 | 端点与鉴权 → §3/§4；错误码 → §9；降级 → §14；机器词表 → `contracts/bridge.json`（`channel` 字段） | 读到命令表与扩展流程即可停；判定看 `cli` 四方门禁（契约 / TS 生成物 / C# 常量 / 注册表） |
+| 助手怎么答 / 工具怎么扩 / 端点怎么切 / 资产放哪 | `design/assistant.md` §5 工具表 → §7 知识资产 | SSE 事件与错误码 → §6；上下文与缓存 → §8；用量 → §10；机器词表 → `contracts/assistant.json`（新建） | 读到工具表与权限表即可停；判定看 `assistant` 四方门禁（契约 / 生成物 / 服务端注册表 / web 类型） |
 | 目录/仓库/提交怎么走 | `structure.md` §1 → `repo.md` §1/§2/§3 | 命令直接抄 `AGENTS.md` §5；编码坑 → `repo.md` §4 + `Research/04` §1 | 双通道，无 SVN；按显式路径提交 |
 | 某个决定以前拍过没有 | `DECISION.md` | 逐条决策 → GitHub issue（label `decision`） | 本文件只记工程级固定口径；Q-xx 不是已拍板 |
 | 之前踩过什么坑、怎么防 | `Research/04` §1~§8 → §8 命中优先级 | 要看原文 → `Research/Excerpts/04` E-PIT-NN | 只收「已记录」的坑；未回查项如实标 |
@@ -57,6 +58,8 @@
 | 桥三通道、信封、消息表、降级矩阵、扩展流程 | `design/bridge.md` |
 | 消息机器可读契约源（桥 + CLI 共用语表） | `../../contracts/bridge.json`（`Assets/` 外，GitHub 文本通道） |
 | CLI 控制通道：定位 / 端点 / 命令表 / 错误码 / 场景脚本 | `design/cli.md` |
+| 运行时 AI 助手：端点 / SSE 事件 / 工具与权限 / 知识资产 / 上下文与缓存 / 用量 | `design/assistant.md` |
+| 助手机器可读契约源（端点 + 事件 + 工具 + 错误码） | `contracts/assistant.json`（`Assets/` 外，GitHub 文本通道） |
 | 设计文档索引与写作约定 | `design/README.md` |
 | 历代框架与参考项目调研结论（1~5） | `Research/README.md` → `Research/01`~`05` |
 | 调研逐字原文摘录（静态快照） | `Research/Excerpts/README.md` |
