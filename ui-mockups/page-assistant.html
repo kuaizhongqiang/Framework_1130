@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>运行时助手 · 十状态样张 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<style>
+  body { margin: var(--zero); background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+
+  .as-page { display: grid; gap: var(--sp-24); padding: var(--sp-32) var(--sp-32) var(--sp-64); max-width: 1760px; margin: var(--zero) auto; }
+  .as-head { display: grid; gap: var(--sp-10); max-width: 980px; }
+  .as-head__title { margin: var(--zero); font-family: var(--font-head); font-size: var(--fs-28); font-weight: var(--fw-700); line-height: var(--lh-tight); letter-spacing: var(--ls-tight); }
+  .as-head__lead { margin: var(--zero); color: var(--fg-2); font-size: var(--fs-13); line-height: var(--lh-body); }
+  .as-head__meta { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
+
+  .as-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(392px, 1fr)); gap: var(--sp-20); align-items: start; }
+
+  .as-demo { display: grid; gap: var(--sp-10); }
+  .as-demo__cap { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-10); }
+  .as-demo__idx { font-family: var(--font-num); font-size: var(--fs-11); color: var(--fg-3); letter-spacing: var(--ls-num); }
+  .as-demo__name { font-size: var(--fs-14); font-weight: var(--fw-600); }
+  .as-demo__note { color: var(--fg-3); font-size: var(--fs-11); line-height: var(--lh-snug); }
+
+  .as-demo__stage {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(var(--zero), 1fr);
+    min-height: 486px;
+    padding: var(--sp-16);
+    border: var(--bw-1) solid var(--line);
+    border-radius: var(--r-lg);
+    background:
+      radial-gradient(120% 80% at 80% var(--zero), var(--brand-soft), transparent 62%),
+      var(--bg-sunken);
+    overflow: hidden;
+  }
+
+  /* 面板本体：玻璃面，尺寸取 380x520 的样张代理（卡内按 340 宽渲染） */
+  .as-panel {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto minmax(var(--zero), 1fr) auto;
+    align-self: end;
+    justify-self: end;
+    width: 340px;
+    max-height: 452px;
+    border: var(--bw-1) solid var(--glass-edge);
+    border-radius: var(--r-lg);
+    background: var(--glass-grain), var(--glass-sheen), var(--glass-fill);
+    box-shadow: inset 0 1px 0 var(--glass-edge-hi), var(--glass-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright, 1));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bright, 1));
+    overflow: hidden;
+  }
+  .as-panel--wide { width: 100%; max-height: none; align-self: stretch; justify-self: stretch; }
+
+  .as-panel__head { display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-10) var(--sp-12); border-bottom: var(--bw-1) solid var(--line); }
+  .as-dot { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--fg-3); box-shadow: 0 0 0 3px var(--bw-1) solid transparent; }
+  .as-dot[data-on="true"] { background: var(--ok); }
+  .as-dot[data-on="false"] { background: var(--warn); }
+  .as-panel__title { font-size: var(--fs-13); font-weight: var(--fw-600); }
+  .as-panel__spacer { flex: 1 1 auto; }
+  .as-ico { padding: var(--sp-2) var(--sp-6); border: var(--bw-1) solid var(--line); border-radius: var(--r-xs); background: transparent; color: var(--fg-3); font: inherit; font-size: var(--fs-11); cursor: default; }
+
+  .as-panel__body { display: grid; gap: var(--sp-10); padding: var(--sp-12); align-content: start; overflow: hidden; }
+  .as-panel__foot { display: grid; gap: var(--sp-8); padding: var(--sp-10) var(--sp-12); border-top: var(--bw-1) solid var(--line); background: var(--bg-sunken); }
+
+  .as-msg { display: grid; gap: var(--sp-4); max-width: 264px; padding: var(--sp-8) var(--sp-10); border-radius: var(--r-md); font-size: var(--fs-12); line-height: var(--lh-snug); }
+  .as-msg--user { justify-self: end; background: var(--brand-soft); border: var(--bw-1) solid var(--glass-edge); }
+  .as-msg--bot { justify-self: start; background: var(--bg-raised); border: var(--bw-1) solid var(--line); }
+  .as-msg__src { color: var(--fg-3); font-size: var(--fs-10); }
+  .as-cursor { display: inline-block; width: 6px; height: 12px; margin-left: var(--sp-2); background: var(--brand); vertical-align: -2px; animation: as-blink 1s steps(2, start) infinite; }
+  @keyframes as-blink { to { visibility: hidden; } }
+
+  .as-chips { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
+  .as-chip { padding: var(--sp-4) var(--sp-8); border: var(--bw-1) solid var(--line-strong); border-radius: var(--r-pill); background: transparent; color: var(--fg-2); font: inherit; font-size: var(--fs-11); cursor: default; }
+
+  .as-input { display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-6) var(--sp-8); border: var(--bw-1) solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); }
+  .as-input__ph { flex: 1 1 auto; color: var(--fg-3); font-size: var(--fs-11); }
+  .as-tools { display: flex; align-items: center; gap: var(--sp-8); color: var(--fg-3); font-size: var(--fs-10); }
+
+  .as-toggle { display: inline-flex; align-items: center; gap: var(--sp-4); padding: var(--sp-2) var(--sp-6); border: var(--bw-1) solid var(--line); border-radius: var(--r-pill); color: var(--fg-3); font-size: var(--fs-10); }
+  .as-toggle[data-on="true"] { border-color: var(--ok); color: var(--ok); }
+
+  /* 工具卡片四态 */
+  .as-tool { display: grid; gap: var(--sp-2); padding: var(--sp-8); border: var(--bw-1) solid var(--line); border-radius: var(--r-sm); background: var(--bg); }
+  .as-tool__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-6); }
+  .as-tool__name { font-family: var(--font-num); font-size: var(--fs-11); }
+  .as-tool__code { color: var(--fg-3); font-size: var(--fs-10); }
+  .as-tool__desc { color: var(--fg-2); font-size: var(--fs-11); line-height: var(--lh-snug); }
+  .as-tool[data-state="pending"] { border-color: var(--info); }
+  .as-tool[data-state="ok"] { border-color: var(--ok); }
+  .as-tool[data-state="denied"] { border-color: var(--warn); }
+  .as-tool[data-state="error"] { border-color: var(--danger); }
+
+  /* 三态确认 */
+  .as-confirm { display: grid; gap: var(--sp-8); padding: var(--sp-10); border: var(--bw-1) solid var(--warn); border-radius: var(--r-sm); background: var(--warn-soft); }
+  .as-confirm__q { font-size: var(--fs-12); line-height: var(--lh-snug); }
+  .as-confirm__acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); }
+
+  /* 截图预览 */
+  .as-shot { display: grid; gap: var(--sp-4); }
+  .as-shot__img { height: 150px; border: var(--bw-1) solid var(--line-strong); border-radius: var(--r-sm); background: repeating-linear-gradient(45deg, var(--bg-raised), var(--bg-raised) 8px, var(--bg-sunken) 8px, var(--bg-sunken) 16px); }
+  .as-shot__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-6); color: var(--fg-3); font-size: var(--fs-10); }
+
+  /* 用量 */
+  .as-meter { display: flex; height: 8px; border-radius: var(--r-pill); overflow: hidden; background: var(--bg); border: var(--bw-1) solid var(--line); }
+  .as-meter__seg--in { width: 46%; background: var(--brand); }
+  .as-meter__seg--out { width: 18%; background: var(--info); }
+  .as-meter__seg--hit { width: 26%; background: var(--ok); }
+  .as-meter__seg--miss { width: 10%; background: var(--warn); }
+
+  /* 错误 */
+  .as-err { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-8); padding: var(--sp-6) var(--sp-8); border-left: 2px solid var(--danger); background: var(--danger-soft); font-size: var(--fs-11); }
+  .as-err__code { font-family: var(--font-num); font-size: var(--fs-10); color: var(--fg-2); }
+
+  /* 朗读 */
+  .as-wave { display: flex; align-items: flex-end; gap: 3px; height: 16px; }
+  .as-wave span { width: 3px; border-radius: var(--r-pill); background: var(--brand); }
+  .as-wave span:nth-child(1) { height: 6px; }
+  .as-wave span:nth-child(2) { height: 12px; }
+  .as-wave span:nth-child(3) { height: 16px; }
+  .as-wave span:nth-child(4) { height: 9px; }
+  .as-wave span:nth-child(5) { height: 5px; }
+
+  /* 引用 */
+  .as-cite { display: grid; gap: var(--sp-2); padding: var(--sp-6) var(--sp-8); border: var(--bw-1) solid var(--line); border-radius: var(--r-xs); background: var(--bg); }
+  .as-cite__ref { font-family: var(--font-num); font-size: var(--fs-10); color: var(--brand); }
+  .as-cite__text { color: var(--fg-2); font-size: var(--fs-11); line-height: var(--lh-snug); }
+
+  /* 收起态 */
+  .as-collapsed { position: absolute; right: var(--sp-16); bottom: var(--sp-16); display: inline-flex; align-items: center; gap: var(--sp-6); padding: var(--sp-8) var(--sp-12); border: var(--bw-1) solid var(--glass-edge); border-radius: var(--r-pill); background: var(--glass-fill); box-shadow: var(--glass-shadow); font-size: var(--fs-12); }
+  .as-collapsed__badge { display: inline-grid; place-items: center; min-width: 16px; height: 16px; border-radius: var(--r-pill); background: var(--brand); color: var(--bg); font-family: var(--font-num); font-size: var(--fs-10); }
+
+  .as-foot { display: grid; gap: var(--sp-8); padding-top: var(--sp-16); border-top: var(--bw-1) solid var(--line); color: var(--fg-3); font-size: var(--fs-11); line-height: var(--lh-snug); }
+</style>
+</head>
+<body>
+<div class="as-page">
+
+  <header class="as-head">
+    <p class="eyebrow">运行时 AI 助手 · 浮层样张（P8）</p>
+    <h1 class="as-head__title">一个面板，十种状态</h1>
+    <p class="as-head__lead">
+      这把十个状态一次摊开：收起、空态、流式、工具四态、三态确认、截图预览、用量、错误、朗读、知识引用。
+      生产尺寸为右下浮层 380x520（可用 320~480 宽），本页按 340 宽渲染；面板只占 HUD 层，不遮三维画布中央。
+      键盘：<span class="mono">Ctrl+/</span> 唤起或收起、<span class="mono">Esc</span> 收起、<span class="mono">Enter</span> 发送、<span class="mono">Shift+Enter</span> 换行；增量文本用 <span class="mono">aria-live</span> 播报。
+    </p>
+    <div class="as-head__meta">
+      <span class="tag tag--brand">契约 design/assistant.md</span>
+      <span class="tag tag--plain">工具 16 个（截图关闭时 15）</span>
+      <span class="tag tag--info">SSE 九事件</span>
+      <span class="tag tag--plain">错误码 16 条</span>
+    </div>
+  </header>
+
+  <div class="as-grid">
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">01</span><span class="as-demo__name">收起</span></header>
+      <div class="as-demo__stage">
+        <button class="as-collapsed" type="button"><span class="as-dot" data-on="true"></span>运行时助手<span class="as-collapsed__badge">1</span></button>
+      </div>
+      <p class="as-demo__note">收起只留胶囊与未读点；面板销毁与否由页面决定，草稿必须保留。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">02</span><span class="as-demo__name">空态</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel">
+          <div class="as-panel__head"><span class="as-dot" data-on="true"></span><span class="as-panel__title">运行时助手</span><span class="as-panel__spacer"></span><span class="tag tag--plain">15/16</span><button class="as-ico" type="button">收起</button></div>
+          <div class="as-panel__body">
+            <div class="as-msg as-msg--bot">可以问我：这个项目是什么、这页能做什么、带我去某个内容。<div class="as-msg__src">不猜：只答有依据的，查不到就说没有。</div></div>
+            <div class="as-chips"><button class="as-chip" type="button">我们这是什么项目</button><button class="as-chip" type="button">这页能干嘛</button><button class="as-chip" type="button">跳到第 2 进程第 3 步</button></div>
+          </div>
+          <div class="as-panel__foot">
+            <div class="as-input"><span class="as-input__ph">问点什么，Enter 发送</span><button class="btn btn--sm btn--primary" type="button">发送</button></div>
+            <div class="as-tools"><span class="as-toggle" data-on="false">语音 关</span><span class="as-toggle" data-on="false">截图 关</span><span>Ctrl+/ 唤起</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="as-demo__note">开场三问来自当前页能力，不是固定文案；截图开关关闭时不出现截图表单。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">03</span><span class="as-demo__name">流式输出</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel">
+          <div class="as-panel__head"><span class="as-dot" data-on="true"></span><span class="as-panel__title">运行时助手</span><span class="as-panel__spacer"></span><span class="tag tag--ok">生成中</span><button class="as-ico" type="button">停止</button></div>
+          <div class="as-panel__body">
+            <div class="as-msg as-msg--user">这页能干嘛</div>
+            <div class="as-msg as-msg--bot">这页是主菜单：左侧是课程目录，底部是课程地图。<span class="as-cursor"></span></div>
+          </div>
+          <div class="as-panel__foot">
+            <div class="as-input"><span class="as-input__ph">生成中，可点停止</span><button class="btn btn--sm btn--ghost" type="button">停止</button></div>
+            <div class="as-tools"><span>已生成 18 字</span><span>phase 未读取</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="as-demo__note">停止发 <span class="mono">/v1/chat/cancel</span>；会话按 append-only 保留已生成片段。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">04</span><span class="as-demo__name">工具卡片四态</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel as-panel--wide">
+          <div class="as-panel__head"><span class="as-dot" data-on="true"></span><span class="as-panel__title">工具调用</span><span class="as-panel__spacer"></span><span class="tag tag--info">4 次</span></div>
+          <div class="as-panel__body">
+            <div class="as-tool" data-state="pending"><div class="as-tool__top"><span class="as-tool__name">step.jump</span><span class="tag tag--info">等待确认</span></div><div class="as-tool__desc">process=2 step=3</div></div>
+            <div class="as-tool" data-state="ok"><div class="as-tool__top"><span class="as-tool__name">state.read</span><span class="tag tag--ok">ok</span></div><div class="as-tool__desc">phase=running stepId=c1.p02.s03</div></div>
+            <div class="as-tool" data-state="denied"><div class="as-tool__top"><span class="as-tool__name">task.start</span><span class="tag tag--warn">permission_denied</span></div><div class="as-tool__desc">用户拒绝，本会话不再自动重试同一动作</div></div>
+            <div class="as-tool" data-state="error"><div class="as-tool__top"><span class="as-tool__name">cli.state</span><span class="tag tag--danger">not_ready</span></div><div class="as-tool__desc">本机没有 Unity 实例，助手不假装成功</div></div>
+          </div>
+          <div class="as-panel__foot"><div class="as-tools"><span>写入通道已锁：桥</span><span>本回合 CLI 不可写</span></div></div>
+        </div>
+      </div>
+      <p class="as-demo__note">卡片只显示 <span class="mono">name</span> 与稳定 code；中文映射在页面侧，模型不产生文案。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">05</span><span class="as-demo__name">三态确认</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel as-panel--wide">
+          <div class="as-panel__head"><span class="as-dot" data-on="true"></span><span class="as-panel__title">需要你确认</span><span class="as-panel__spacer"></span><span class="tag tag--warn">ask</span></div>
+          <div class="as-panel__body">
+            <div class="as-msg as-msg--bot">准备跳到第 2 进程第 3 步，会改变当前进度。</div>
+            <div class="as-confirm">
+              <div class="as-confirm__q">允许这次操作吗？</div>
+              <div class="as-confirm__acts"><button class="btn btn--sm btn--primary" type="button">允许一次</button><button class="btn btn--sm btn--ghost" type="button">本会话允许</button><button class="btn btn--sm btn--quiet" type="button">拒绝</button></div>
+            </div>
+          </div>
+          <div class="as-panel__foot"><div class="as-tools"><span>本会话允许只锁工具名</span><span>不按参数放宽</span></div></div>
+        </div>
+      </div>
+      <p class="as-demo__note">拒绝回 <span class="mono">permission_denied</span>；「本会话允许」写 allow 事件，会话结束即失效。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">06</span><span class="as-demo__name">截图预览</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel as-panel--wide">
+          <div class="as-panel__head"><span class="as-dot" data-on="true"></span><span class="as-panel__title">读画面</span><span class="as-panel__spacer"></span><span class="as-toggle" data-on="true">截图 开</span></div>
+          <div class="as-panel__body">
+            <div class="as-msg as-msg--user">画面上现在是什么</div>
+            <div class="as-shot">
+              <div class="as-shot__img"></div>
+              <div class="as-shot__meta"><span>1280x720 · 184 KB · jpeg q0.7</span><span class="tag tag--plain">不落盘</span></div>
+            </div>
+            <div class="as-msg as-msg--bot">画面上是一个阀门装配体，左侧目录高亮在第 2 单元。<div class="as-msg__src">读自 canvas 截图，未保存到磁盘</div></div>
+          </div>
+          <div class="as-panel__foot"><div class="as-tools"><span>开关关闭时工具不下发</span><span>调用回 tool_not_permitted</span></div></div>
+        </div>
+      </div>
+      <p class="as-demo__note">采集降级：壳内 <span class="mono">capturePage</span> → <span class="mono">captureStream</span> → <span class="mono">toDataURL</span> → 失败则回 <span class="mono">image_unavailable</span>。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">07</span><span class="as-demo__name">用量</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel as-panel--wide">
+          <div class="as-panel__head"><span class="as-dot" data-on="true"></span><span class="as-panel__title">用量</span><span class="as-panel__spacer"></span><span class="tag tag--plain">本会话</span></div>
+          <div class="as-panel__body">
+            <div class="as-meter"><div class="as-meter__seg--in"></div><div class="as-meter__seg--out"></div><div class="as-meter__seg--hit"></div><div class="as-meter__seg--miss"></div></div>
+            <div class="kv">
+              <div class="kv__row"><span class="kv__key">输入</span><span class="kv__val">1 812</span></div>
+              <div class="kv__row"><span class="kv__key">输出</span><span class="kv__val">204</span></div>
+              <div class="kv__row"><span class="kv__key">缓存命中</span><span class="kv__val">1 152</span></div>
+              <div class="kv__row"><span class="kv__key">缓存未命中</span><span class="kv__val">660</span></div>
+              <div class="kv__row"><span class="kv__key">额度</span><span class="kv__val">计量关闭</span></div>
+            </div>
+          </div>
+          <div class="as-panel__foot"><div class="as-tools"><span>每模型请求一条 usage</span><span>账本见 /v1/usage</span></div></div>
+        </div>
+      </div>
+      <p class="as-demo__note">四段颜色对应 in / out / cacheHit / cacheMiss；额度关闭时只记账、不拦截。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">08</span><span class="as-demo__name">错误态</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel as-panel--wide">
+          <div class="as-panel__head"><span class="as-dot" data-on="false"></span><span class="as-panel__title">助手不可用</span><span class="as-panel__spacer"></span><span class="tag tag--danger">4 条</span></div>
+          <div class="as-panel__body">
+            <div class="as-err"><span>没有可用的模型端点</span><span class="as-err__code">no_provider</span></div>
+            <div class="as-err"><span>端点拒绝了凭据</span><span class="as-err__code">auth_failed</span></div>
+            <div class="as-err"><span>端点限流，稍后再试</span><span class="as-err__code">rate_limited</span></div>
+            <div class="as-err"><span>画面截图不可用</span><span class="as-err__code">image_unavailable</span></div>
+          </div>
+          <div class="as-panel__foot"><div class="as-tools"><span>错误码稳定，中文映射在本地表</span><span>堆栈与密钥不外露</span></div></div>
+        </div>
+      </div>
+      <p class="as-demo__note">失败不重试风暴；429 带 <span class="mono">retryAfterMs</span>，由页面提示。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">09</span><span class="as-demo__name">朗读中</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel as-panel--wide">
+          <div class="as-panel__head"><span class="as-dot" data-on="true"></span><span class="as-panel__title">运行时助手</span><span class="as-panel__spacer"></span><span class="as-toggle" data-on="true">语音 开</span></div>
+          <div class="as-panel__body">
+            <div class="as-msg as-msg--bot">这页是主菜单：左侧课程目录，底部课程地图。<div class="as-msg__src">朗读中 · 语速 1.0 · 普通话</div></div>
+            <div class="as-wave"><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <div class="as-panel__foot"><div class="as-input"><span class="as-input__ph">朗读只读最终回答，不读代码块与路径</span><button class="btn btn--sm btn--ghost" type="button">停止朗读</button></div><div class="as-tools"><span>超 400 字只读前 400 字</span><span>建议静音游戏音频</span></div></div>
+        </div>
+      </div>
+      <p class="as-demo__note">发送新消息、点停止、页面隐藏都会 <span class="mono">cancel()</span>；不做语音输入。</p>
+    </section>
+
+    <section class="as-demo">
+      <header class="as-demo__cap"><span class="as-demo__idx">10</span><span class="as-demo__name">知识引用</span></header>
+      <div class="as-demo__stage">
+        <div class="as-panel as-panel--wide">
+          <div class="as-panel__head"><span class="as-dot" data-on="true"></span><span class="as-panel__title">运行时助手</span><span class="as-panel__spacer"></span><span class="tag tag--plain">2 条依据</span></div>
+          <div class="as-panel__body">
+            <div class="as-msg as-msg--user">怎么开始一次实验</div>
+            <div class="as-msg as-msg--bot">先确认底部状态是空闲，再点第一步按钮；按钮是灰的通常说明上一步没完成。</div>
+            <div class="as-cite"><span class="as-cite__ref">knowledge/如何开始实验.md:7</span><span class="as-cite__text">先确认页面底部状态是「空闲」，再点第一步的按钮。</span></div>
+            <div class="as-cite"><span class="as-cite__ref">knowledge/如何开始实验.md:19</span><span class="as-cite__text">按钮是灰的：上一步未完成，或本机实例没连上。</span></div>
+          </div>
+          <div class="as-panel__foot"><div class="as-tools"><span>只给相对路径与行号</span><span>查不到就回 kb_miss</span></div></div>
+        </div>
+      </div>
+      <p class="as-demo__note">引用可点开片段；资产由编辑者维护，框架只做路径管理与检索。</p>
+    </section>
+
+  </div>
+
+  <footer class="as-foot">
+    <div>来源：<span class="mono">Assets/Framework/Docs/design/assistant.md</span> §4 事件、§5 工具与权限、§8 读 UI、§9 语音、§10 用量；样式只取 <span class="mono">tokens.css</span> 与 <span class="mono">components.css</span>。</div>
+    <div>数据：本页为静态样张，不发请求、不连模型端点；字节数与用量数字是示意值。</div>
+    <div>桥消息（示意，未真实发送）：<span class="mono">ui.navigate</span>、<span class="mono">step.jump</span>、<span class="mono">state.read</span>；CLI 侧为 <span class="mono">cli.state</span>、<span class="mono">cli.command</span>。</div>
+    <div>门禁：<span class="mono">node ui-mockups/tools/check-ui.mjs --self-test</span> 与全量扫描须 exit 0。</div>
+  </footer>
+
+</div>
+</body>
+</html>
