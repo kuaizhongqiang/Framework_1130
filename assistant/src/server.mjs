@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { activeModel, loadConfig } from './config.mjs';
 import { createFakeModel } from './model/fake.mjs';
+import { resolveModel } from './model/resolve.mjs';
 import { ASSISTANT_ERROR_CODES, SSE_EVENTS, TOOL_NAMES } from './schema/assistant.gen.mjs';
 import { createSessionStore, isSessionId } from './session.mjs';
 import { createSseWriter } from './sse.mjs';
@@ -103,13 +104,16 @@ function matchRoute(method, pathname) {
  * @param {object} options
  * @param {object} [options.config] loaded config (tests may pass one)
  * @param {string} [options.sessionsDir] session storage root (default: next to config.json)
- * @param {object} [options.model] model adapter; defaults to fake when no provider is active
+ * @param {object} [options.model] model adapter; overrides provider resolution (tests)
+ * @param {boolean} [options.devFake] use the deterministic fake model when no provider is usable
  * @param {string} [options.mount] same-origin prefix
  */
 export function createAssistantServer({
   config = loadConfig(),
   sessionsDir = join(dirname(config.configPath ?? join(process.cwd(), 'config.json')), 'sessions'),
   model,
+  devFake = false,
+  fetchImpl,
   mount = '/api/assistant',
   host = '127.0.0.1',
   port = 8787,
@@ -117,13 +121,18 @@ export function createAssistantServer({
 } = {}) {
   const sessions = createSessionStore({ dir: sessionsDir, maxTurns: config.limits.maxTurns });
   const active = activeModel(config);
-  const adapter = model ?? createFakeModel();
+  const resolved = model ? { model } : resolveModel(config, { fetchImpl });
+  const adapter = resolved.model ?? (devFake ? createFakeModel() : null);
+  const modelSource = model ? 'injected' : resolved.model ? 'provider' : adapter ? 'fake' : null;
   const runner = createTurnRunner({ sessions, model: adapter, limits: config.limits });
 
   const healthPayload = () => ({
     ok: true,
     provider: active ? active.providerId : null,
-    model: adapter.id,
+    protocol: active ? active.provider.protocol : null,
+    model: adapter?.id ?? null,
+    modelSource,
+    modelDetail: resolved.model ? null : resolved.detail ?? null,
     knowledge: {
       roots: config.knowledge.roots.map((root) => ({ id: root.id, fileCount: 0 })),
       builtAt: null,
@@ -150,6 +159,14 @@ export function createAssistantServer({
       sendJson(response, 400, { code: 'bad_param', message: String(error.message) });
       return;
     }
+    if (!adapter) {
+      sendJson(response, 503, {
+        code: resolved.code ?? 'assistant.no_provider',
+        message: resolved.detail ?? 'no model adapter available',
+      });
+      return;
+    }
+
     const { sessionId, text, view } = body ?? {};
     if (!isSessionId(sessionId) || !sessions.exists(sessionId)) {
       sendJson(response, 400, { code: 'bad_param', message: 'unknown sessionId' });

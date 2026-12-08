@@ -87,11 +87,11 @@ export function createTurnRunner({ sessions, model, limits = DEFAULT_LIMITS }) {
       }
     } catch (error) {
       const cancelled = controller.signal.aborted;
+      const declared = typeof error?.code === 'string' && error.code.startsWith('assistant.') ? error.code : null;
+      const code = cancelled ? 'assistant.cancelled' : declared ?? 'assistant.upstream_error';
+      const retry = error?.retryAfterMs ? ` (retryAfterMs=${error.retryAfterMs})` : '';
       finishReason = cancelled ? 'cancelled' : 'error';
-      writer.write('error', {
-        code: cancelled ? 'assistant.cancelled' : 'assistant.upstream_error',
-        message: String(error?.message ?? error).slice(0, 200),
-      });
+      writer.write('error', { code, message: `${String(error?.message ?? error).slice(0, 180)}${retry}` });
     } finally {
       clearTimeout(timeout);
       active.delete(turnId);

@@ -3,7 +3,7 @@
 读者：AI / 维护者
 类型：事实（本目录命令与落点）
 权威：契约在 `Assets/Framework/Docs/design/assistant.md` 与 `contracts/assistant.json`；本文件只写怎么跑
-状态：2026-12-08 P1 完成（会话 + SSE 对话 + 取消；模型仍为假模型，工具执行为占位）
+状态：2026-12-08 P2 完成（真实 OpenAI 兼容适配器；工具执行仍为占位）
 依赖：`../../contracts/assistant.json`、`Assets/Framework/Docs/design/assistant.md`
 
 ## 命令
@@ -13,7 +13,7 @@ node assistant/scripts/gen.mjs            # 契约 -> 生成物（不改手写�
 node assistant/scripts/gen.mjs --check    # 只校验生成物是否最新
 node .github/scripts/check-assistant.mjs  # 四方门禁（契约 / 生成物 / 注册表 / 路由）
 node assistant/dev.mjs --port 8787        # 开发态服务（生产不用这个端口）
-cd assistant; node --test                 # 16 例：SSE / 会话 / 对话 / 取消
+cd assistant; node --test                 # 27 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider 端到端
 ```
 
 ## 已实现端点（P1）
@@ -30,7 +30,37 @@ cd assistant; node --test                 # 16 例：SSE / 会话 / 对话 / 取
 | `POST /v1/chat/tool-result` | 501（P3） |
 | `/v1/knowledge/*` | 501（P5） |
 
-模型适配：未配置 provider 时用确定性的假模型 `fake-echo`（回显用户文本、按字符估算 usage 并标 `estimated`）；真实 OpenAI 兼容适配器在 P2。
+## 模型适配（P2）
+
+`src/model/resolve.mjs` 把配置解析成适配器，任何一步失败都返回**具体错误码**，不静默换 provider：
+
+| 情况 | 码 |
+|---|---|
+| 缺 `activeProvider` / `defaultModel` / `baseURL` / 密钥 | `assistant.no_provider` |
+| `protocol` 不在已实现枚举（当前只有 `openai-completions`） | `assistant.protocol_unsupported` |
+| 端点 401 / 403 | `assistant.auth_failed` |
+| 端点 429 | `assistant.rate_limited`（message 带 `retryAfterMs`） |
+| 端点 5xx / 不可达 / SSE 畸形 / 工具参数不可解析 | `assistant.upstream_error` |
+
+`node dev.mjs` 传 `devFake: true`：**只在没有可用 provider 时**用回显假模型，health 的 `modelSource` 如实写 `fake`；配了 provider 就切真适配器（`provider`）。
+
+配置样例（仓库外 `%LOCALAPPDATA%\Framework1130\assistant\config.json`）：
+
+```json
+{
+  "activeProvider": "company-gw",
+  "defaultModel": "deepseek-v4-flash",
+  "providers": {
+    "company-gw": {
+      "protocol": "openai-completions",
+      "baseURL": "https://gateway.example/v1",
+      "apiKeyEnv": "ASSISTANT_API_KEY",
+      "models": [{ "id": "deepseek-v4-flash", "contextWindow": 131072, "maxOutput": 8192, "input": ["text", "image"] }]
+    }
+  },
+  "limits": { "maxSteps": 8, "toolTimeoutMs": 10000, "turnTimeoutMs": 90000, "maxOutputTokens": 2048, "maxTurns": 40 }
+}
+```
 
 ## 目录
 
