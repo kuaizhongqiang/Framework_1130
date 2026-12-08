@@ -33,6 +33,7 @@ node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远
 | `GET /v1/usage` | 可用（跨会话账本 `totals/byModel/byDay` + `quota`） |
 | `POST /v1/knowledge/search` | 可用（`{query, root?}`，返回 `hits` / `truncated`） |
 | `GET /v1/knowledge/tree` | 可用（根摘要；带 `?root=` 时附文件清单） |
+| `POST /v1/voice/speak` | 可用（TTS 代理：文本 → `audio/wav` 流；密钥只在服务端） |
 
 ## 语音（DeepSeek TTS，P10.3）
 

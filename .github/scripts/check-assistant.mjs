@@ -4,7 +4,7 @@
 // Rule bodies live here; check.mjs only invokes this file (same pattern as cli/web gates).
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { isBannedKnowledgeRoot, loadConfig } from '../../assistant/src/config.mjs';
+import { DEFAULTS, isBannedKnowledgeRoot } from '../../assistant/src/config.mjs';
 import { ROOT, endpointIds, loadContract, sseEventNames, toolNames } from '../../assistant/src/contract.mjs';
 import { renderAll } from '../../assistant/scripts/gen.mjs';
 import { ROUTES } from '../../assistant/src/server.mjs';
@@ -179,6 +179,32 @@ export function checkKnowledgeRoots(config, isBanned, read = readMaybe) {
   return problems;
 }
 
+/**
+ * 7b. Pin the ban rule itself (issue #48 follow-up): the runtime config lives outside the
+ * repo, so walking it is always empty. Without this, weakening `isBannedKnowledgeRoot`
+ * (e.g. back to "last two segments") would keep the gate green forever.
+ */
+export function checkBannedRule(isBanned) {
+  const mustBan = [
+    'Assets',
+    'Assets/Framework/Docs',
+    'Assets/Framework/Docs/design/sub',
+    'Docs/design',
+    'contracts',
+    'framework/Library',
+    'repo/.plastic/changesets',
+  ];
+  const mustAllow = ['knowledge', 'knowledge/sub', 'C:/Users/x/AppData/Local/Temp/kb-main', 'D:/share/kb-main'];
+  const problems = [];
+  for (const path of mustBan) {
+    if (!isBanned(path)) problems.push(`banned-tree rule no longer rejects "${path}" (deep nesting must stay blocked)`);
+  }
+  for (const path of mustAllow) {
+    if (isBanned(path)) problems.push(`banned-tree rule now rejects a legitimate root: "${path}"`);
+  }
+  return problems;
+}
+
 /** 8. Every client tool must have a page-side implementation (issue #48). */
 export function checkWebToolCoverage(contract, files, read = readMaybe) {
   const problems = [];
@@ -206,7 +232,8 @@ function runAll(contract, registeredNames, registeredTools, rendered) {
     ...checkCliWhitelist(contract, bridge),
     ...checkSelfConsistency(contract),
     ...checkEventEmission(contract, assistantSourceFiles()),
-    ...checkKnowledgeRoots(loadConfig({ LOCALAPPDATA: join(ROOT, '.gate-tmp') }), isBannedKnowledgeRoot),
+    ...checkKnowledgeRoots(DEFAULTS, isBannedKnowledgeRoot),
+    ...checkBannedRule(isBannedKnowledgeRoot),
     ...checkWebToolCoverage(contract, ['web/src/assistant/executor.ts']),
   ];
 }
@@ -232,6 +259,7 @@ function selfTest() {
     ['cli command polling', () => checkNoCommandsPolling(['fake.mjs'], () => 'fetch("/v1/commands")')],
     ['event never emitted', () => checkEventEmission(contract, ['fake.mjs'], () => 'nothing here')],
     ['banned knowledge root', () => checkKnowledgeRoots({ knowledge: { roots: [{ path: 'Assets/Framework/Docs/design/sub' }], rejectedRoots: [] } }, () => true)],
+    ['weakened banned-tree rule', () => checkBannedRule((path) => String(path).endsWith('docs'))],
     ['client tool without page impl', () => checkWebToolCoverage(contract, ['fake.mjs'], () => '')],
     ['whitelist not a bridge command', () => checkCliWhitelist(contract, { messages: [] })],
     [

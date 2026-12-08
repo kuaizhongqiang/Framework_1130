@@ -298,7 +298,7 @@ export function createTurnRunner({
           // Metadata only: the base64 never reaches the page or the log (issue #41).
           writer.write('image.taken', {
             callId,
-            mimeType: 'image/jpeg',
+            mimeType: typeof stored?.mimeType === 'string' ? stored.mimeType : 'image/jpeg',
             bytes: stored?.bytes ?? 0,
             width: stored?.width ?? 0,
             height: stored?.height ?? 0,

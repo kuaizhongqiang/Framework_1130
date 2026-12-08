@@ -173,13 +173,13 @@ test('image.taken carries metadata only, never base64 (#41)', async () => {
         callId: frame.data.callId,
         outcome: 'ok',
         code: 'ok',
-        value: { ok: true, mimeType: 'image/jpeg', bytes: 3, width: 10, height: 10, imageDataUrl: 'data:image/jpeg;base64,AAAA' },
+        value: { ok: true, mimeType: 'image/png', bytes: 3, width: 10, height: 10, imageDataUrl: 'data:image/png;base64,AAAA' },
       });
     });
 
     const taken = frames.find((frame) => frame.event === 'image.taken');
     assert.ok(taken, 'image.taken must be emitted');
-    assert.deepEqual(taken.data, { callId: 'c1', mimeType: 'image/jpeg', bytes: 3, width: 10, height: 10 });
+    assert.deepEqual(taken.data, { callId: 'c1', mimeType: 'image/png', bytes: 3, width: 10, height: 10 });
     assert.equal(JSON.stringify(frames).includes('data:image'), false, 'no base64 on the wire');
   });
 });
