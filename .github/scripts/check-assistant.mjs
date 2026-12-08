@@ -2,7 +2,7 @@
 // Assistant gate: contract <-> generated schema/web types <-> server routes <-> tool registry.
 // Zero dependencies. Usage: node .github/scripts/check-assistant.mjs [--self-test]
 // Rule bodies live here; check.mjs only invokes this file (same pattern as cli/web gates).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, endpointIds, loadContract, sseEventNames, toolNames } from '../../assistant/src/contract.mjs';
 import { renderAll } from '../../assistant/scripts/gen.mjs';
@@ -72,7 +72,30 @@ export function checkToolMetadata(contract, registeredTools) {
   return problems;
 }
 
-/** 5. Forbidden tools must never be registered. */
+/** 5. The assistant must never poll the CLI command queue (single consumer: Unity owns it). */
+export function checkNoCommandsPolling(files, read = readMaybe) {
+  return files
+    .filter((file) => (read(file) ?? '').includes('/v1/commands'))
+    .map((file) => `forbidden CLI poll endpoint referenced in ${file}: /v1/commands (single consumer)`);
+}
+
+function assistantSourceFiles() {
+  const out = [];
+  const walk = (rel) => {
+    const abs = join(ROOT, rel);
+    if (!existsSync(abs)) return;
+    if (statSync(abs).isDirectory()) {
+      for (const name of readdirSync(abs)) walk(`${rel}/${name}`);
+      return;
+    }
+    if (/\.(mjs|js|ts)$/.test(rel)) out.push(rel);
+  };
+  walk('assistant/src');
+  walk('assistant/scripts');
+  return out;
+}
+
+/** 6. Forbidden tools must never be registered. */
 export function checkForbidden(contract, registeredNames) {
   return (contract.forbiddenTools ?? [])
     .filter((name) => registeredNames.includes(name))
@@ -118,6 +141,12 @@ export function checkSelfConsistency(contract) {
     if (!['read', 'control'].includes(tool.permission)) problems.push(`tool ${tool.name}: unknown permission "${tool.permission}"`);
     if (tool.policy === 'toggle' && !tool.gatedBy) problems.push(`tool ${tool.name}: policy toggle requires gatedBy`);
     if (!tool.output) problems.push(`tool ${tool.name}: missing output schema`);
+    if (typeof tool.description !== 'string' || !tool.description.trim()) {
+      problems.push(`tool ${tool.name}: missing model-facing description`);
+    }
+    if (!tool.parameters || tool.parameters.type !== 'object') {
+      problems.push(`tool ${tool.name}: parameters must be a JSON Schema object`);
+    }
   }
   return problems;
 }
@@ -133,6 +162,7 @@ function runAll(contract, registeredNames, registeredTools, rendered) {
     ...checkRoutes(contract, ROUTES),
     ...checkToolMetadata(contract, registeredTools),
     ...checkForbidden(contract, registeredNames),
+    ...checkNoCommandsPolling(assistantSourceFiles()),
     ...checkCliWhitelist(contract, bridge),
     ...checkSelfConsistency(contract),
   ];
@@ -156,6 +186,7 @@ function selfTest() {
     ['missing route', () => checkRoutes(contract, ROUTES.slice(1))],
     ['policy drift', () => checkToolMetadata(contract, [{ name: 'ui.navigate', exec: 'client', policy: 'ask', permission: 'control' }])],
     ['forbidden tool', () => checkForbidden(contract, ['quiz.submit'])],
+    ['cli command polling', () => checkNoCommandsPolling(['fake.mjs'], () => 'fetch("/v1/commands")')],
     ['whitelist not a bridge command', () => checkCliWhitelist(contract, { messages: [] })],
     [
       'duplicate tool',

@@ -78,17 +78,50 @@ export function createSessionStore({ dir, maxTurns = 40 }) {
       return { events: page, hasMore: bounded.length > page.length };
     },
 
-    /** Chat messages for the model, in order: append-only, no rewriting (I1). */
+    /**
+     * Chat messages for the model, in order: append-only, no rewriting (I1).
+     * Tool chains keep the OpenAI shape: assistant(tool_calls) immediately followed by
+     * one tool message per call, keyed by tool_call_id (I4).
+     */
     history(sessionId) {
       const events = readAll(sessionId) ?? [];
       const messages = [];
       for (const event of events) {
-        if (event.type === 'user') messages.push({ role: 'user', content: event.text });
-        else if (event.type === 'assistant' && typeof event.text === 'string' && event.text.length > 0) {
-          messages.push({ role: 'assistant', content: event.text });
+        if (event.type === 'user') {
+          messages.push({ role: 'user', content: event.text });
+          continue;
+        }
+        if (event.type === 'assistant') {
+          const calls = Array.isArray(event.toolCalls) ? event.toolCalls : [];
+          const text = typeof event.text === 'string' ? event.text : '';
+          if (calls.length === 0) {
+            if (text.length > 0) messages.push({ role: 'assistant', content: text });
+            continue;
+          }
+          messages.push({
+            role: 'assistant',
+            content: text.length > 0 ? text : null,
+            tool_calls: calls.map((call) => ({
+              id: call.callId,
+              type: 'function',
+              function: { name: call.name, arguments: JSON.stringify(call.args ?? {}) },
+            })),
+          });
+          continue;
+        }
+        if (event.type === 'tool') {
+          messages.push({
+            role: 'tool',
+            tool_call_id: event.callId,
+            content: JSON.stringify({ outcome: event.outcome, code: event.code, value: event.value ?? null }),
+          });
         }
       }
-      return messages.slice(-Math.max(1, maxTurns) * 2);
+
+      const sliced = messages.slice(-Math.max(1, maxTurns) * 2);
+      // Never start the window with a tool result or an orphan assistant turn.
+      while (sliced.length > 0 && sliced[0].role !== 'user') sliced.shift();
+      return sliced;
     },
 
     usage(sessionId) {

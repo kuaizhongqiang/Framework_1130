@@ -16,6 +16,8 @@ export function renderSchema(contract) {
   const tools = contract.tools.map((tool) => ({
     name: tool.name,
     category: tool.category,
+    description: tool.description,
+    parameters: tool.parameters,
     exec: tool.exec,
     policy: tool.policy,
     permission: tool.permission,
@@ -36,6 +38,13 @@ export const ASK_OUTCOMES = ${json(contract.askOutcomes)};
 export const TOOLS = ${json(tools)};
 export const TOOL_NAMES = TOOLS.map((tool) => tool.name);
 export const TOOLS_BY_NAME = Object.fromEntries(TOOLS.map((tool) => [tool.name, tool]));
+
+/** OpenAI tools payload. Gated tools are filtered by the caller per configuration. */
+export const MODEL_TOOLS = TOOLS.map((tool) => ({
+  type: 'function',
+  function: { name: tool.name, description: tool.description, parameters: tool.parameters },
+}));
+export const MODEL_TOOLS_BY_NAME = Object.fromEntries(MODEL_TOOLS.map((tool) => [tool.function.name, tool]));
 
 export const TOGGLE_GATED_TOOLS = ${json(contract.toggleGatedTools)};
 export const FORBIDDEN_TOOLS = ${json(contract.forbiddenTools)};

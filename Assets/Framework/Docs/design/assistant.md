@@ -85,6 +85,7 @@
 | `cli.health` / `cli.state` / `cli.log` | CLI | server | auto | read |
 | `cli.command` | CLI | server | ask | control |
 
+- **模型可见参数与描述只在契约里**：`tools[].description` 与 `tools[].parameters`（JSON Schema）由 `gen.mjs` 生成到 `MODEL_TOOLS`，本文不复述 schema；新增/改参数走 §12 扩展流程。
 - **永不注册**：`interact.drop`、`quiz.submit`、任何 destructive（代玩家操作会破坏教学判定）。
 - **为什么全集固定**：工具定义在请求序列化里位于 messages 之前，按页裁剪会让每次换页都从第一个变化的 schema token 起失去缓存（§6）。
 - **唯一例外**：`vision.enabled` 为配置级开关，变更时 `cachePolicyVersion` 自增，接受一次性重建。
@@ -107,7 +108,9 @@ CLI 连的是**本机 Unity 实例**（Editor Play / standalone），不是页�
 
 ### 5.4 工具定义字段
 
-`name` / `description` / `parameters`（JSON Schema，open object）/ `output`（**必填** JSON Schema）/ `exec` / `policy` / `timeoutMs` / `present`（纯函数 `args → {kind:'card', title, fields}`，供 UI 与回放）。
+`name` / `description`（**必填**，门禁校验非空）/ `parameters`（**必填** JSON Schema，`type: object`）/ `output`（**必填** JSON Schema）/ `exec` / `policy` / `timeoutMs` / `present`（纯函数 `args → {kind:'card', title, fields}`，供 UI 与回放）。
+
+模型只看到 `name` / `description` / `parameters`（生成物 `MODEL_TOOLS`）；`exec` / `policy` / `timeoutMs` / `output` 只留在服务端，绝不进模型请求。
 
 ## 6 上下文组装与 KV cache
 
@@ -214,6 +217,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P0 2026-12-08 完成：契约、骨架、四方门禁（先红 16 个工具未注册 exit 1 → 转绿）；GitHub `817b1cf`，Plastic `cs:25`-`cs:26`。
 - P1 2026-12-08 完成：会话 JSONL 只追加（seq / 分页 / 用量 / 删除）、SSE 分帧、假模型回显、回合取消与超时、工具调用占位（`assistant.tool_unknown`）；`assistant/test` 16 例全绿。
 - P2 2026-12-08 完成：OpenAI 兼容适配器（流式 SSE、`tool_calls` 增量合并、image 块原样透传、缺失 usage 时按字符估算并标 `estimated`）；错误映射 `auth_failed` / `rate_limited`（带 `retryAfterMs`）/ `upstream_error`；协议枚举在解析期拒绝；`resolveModel` 不回退到别的 provider。测试改为 27 例（去掉被误当测试的辅助文件），全部本地 mock 网关，不联网。
+- P3 2026-12-08 完成：契约补 `description` / `parameters`（门禁校验非空与 `type: object`）；生成 `MODEL_TOOLS` 供 provider；回合改为多步（`maxSteps` 上限），`exec: client` 挂起等页面回填（`/v1/chat/tool-result` 幂等，重复/过期回 409），`exec: server` 暂回 `exception`；工具链以 OpenAI 形状原样回放（assistant `tool_calls` + `tool` 消息，I4）；超时预算取「工具声明」与「`limits.toolTimeoutMs` 上限」的较小值；`vision.enabled` 关闭时工具不下发（health `toolsVisible` 15/16）。32 例全绿。
 
 ## 12 扩展流程（新增一条工具 / 事件 / 端点）
 

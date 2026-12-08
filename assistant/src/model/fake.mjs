@@ -25,9 +25,9 @@ const sleep = (ms, signal) =>
 export function createFakeModel({ id = 'fake-echo', chunks = 3, delayMs = 0, script } = {}) {
   return {
     id,
-    async *stream({ messages, signal }) {
+    async *stream({ messages, tools = [], signal }) {
       if (typeof script === 'function') {
-        yield* script({ messages, signal, sleep });
+        yield* script({ messages, tools, signal, sleep });
         return;
       }
 
