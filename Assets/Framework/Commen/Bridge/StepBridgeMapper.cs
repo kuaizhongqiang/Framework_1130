@@ -1,4 +1,5 @@
 using System;
+using Framework.Common.Constants;
 using Framework.Common.Events;
 using Framework.Common.Managers;
 using Framework.Common.Steps;
@@ -23,6 +24,7 @@ namespace Framework.Common.Bridge
         private const string TypePanelConfirm = "hud.panel.confirm";
         private const string TypeQuizSubmit = "quiz.submit";
         private const string TypeInteractDrop = "interact.drop";
+        private const string TypeStepNext = "step.next";
 
         private static bool s_installed;
         private static string s_pendingIconId;
@@ -46,6 +48,7 @@ namespace Framework.Common.Bridge
             connection.RegisterHandler(TypePanelConfirm, OnPanelConfirm);
             connection.RegisterHandler(TypeQuizSubmit, OnQuizSubmit);
             connection.RegisterHandler(TypeInteractDrop, OnInteractDrop);
+            connection.RegisterHandler(TypeStepNext, OnStepNext);
             connection.RegisterHandler("step.jump", OnStepJump);
             connection.RegisterHandler("process.jump", OnProcessJump);
 
@@ -77,6 +80,7 @@ namespace Framework.Common.Bridge
                 connection.UnregisterHandler(TypePanelConfirm);
                 connection.UnregisterHandler(TypeQuizSubmit);
                 connection.UnregisterHandler(TypeInteractDrop);
+                connection.UnregisterHandler(TypeStepNext);
                 connection.UnregisterHandler("step.jump");
                 connection.UnregisterHandler("process.jump");
             }
@@ -87,6 +91,9 @@ namespace Framework.Common.Bridge
             Emit(TypeChainStarted,
                 "{\"clipId\":" + Quote(data.ClipId) + ",\"processCount\":" + data.ProcessCount +
                 ",\"totalSteps\":" + data.TotalSteps + "}");
+
+            // 链一开始就预载内容表：WebGL 下同步 File IO 不可用，答题前必须已经取到。
+            StepContentTable.BeginPreload(data.ClipId);
         }
 
         private static void OnChainCompleted(AllStepsCompletedEvent data)
@@ -150,10 +157,12 @@ namespace Framework.Common.Bridge
             if (!BridgeProtocol.TryReadString(envelope.PayloadJson, "panelId", out panelId) || string.IsNullOrEmpty(panelId))
             {
                 Log.Warning("[StepBridge] hud.panel.confirm 缺 panelId { payload=" + envelope.PayloadJson + " }");
+                Reply(envelope, false, "missing_param", "panelId 必填");
                 return;
             }
 
             StepMessageHub.ConfirmPanel(panelId);
+            Reply(envelope, true, "ok", string.Empty);
         }
 
         private static void OnQuizSubmit(BridgeEnvelope envelope)
@@ -162,11 +171,20 @@ namespace Framework.Common.Bridge
             if (!BridgeProtocol.TryReadString(envelope.PayloadJson, "questionId", out questionId) || string.IsNullOrEmpty(questionId))
             {
                 Log.Warning("[StepBridge] quiz.submit 缺 questionId { payload=" + envelope.PayloadJson + " }");
+                Reply(envelope, false, "missing_param", "questionId 必填");
                 return;
             }
 
             StepDirector director = StepDirector.Exists ? StepDirector.Instance : null;
             string clipId = director != null ? director.ClipId : null;
+
+            // WHY 先判预载：内容表未就绪时 TryJudge 必然 false，回 quiz.result 会把「没加载」答成「答错」。
+            if (!StepContentTable.IsReady(clipId))
+            {
+                Log.Warning("[StepBridge] quiz.submit 时内容表未就绪 { clipId=" + clipId + " }");
+                Reply(envelope, false, "not_ready", "内容表未就绪");
+                return;
+            }
 
             string[] selected = ReadStringArray(envelope.PayloadJson, "selected");
             bool correct;
@@ -176,6 +194,7 @@ namespace Framework.Common.Bridge
                                 (correct ? "true" : "false") + ",\"answers\":[]}");
 
             StepMessageHub.AnswerQuiz(questionId, correct);
+            Reply(envelope, true, "ok", string.Empty);
         }
 
         private static void OnInteractDrop(BridgeEnvelope envelope)
@@ -186,6 +205,7 @@ namespace Framework.Common.Bridge
             if (!TryReadFloat(envelope.PayloadJson, "x", out x) || !TryReadFloat(envelope.PayloadJson, "y", out y))
             {
                 Log.Warning("[StepBridge] interact.drop 缺 x/y { payload=" + envelope.PayloadJson + " }");
+                Reply(envelope, false, "missing_param", "x/y 必填");
                 return;
             }
 
@@ -209,8 +229,32 @@ namespace Framework.Common.Bridge
             Emit("interact.drop.result", "{\"ok\":" + (ok ? "true" : "false") + ",\"targetId\":" +
                                         Quote(targetId) + ",\"reason\":" + Quote(ok ? null : "no_hit") + "}");
 
+            Reply(envelope, ok, ok ? "ok" : "bad_param", ok ? string.Empty : "no_hit");
+
             StepMessageHub.NotifyDrop(s_pendingIconId, ok, targetId);
             s_pendingIconId = null;
+        }
+
+        /// <summary>推进到下一步；带 stepId 时做期望值校验（不符回 step_mismatch）。契约 requiresId，必须回执。</summary>
+        private static void OnStepNext(BridgeEnvelope envelope)
+        {
+            StepDirector director = StepDirector.Exists ? StepDirector.Instance : null;
+            if (director == null)
+            {
+                Reply(envelope, false, "not_ready", "步骤机未就位");
+                return;
+            }
+
+            string expected;
+            StepAdvanceResult result =
+                BridgeProtocol.TryReadString(envelope.PayloadJson, "stepId", out expected) && !string.IsNullOrEmpty(expected)
+                    ? director.RequestNext(expected)
+                    : director.Next();
+
+            if (!result.Ok)
+                Log.Warning("[StepBridge] step.next 被拒 { code=" + result.Code + ", reason=" + result.Message + " }");
+
+            Reply(envelope, result.Ok, MapCode(result), result.Message);
         }
 
         private static void OnStepJump(BridgeEnvelope envelope)
@@ -231,6 +275,8 @@ namespace Framework.Common.Bridge
             StepAdvanceResult result = director.JumpTo(process, step);
             if (!result.Ok)
                 Log.Warning("[StepBridge] step.jump 被拒 { code=" + result.Code + ", reason=" + result.Message + " }");
+
+            Reply(envelope, result.Ok, MapCode(result), result.Message);
         }
 
         private static void OnProcessJump(BridgeEnvelope envelope)
@@ -248,7 +294,9 @@ namespace Framework.Common.Bridge
 
             StepAdvanceResult result = director.JumpToProcess(process);
             if (!result.Ok)
-                Log.Warning("[StepBridge] process.jump 被拒 { code=" + result.Code + ", reason=" + result.Message + " }");
+                Log.Warning("[StepBridge] process.jump 被拒 { code=" + result.Code + " , reason=" + result.Message + " }");
+
+            Reply(envelope, result.Ok, MapCode(result), result.Message);
         }
 
         private static string BuildStepPayload(string clipId, string displayId, int processIndex, int stepIndex,
@@ -267,6 +315,23 @@ namespace Framework.Common.Bridge
                 return;
 
             connection.Emit(type, payloadJson);
+        }
+
+        /// <summary>给带 id 的命令回执；无 id 时由 ConnectionManager 内部丢弃。</summary>
+        private static void Reply(BridgeEnvelope envelope, bool ok, string code, string message)
+        {
+            ConnectionManager connection = ConnectionManager.SafeInstance;
+            if (connection != null)
+                connection.Reply(envelope, ok, code, message);
+        }
+
+        /// <summary>步骤机内部码 → 契约稳定码（`not_running` 不在 errorCodes 里，映射成 `not_ready`）。</summary>
+        private static string MapCode(StepAdvanceResult result)
+        {
+            if (result.Ok)
+                return StepAdvanceCodes.Ok;
+
+            return result.Code == StepAdvanceCodes.NotRunning ? "not_ready" : result.Code;
         }
 
         private static string Quote(string value)

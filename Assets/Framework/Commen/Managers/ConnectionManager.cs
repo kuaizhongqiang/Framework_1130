@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Framework.Common.Bridge;
+using Framework.Common.Steps;
 using Framework.ServeBase;
 using Framework.Utils;
 using UnityEngine;
@@ -29,6 +30,8 @@ namespace Framework.Common.Managers
         private BridgeStats _stats;
         private string _logPath;
         private bool _writeWarned;
+        private bool _paused;
+        private bool _builtInsInstalled;
 
         protected ConnectionManager()
         {
@@ -74,8 +77,20 @@ namespace Framework.Common.Managers
                 _handlers.Remove(type);
         }
 
+        /// <summary>当前是否处于页面请求的暂停态（`app.pause` 的幂等期望值）。</summary>
+        public bool Paused
+        {
+            get { return _paused; }
+        }
+
         /// <summary>发一条上行消息；payloadJson 必须是 JSON 对象文本（空则用 `{}`）。</summary>
         public void Emit(string type, string payloadJson)
+        {
+            Emit(type, null, payloadJson);
+        }
+
+        /// <summary>发一条带 id 的上行消息（回执场景用；契约信封 `id` 可选、命令必须回执）。</summary>
+        public void Emit(string type, string id, string payloadJson)
         {
             if (string.IsNullOrEmpty(type))
             {
@@ -84,13 +99,33 @@ namespace Framework.Common.Managers
                 return;
             }
 
-            string envelope = BridgeProtocol.Build(type, null, payloadJson);
+            string envelope = BridgeProtocol.Build(type, id, payloadJson);
             _stats.Sent++;
 
             WriteRecord(envelope);
             BridgeEmit.Send(envelope);
 
             Log.Info("[Bridge] emit { type=" + type + ", envelope=" + envelope + " }");
+        }
+
+        /// <summary>给一条带 id 的下行命令回执；无 id 的命令契约上不回执（避免孤儿消息）。</summary>
+        public void Reply(BridgeEnvelope envelope, bool ok, string code, string message)
+        {
+            if (string.IsNullOrEmpty(envelope.Id))
+                return;
+
+            Emit("command.result",
+                "{\"id\":" + Quote(envelope.Id) + ",\"ok\":" + (ok ? "true" : "false") +
+                ",\"code\":" + Quote(code) + ",\"message\":" + Quote(message) + "}");
+        }
+
+        /// <summary>JSON 字符串字面量（null 输出 null，不输出 \"null\"）。</summary>
+        public static string Quote(string value)
+        {
+            if (value == null)
+                return "null";
+
+            return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         }
 
         /// <summary>下行入口：由页面（jslib `SendMessage`）或本地调试调用。</summary>
@@ -132,7 +167,82 @@ namespace Framework.Common.Managers
             yield return null;
             isInit = true;
 
+            InstallBuiltIns();
+
             Log.Info("[Bridge] 已就绪 { log=" + _logPath + ", handlers=" + _handlers.Count + " }");
+        }
+
+        /// <summary>框架级 handler（握手 / 快照 / 暂停 / 任务入口），与业务 handler 分开注册。</summary>
+        private void InstallBuiltIns()
+        {
+            if (_builtInsInstalled)
+                return;
+
+            _builtInsInstalled = true;
+
+            RegisterHandler("bridge.hello", OnHello);
+            RegisterHandler("state.query", OnStateQuery);
+            RegisterHandler("app.pause", OnAppPause);
+            RegisterHandler("task.start", OnTaskStart);
+
+            Log.Info("[Bridge] 框架级 handler 已注册 { handlers=" + _handlers.Count + " }");
+        }
+
+        private void OnHello(BridgeEnvelope envelope)
+        {
+            // 握手是能力协商：页面来的 hello 原样回一条，capabilities 只报本端真能做的。
+            string payload = "{\"protocol\":" + BridgeProtocol.Version + ",\"buildId\":" + Quote(BuildId) +
+                             ",\"capabilities\":[\"bridge.v1\",\"step.v1\"]}";
+            Emit("bridge.hello", payload);
+        }
+
+        private void OnStateQuery(BridgeEnvelope envelope)
+        {
+            StepDirector director = StepDirector.Exists ? StepDirector.Instance : null;
+            string clipId = director != null ? director.ClipId : null;
+            string stepId = director != null ? director.CurrentDisplayId : null;
+            string phase = string.IsNullOrEmpty(clipId) ? "idle" : "session";
+
+            // 载荷逐字来自 contracts/bridge.json：phase / playing / clipId? / stepId? / bridge。
+            Emit("state.snapshot",
+                "{\"phase\":" + Quote(phase) + ",\"playing\":" + (Application.isPlaying ? "true" : "false") +
+                ",\"clipId\":" + Quote(clipId) + ",\"stepId\":" + Quote(stepId) +
+                ",\"bridge\":" + _stats.ToJson() + "}");
+        }
+
+        private void OnAppPause(BridgeEnvelope envelope)
+        {
+            bool paused;
+            if (!BridgeProtocol.TryReadBool(envelope.PayloadJson, "paused", out paused))
+            {
+                Reply(envelope, false, "bad_param", "paused 必须是 bool");
+                return;
+            }
+
+            _paused = paused;
+            Time.timeScale = paused ? 0f : 1f;
+
+            // 幂等期望值：不回上行（页面在 boot.ready 后会补发一次）。
+            Log.Info("[Bridge] app.pause { paused=" + paused + " }");
+        }
+
+        private void OnTaskStart(BridgeEnvelope envelope)
+        {
+            // 任务层属 G1；未接入前如实回 not_ready，不假装启动。
+            Reply(envelope, false, "not_ready", "任务层尚未接入（G1）");
+        }
+
+        /// <summary>本端构建标识（握手用）：版本号 + 构建 GUID 前 8 位。</summary>
+        private static string BuildId
+        {
+            get
+            {
+                string guid = Application.buildGUID;
+                if (string.IsNullOrEmpty(guid))
+                    return Application.version;
+
+                return Application.version + "+" + (guid.Length > 8 ? guid.Substring(0, 8) : guid);
+            }
         }
 
         private static string ResolveLogPath()

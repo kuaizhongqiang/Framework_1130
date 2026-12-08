@@ -1,0 +1,38 @@
+/* Product-only styles. Design tokens and components come from @ds (ui-mockups).
+   Ownership: web-ui. Rules must use var(--*) and never hardcode colors. */
+
+.fw-stage {
+  position: fixed;
+  inset: 0;
+  background: var(--stage-bg, var(--bg));
+  z-index: 0;
+}
+
+#unity-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fw-view {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fs-12, 12px);
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--fg);
+}
+
+.fw-title {
+  font-family: var(--font-display, inherit);
+  font-size: var(--fs-28, 28px);
+  font-weight: var(--fw-600, 600);
+}
+
+.fw-code {
+  font-family: var(--font-num, monospace);
+  color: var(--danger);
+}

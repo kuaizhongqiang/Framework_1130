@@ -177,7 +177,15 @@ StepBinder.Bind(clipId, container) → StepBindingResult { Processes, Units, Pro
 
 整体包在 `UNITY_EDITOR || DEVELOPMENT_BUILD` 内，发布包不编译。
 
-### 8.3 演示覆盖层（`Commen/Steps/StepDebugOverlay.cs`）
+### 8.3 演示覆盖层（已移除，`D-20261208-02`）
+
+`StepDebugOverlay.cs` 已删除。原因：该类整体包在 `UNITY_EDITOR || DEVELOPMENT_BUILD`，发布包不编译；但场景仍序列化着该组件，WebGL 发布包加载时会报 `A scripted object ... has a different serialization layout (Read 32 bytes but expected 44 bytes)` 并跳过组件（浏览器控制台必现）。
+
+替代能力已足够：调试热键 `StepDebugHotkeys`（见下）+ CLI（`step.next` / `step.jump` / `state.query`）覆盖「当前步 / 推进 / 跳转」，不再需要 Unity 内 IMGUI 面板。
+
+以下为移除前的历史描述，仅作追溯（不再对应任何代码）：
+
+`02_MainContent/ContentRoot` 上曾挂 `StepDebugOverlay`（IMGUI），Play 时左上角显示：
 
 `02_MainContent/ContentRoot` 上挂 `StepDebugOverlay`（IMGUI），Play 时左上角显示：
 

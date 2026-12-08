@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  IL2CPP 裁剪保留：桥靠名字查找（SendMessage / jslib），被裁掉时表现为「页面发什么都没反应」。
+  契约：contracts/bridge.json bridgeNames；design/bridge.md §2。
+-->
+<linker>
+  <assembly fullname="Framework.Commen">
+    <type fullname="Framework.Common.Bridge.BridgeReceiver" preserve="all" />
+    <type fullname="Framework.Common.Bridge.BridgeEmit" preserve="all" />
+    <type fullname="Framework.Common.Managers.ConnectionManager" preserve="all" />
+    <type fullname="Framework.Common.Managers.StepDirector" preserve="all" />
+  </assembly>
+</linker>
