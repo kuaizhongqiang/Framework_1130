@@ -11,6 +11,7 @@ import { resolveModel } from './model/resolve.mjs';
 import { ASSISTANT_ERROR_CODES, SSE_EVENTS, TOOL_NAMES } from './schema/assistant.gen.mjs';
 import { createSessionStore, isSessionId } from './session.mjs';
 import { createSseWriter } from './sse.mjs';
+import { createKnowledge } from './knowledge.mjs';
 import { createCliClient } from './tools/cli.mjs';
 import { createServerExecutors } from './tools/executors.mjs';
 import { createTurnRunner, visibleTools } from './turn.mjs';
@@ -129,7 +130,8 @@ export function createAssistantServer({
   const adapter = resolved.model ?? (devFake ? createFakeModel() : null);
   const modelSource = model ? 'injected' : resolved.model ? 'provider' : adapter ? 'fake' : null;
   const cli = createCliClient({ env, fetchImpl: cliFetchImpl });
-  const executors = createServerExecutors({ cli });
+  const knowledge = createKnowledge({ config, baseDir: dirname(config.configPath ?? process.cwd()) });
+  const executors = createServerExecutors({ cli, knowledge });
   const runner = createTurnRunner({ sessions, model: adapter, config, executors, limits: config.limits });
 
   // /v1/health must stay cheap: probe the CLI service at most once per 5s.
@@ -153,7 +155,7 @@ export function createAssistantServer({
     modelSource,
     modelDetail: resolved.model ? null : resolved.detail ?? null,
     knowledge: {
-      roots: config.knowledge.roots.map((root) => ({ id: root.id, fileCount: 0 })),
+      roots: knowledge.roots(),
       builtAt: null,
       rejected: config.knowledge.rejectedRoots,
     },
@@ -283,6 +285,36 @@ export function createAssistantServer({
       }
       const accepted = runner.submitToolResult(turnId, callId, body);
       sendJson(response, accepted ? 200 : 409, { turnId, callId, accepted });
+    },
+
+    'knowledge.search': async (request, response) => {
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (error) {
+        sendJson(response, 400, { code: 'bad_param', message: String(error.message) });
+        return;
+      }
+      try {
+        sendJson(response, 200, knowledge.search({ query: body?.query, root: body?.root }));
+      } catch (error) {
+        const code = error?.code ?? 'exception';
+        sendJson(response, code === 'assistant.kb_miss' ? 404 : 400, {
+          code,
+          message: String(error?.message ?? error).slice(0, 160),
+        });
+      }
+    },
+
+    'knowledge.tree': (_request, response, _params, url) => {
+      const root = url.searchParams.get('root') ?? undefined;
+      try {
+        const payload = { roots: knowledge.roots() };
+        if (root) payload.entries = knowledge.list({ root }).entries;
+        sendJson(response, 200, payload);
+      } catch (error) {
+        sendJson(response, 400, { code: error?.code ?? 'exception', message: String(error?.message ?? error).slice(0, 160) });
+      }
     },
 
     'chat.cancel': async (request, response) => {

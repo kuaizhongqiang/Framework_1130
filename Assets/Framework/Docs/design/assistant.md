@@ -156,13 +156,14 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - **责任划分**：内容由编辑者写；框架只做**路径管理 + 文件级检索**，不规定格式、不替编辑者写文案。
 - **资产根**：`config.knowledge.roots[] = {id, path, include[], maxFileBytes}`；启动解析绝对路径，`/v1/health` 只回 `id + fileCount`。
 - **默认根**：仓库根 `knowledge/`（开发默认）；发布态由配置指向外部目录。
-- **默认禁止作根**：`Docs/`、`contracts/`、`Assets/`、`.plastic/`、`Library/`（启动校验，命中即红）。
+- **默认禁止作根**：`Docs/`、`contracts/`、`Assets/`、`.plastic/`、`Library/`（启动校验，命中即红）。判定只看路径**末尾两段**（临时目录里也可能有 `temp`，整段匹配会误杀开发/测试环境）；根内遍历与读取都不跟随逃逸链接。
 - **三个工具**：
   - `kb.list`：列相对路径 + 字节 + mtime，≤200 项。
   - `kb.search`：空格分词 AND、大小写不敏感；先文件名后内容；返回 `{path, line, snippet}`，top3、总 ≤6 KB、每文件最多 1 条。
-  - `kb.read`：按字节偏移读片段，≤8 KB/次，二进制拒绝。
+  - `kb.read`：按字节偏移读片段，≤8 KB/次，二进制拒绝；契约里没有 `root` 参数，实现按根顺序探测（先命中先返回）。
 - **不做索引**：语料小，直接扫描 + 60s 内存清单缓存；不建向量、不做正则/glob、只读 UTF-8。
 - **安全五例**（单测必覆盖）：路径穿越、符号链接逃逸、扩展名绕过、大文件/二进制、绝对路径外泄（SSE 与日志断言无 `[A-Za-z]:\\`）→ 一律 `assistant.kb_denied`。
+- **实现落点**：`assistant/src/knowledge.mjs`（根注册 + 扫描缓存 60s + 三工具）与 `assistant/src/tools/executors.mjs`（工具包装）；`POST /v1/knowledge/search`、`GET /v1/knowledge/tree` 复用同一实例。`kb.list` 最多 200 项、`kb.search` top3 且每文件 1 条（文件名命中权重 5，正文按词频累计）、落盘总量受 `maxSnippetBytes` 约束。
 - **样例与规则**（不门禁）：`knowledge/README.md` 给 5 条写法建议（一文件一主题、首行标题、关键词前置、短句短段、文件名=主题）；`knowledge/_example.md` 给可照抄样例；`node assistant/scripts/lint-knowledge.mjs` 只警告并 exit 0。
 - **引用**：`sources: [{root, path, line}]`（相对路径）；零命中回 `assistant.kb_miss`。
 
@@ -219,6 +220,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P1 2026-12-08 完成：会话 JSONL 只追加（seq / 分页 / 用量 / 删除）、SSE 分帧、假模型回显、回合取消与超时、工具调用占位（`assistant.tool_unknown`）；`assistant/test` 16 例全绿。
 - P2 2026-12-08 完成：OpenAI 兼容适配器（流式 SSE、`tool_calls` 增量合并、image 块原样透传、缺失 usage 时按字符估算并标 `estimated`）；错误映射 `auth_failed` / `rate_limited`（带 `retryAfterMs`）/ `upstream_error`；协议枚举在解析期拒绝；`resolveModel` 不回退到别的 provider。测试改为 27 例（去掉被误当测试的辅助文件），全部本地 mock 网关，不联网。
 - P3 2026-12-08 完成：契约补 `description` / `parameters`（门禁校验非空与 `type: object`）；生成 `MODEL_TOOLS` 供 provider；回合改为多步（`maxSteps` 上限），`exec: client` 挂起等页面回填（`/v1/chat/tool-result` 幂等，重复/过期回 409），`exec: server` 暂回 `exception`；工具链以 OpenAI 形状原样回放（assistant `tool_calls` + `tool` 消息，I4）；超时预算取「工具声明」与「`limits.toolTimeoutMs` 上限」的较小值；`vision.enabled` 关闭时工具不下发（health `toolsVisible` 15/16）。32 例全绿。
+- P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，末尾两段禁目录校验）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 
 ## 12 扩展流程（新增一条工具 / 事件 / 端点）

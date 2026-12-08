@@ -61,10 +61,14 @@ function merge(defaults, patch) {
   return out;
 }
 
-/** True when a knowledge root points at a directory the assistant must not read. */
+/**
+ * True when a knowledge root points at a directory the assistant must not read.
+ * Only the last two segments are examined: roots may live under temp dirs, but
+ * `Docs` / `Assets` / `contracts` / `Library` must never become asset roots.
+ */
 export function isBannedKnowledgeRoot(path) {
-  const normalized = String(path ?? '').split('\\').join('/').toLowerCase();
-  return BANNED_KNOWLEDGE_ROOTS.some((name) => normalized.split('/').includes(name));
+  const tail = String(path ?? '').split(/[\\/]/).filter(Boolean).slice(-2).map((part) => part.toLowerCase());
+  return BANNED_KNOWLEDGE_ROOTS.some((name) => tail.includes(name));
 }
 
 /**
