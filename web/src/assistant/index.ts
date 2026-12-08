@@ -18,7 +18,6 @@ export interface AssistantWiringOptions {
   sendCommand(type: string, payload: Record<string, unknown>, timeoutMs?: number): Promise<{ ok: boolean; code: string; message: string }>;
 }
 
-const VISION_KEY = 'assistant.vision';
 const VOICE_KEY = 'assistant.voice';
 
 function readFlag(key: string, fallback: boolean): boolean {
@@ -38,21 +37,48 @@ function writeFlag(key: string, value: boolean): void {
   }
 }
 
-/** Collect a small, readable control tree for ui.snapshot (no outerHTML). */
-function snapshotControls(viewRoot: HTMLElement): Array<{ role: string; name: string }> {
-  const nodes: Array<{ role: string; name: string }> = [];
+/**
+ * Collect a compact control tree for ui.snapshot (no outerHTML).
+ * `summary` keeps role/name only; `full` adds value/state; both are bounded by node count
+ * and serialized bytes so a huge page cannot blow the model budget (issue #50).
+ */
+function snapshotControls(
+  viewRoot: HTMLElement,
+  detail: 'summary' | 'full' = 'summary',
+): { nodes: Array<Record<string, string>>; truncated: boolean } {
+  const nodes: Array<Record<string, string>> = [];
+  const maxNodes = detail === 'full' ? 120 : 40;
+  const maxBytes = 8192;
+  let bytes = 0;
+  let truncated = false;
+
   const elements = viewRoot.querySelectorAll<HTMLElement>('button, a, input, textarea, select, [role]');
   for (const element of elements) {
-    if (nodes.length >= 40) break;
+    if (nodes.length >= maxNodes || bytes >= maxBytes) {
+      truncated = true;
+      break;
+    }
     const role = element.getAttribute('role') ?? element.tagName.toLowerCase();
-    const label =
+    const name =
       element.getAttribute('aria-label') ??
       (element as HTMLInputElement).placeholder ??
       (element.textContent ?? '').trim().slice(0, 40);
-    if (!label) continue;
-    nodes.push({ role, name: label });
+    if (!name) continue;
+
+    const node: Record<string, string> = { role, name };
+    if (detail === 'full') {
+      const field = element as HTMLInputElement;
+      if (typeof field.value === 'string' && field.value) node.value = field.value.slice(0, 80);
+      const state = [element.hasAttribute('disabled') ? 'disabled' : '', element.getAttribute('aria-pressed') === 'true' ? 'pressed' : '']
+        .filter(Boolean)
+        .join(',');
+      if (state) node.state = state;
+    }
+    bytes += JSON.stringify(node).length;
+    nodes.push(node);
   }
-  return nodes;
+
+  return { nodes, truncated };
 }
 
 export function mountAssistant(options: AssistantWiringOptions): AssistantPanel {
@@ -63,14 +89,12 @@ export function mountAssistant(options: AssistantWiringOptions): AssistantPanel 
     navigate: (view) => options.navigate(view),
     getState: () => options.state() as unknown as Record<string, unknown>,
     bridge: () => options.bridge(),
-    snapshot: () => snapshotControls(options.viewRoot),
+    snapshot: (_view, detail) => snapshotControls(options.viewRoot, detail),
     sendCommand: async (type, payload): Promise<ToolCommandResult> => {
       const result = await options.sendCommand(type, payload);
       return { ok: result.ok, code: result.code, value: { ok: result.ok, code: result.code, message: result.message } };
     },
     capture: () => captureCanvas(options.canvas),
-    visionEnabled: () => readFlag(VISION_KEY, false),
-    setVisionEnabled: (value) => writeFlag(VISION_KEY, value),
     voiceEnabled: () => readFlag(VOICE_KEY, false),
     setVoiceEnabled: (value) => writeFlag(VOICE_KEY, value),
   });

@@ -3,10 +3,12 @@
 // result submitted back) or on the server (`exec: server`); the model-visible tool set is a
 // fixed union minus configuration-gated tools (design/assistant.md I3 + §5).
 import { randomUUID } from 'node:crypto';
+import { activeModel } from './config.mjs';
 import { contextMessage } from './context.mjs';
 import { systemMessage } from './prompt.mjs';
 import { visibleTools } from './request.mjs';
 import { TOOLS_BY_NAME } from './schema/assistant.gen.mjs';
+import { contextBudget, estimateTokens } from './tokens.mjs';
 import { RUNTIME_WRITERS } from './tools/executors.mjs';
 
 const DEFAULT_LIMITS = { turnTimeoutMs: 90000, toolTimeoutMs: 10000, maxSteps: 8, maxTurns: 40 };
@@ -138,6 +140,7 @@ export function createTurnRunner({
     const signal = turn.controller.signal;
     let output = '';
     let lastHadTool = false;
+    let windowShifted = false;
     let finishReason = 'stop';
     const usageEvents = [];
     const sources = [];
@@ -148,8 +151,9 @@ export function createTurnRunner({
       while (!signal.aborted) {
         steps += 1;
         if (steps > limits.maxSteps) {
+          // Step budget is not a context window: use its own code (issue #44).
           finishReason = 'tool-error';
-          writer.write('error', { code: 'assistant.context_overflow', message: `max steps (${limits.maxSteps}) exceeded` });
+          writer.write('error', { code: 'assistant.step_limit', message: `max steps (${limits.maxSteps}) exceeded` });
           break;
         }
 
@@ -162,7 +166,22 @@ export function createTurnRunner({
           ],
         }));
         // Stable prefix: system prompt first, then the append-only history, then this turn's images.
-        const messages = [systemMessage(), ...sessions.history(sessionId), ...images];
+        const window = sessions.window(sessionId);
+        if (window.shifted) windowShifted = true;
+        const messages = [systemMessage(), ...window.messages, ...images];
+
+        // Preflight: refuse to send a request the provider will reject with a raw 400.
+        const tokenBudget = contextBudget(activeModel(config)?.model ?? null);
+        const estimated = estimateTokens(messages);
+        if (estimated > tokenBudget) {
+          finishReason = 'error';
+          writer.write('error', {
+            code: 'assistant.context_overflow',
+            message: `context ~${estimated} tokens exceeds budget ${tokenBudget}; start a new session`,
+          });
+          break;
+        }
+
         let call = null;
         let stepText = '';
         let stepReasoning = '';
@@ -334,7 +353,7 @@ export function createTurnRunner({
       { in: 0, out: 0 },
     );
 
-    writer.write('message.done', { finishReason, usage: totals, sources });
+    writer.write('message.done', { finishReason, usage: totals, sources, ...(windowShifted ? { windowShifted: true } : {}) });
     writer.end();
     return { turnId, finishReason, text: output };
   }

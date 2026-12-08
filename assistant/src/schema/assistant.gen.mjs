@@ -443,6 +443,7 @@ export const ASSISTANT_ERROR_CODES = [
   "assistant.upstream_error",
   "assistant.protocol_unsupported",
   "assistant.context_overflow",
+  "assistant.step_limit",
   "assistant.cancelled",
   "assistant.tool_unknown",
   "assistant.tool_not_permitted",
@@ -462,6 +463,12 @@ export const ENDPOINTS = [
     "method": "GET",
     "path": "/v1/health",
     "purpose": "readiness + provider/model/knowledge/tools/cli/vision/voice summary"
+  },
+  {
+    "id": "settings.update",
+    "method": "POST",
+    "path": "/v1/settings",
+    "purpose": "runtime settings (vision toggle) — the single source of truth for ui.screenshot permission"
   },
   {
     "id": "session.create",

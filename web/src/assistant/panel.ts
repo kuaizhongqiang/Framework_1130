@@ -9,6 +9,7 @@ import {
   fetchUsage,
   postToolResult,
   streamChat,
+  updateVision,
   type AssistantFrame,
 } from './client';
 import { withDeadline } from './deadline';
@@ -23,11 +24,10 @@ export interface PanelOptions {
   getState(): Record<string, unknown>;
   /** Whether the Unity bridge is mounted right now (goes into `[context] bridge=`). */
   bridge(): boolean;
-  snapshot(view: string): Array<{ role: string; name: string }>;
+  snapshot(view: string, detail: 'summary' | 'full'): { nodes: Array<Record<string, string>>; truncated: boolean };
   sendCommand(type: string, payload: Record<string, unknown>): Promise<ToolCommandResult>;
   capture(): Promise<Shot>;
-  visionEnabled(): boolean;
-  setVisionEnabled(value: boolean): void;
+  /** User preference only; the screenshot permission itself lives on the server (#39). */
   voiceEnabled(): boolean;
   setVoiceEnabled(value: boolean): void;
 }
@@ -51,6 +51,7 @@ const HTML = `
       <span class="ai-dot" data-on="false"></span>
       <span class="ai-title">运行时助手</span>
       <span class="ai-tag" data-tools>工具</span>
+      <button class="ai-min" type="button" data-new aria-label="新会话">新会话</button>
       <button class="ai-min" type="button" aria-label="收起">收起</button>
     </header>
     <div class="ai-body" aria-live="polite"></div>
@@ -89,6 +90,9 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
   const allowSession = new Set<string>();
   /** null = unknown (before health); false disables the voice toggle. */
   let voiceAvailable: boolean | null = null;
+  /** Server-side permission, mirrored here for the toggle label and the executor gate. */
+  let visionOn = false;
+  let visionAvailable: boolean | null = null;
   let sessionId: string | null = null;
   let busy = false;
   let abort: AbortController | null = null;
@@ -289,10 +293,10 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     views: () => options.getViews(),
     navigate: (view: string) => options.navigate(view),
     state: () => options.getState(),
-    snapshot: (view: string) => options.snapshot(view),
+    snapshot: (view: string, detail: 'summary' | 'full') => options.snapshot(view, detail),
     sendCommand: (type: string, payload: Record<string, unknown>) => options.sendCommand(type, payload),
     capture: () => options.capture(),
-    visionEnabled: () => options.visionEnabled(),
+    visionEnabled: () => visionOn,
   };
 
   const onFrame = (frame: AssistantFrame) => {
@@ -365,6 +369,7 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
           .slice(0, 5)
           .map((entry) => `knowledge/${String(entry.path)}:${Number(entry.line ?? 0)}`);
         if (cites.length) addLine('ai-note', `依据：${cites.join(' · ')}`);
+        if (frame.data.windowShifted === true) addLine('ai-note', '上下文已裁剪到最近若干轮，建议点「新会话」以保持缓存命中');
         if (reason === 'cancelled') addLine('ai-note', '已停止');
         if (options.voiceEnabled() && botText.trim()) {
           void speaker.speak(botText).catch((error: unknown) => {
@@ -476,6 +481,8 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
           setDot(health.ok ? 'ready' : 'down');
           toolsTag.textContent = `${health.toolsVisible}/${health.tools ?? health.toolsVisible}`;
           voiceAvailable = Boolean(health.voice?.supported);
+          visionOn = Boolean(health.vision?.enabled);
+          visionAvailable = Boolean(health.vision?.supported);
           syncToggles();
         })
         .catch((error: unknown) => {
@@ -508,16 +515,32 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     }
   };
 
+  /** Drop the current session and every "allow this web instance" grant (issue #45). */
+  const newSession = () => {
+    if (busy) return;
+    sessionId = null;
+    allowSession.clear();
+    speaker.cancel();
+    body.replaceChildren();
+    const intro = document.createElement('div');
+    intro.className = 'ai-msg ai-msg--bot ai-empty';
+    intro.textContent = '新会话已开始：历史与「本页面实例允许」都已清空。';
+    body.append(intro);
+    input.value = '';
+    input.focus();
+  };
+
   const syncToggles = () => {
     const voice = options.voiceEnabled();
     voiceButton.textContent = voice ? '语音 开' : '语音 关';
     voiceButton.dataset.on = String(voice);
     voiceButton.setAttribute('aria-pressed', String(voice));
     voiceButton.disabled = !speaker.supported() || voiceAvailable === false;
-    const vision = options.visionEnabled();
-    visionButton.textContent = vision ? '截图 开' : '截图 关';
-    visionButton.dataset.on = String(vision);
-    visionButton.setAttribute('aria-pressed', String(vision));
+    visionButton.textContent = visionOn ? '截图 开' : '截图 关';
+    visionButton.dataset.on = String(visionOn);
+    visionButton.setAttribute('aria-pressed', String(visionOn));
+    // The toggle is a server setting; if the model cannot read images it stays read-only.
+    visionButton.disabled = visionAvailable === false;
   };
 
   const onKeydown = (event: KeyboardEvent) => {
@@ -532,7 +555,8 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
   };
 
   pill.addEventListener('click', () => open(true));
-  root.querySelector('.ai-min')?.addEventListener('click', () => open(false));
+  root.querySelector('.ai-min[aria-label="收起"]')?.addEventListener('click', () => open(false));
+  root.querySelector('[data-new]')?.addEventListener('click', () => newSession());
   sendButton.addEventListener('click', () => {
     const text = input.value;
     input.value = '';
@@ -552,8 +576,22 @@ export function createAssistantPanel(options: PanelOptions): AssistantPanel {
     syncToggles();
   });
   visionButton.addEventListener('click', () => {
-    options.setVisionEnabled(!options.visionEnabled());
-    syncToggles();
+    if (visionButton.disabled) return;
+    const next = !visionOn;
+    visionButton.disabled = true;
+    void updateVision(next, options.base)
+      .then((result) => {
+        visionOn = result.vision.enabled;
+        visionAvailable = Boolean(result.vision.supported);
+        toolsTag.textContent = `${result.toolsVisible}/${toolsTag.textContent?.split('/')[1] ?? result.toolsVisible}`;
+      })
+      .catch((error: unknown) => {
+        addError(error instanceof AssistantError ? error.code : 'assistant.upstream_error', '截图开关保存失败');
+      })
+      .finally(() => {
+        visionButton.disabled = visionAvailable === false;
+        syncToggles();
+      });
   });
 
   return {

@@ -13,7 +13,10 @@ function makeHost(overrides: Partial<ClientToolHost> = {}): ClientToolHost & { n
       navigated.push(view);
     },
     state: () => ({ status: 'ready', bridge: true }),
-    snapshot: () => [{ role: 'button', name: '开始' }],
+    snapshot: (_view: string, detail: 'summary' | 'full') => ({
+      nodes: detail === 'full' ? [{ role: 'button', name: '开始', state: 'disabled' }] : [{ role: 'button', name: '开始' }],
+      truncated: false,
+    }),
     sendCommand: async (type: string) => {
       commands.push(type);
       return { ok: true, code: 'ok', value: { ok: true, code: 'ok' } };
@@ -77,8 +80,21 @@ describe('executeClientTool', () => {
     expect(result.code).toBe('assistant.tool_unknown');
   });
 
-  it('returns a readable snapshot for ui.snapshot', async () => {
-    const result = await executeClientTool('ui.snapshot', { detail: 'summary' }, makeHost());
-    expect(result.value).toEqual({ view: 'home', nodes: [{ role: 'button', name: '开始' }], truncated: false });
+  it('honours ui.snapshot detail and passes truncated through', async () => {
+    const summary = await executeClientTool('ui.snapshot', { detail: 'summary' }, makeHost());
+    expect(summary.value).toEqual({ view: 'home', nodes: [{ role: 'button', name: '开始' }], truncated: false });
+
+    const full = await executeClientTool('ui.snapshot', { detail: 'full' }, makeHost());
+    expect(full.value).toEqual({
+      view: 'home',
+      nodes: [{ role: 'button', name: '开始', state: 'disabled' }],
+      truncated: false,
+    });
+
+    const clipped = makeHost({
+      snapshot: () => ({ nodes: [{ role: 'button', name: '只有一项' }], truncated: true }),
+    });
+    const result = await executeClientTool('ui.snapshot', {}, clipped);
+    expect(result.value).toMatchObject({ truncated: true });
   });
 });

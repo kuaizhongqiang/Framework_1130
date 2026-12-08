@@ -34,6 +34,7 @@
 | 方法 | 路径 | 作用 | 备注 |
 |---|---|---|---|
 | GET | `/v1/health` | 就绪与摘要 | `{ok, provider, model, knowledge:{roots:[{id,fileCount}],builtAt}, tools:n, cli, vision:{enabled,supported}, voice:{supported}}` |
+| POST | `/v1/settings` | 运行期设置 | 目前只有 `{visionEnabled:boolean}`；返回 `{vision, toolsVisible, cachePolicyVersion}`，是截图权限的唯一真源 |
 | POST | `/v1/session` | 新建会话 | 回 `{sessionId, createdAt}` |
 | GET | `/v1/session/:id` | 读历史 | 分页 `?before=<seq>&limit=<n>` |
 | GET | `/v1/session/:id/usage` | 该会话累计用量 | 含 `cacheHit` / `cacheMiss` |
@@ -105,8 +106,8 @@
 ### 5.2 权限（auto / ask + 三态）
 
 - `auto`：直通，仍写事件（可回放审计）。
-- `ask`：页面弹确认，三态 **允许一次 / 本会话允许 / 拒绝**；拒绝回 `permission_denied`，模型不得重试同一动作。
-- 「本会话允许」作用域 = **工具名 + 会话**，不按参数放宽；写 `allow` 事件落 JSONL，会话结束失效。
+- `ask`：页面弹确认，三态 **允许一次 / 本页面实例允许 / 拒绝**；拒绝回 `permission_denied`，模型不得重试同一动作。
+- 「本页面实例允许」作用域 = **工具名 + 当前 web 实例**（一个标签页里的面板生命周期）：只存在于页面内存，**不写 JSONL、不跨刷新继承**；点「新会话」或刷新页面即失效并重新弹确认（`Q-AS-18` 与 issue #45 的口径）。
 - 判定在**执行侧**（client 在页面、server 在服务端）；模型自称已获准无效。
 - `exec: server` 且 `policy: ask`（如 `cli.command`）：先发 `tool.call` 等页面回填，**页面批准后**服务端才真正执行，并把执行结果作为唯一一次 `tool.result` 返回；页面不批 → 服务端不执行、不回 CLI。
 
@@ -138,7 +139,9 @@ CLI 连的是**本机 Unity 实例**（Editor Play / standalone），不是页�
 
 ### 5.4 工具定义字段
 
-`name` / `description`（**必填**，门禁校验非空）/ `parameters`（**必填** JSON Schema，`type: object`）/ `output`（**必填** JSON Schema）/ `exec` / `policy` / `timeoutMs` / `present`（纯函数 `args → {kind:'card', title, fields}`，供 UI 与回放）。
+`name` / `description`（**必填**，门禁校验非空）/ `parameters`（**必填** JSON Schema，`type: object`）/ `output`（**必填** JSON Schema）/ `exec` / `policy` / `timeoutMs`。
+
+**卡片渲染归页面**：工具卡片由页面按 `name + args` 自渲染（`ai-tool` 组件），契约里不再要求 `present` 纯函数，`tool.call.present` 与 `tool.result.presentation` 是**可选**透传位（为将来服务端想定卡片时预留，当前不产出）——这是 issue #50 的口径修正。
 
 模型只看到 `name` / `description` / `parameters`（生成物 `MODEL_TOOLS`）；`exec` / `policy` / `timeoutMs` / `output` 只留在服务端，绝不进模型请求。
 
@@ -180,6 +183,16 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - 检索结果作为 `tool` 消息进入历史（符合 I4）。
 - 图片作为 user 消息的 `image_url` 块追加（§8），默认保留在历史。
 
+### 6.5 窗口与预算（P10.5，issue #44）
+
+| 关注点 | 口径 |
+|---|---|
+| token 估算 | `assistant/src/tokens.mjs`：CJK 按 1.5/字、其他按 1/4 字、图片块按 512、每条消息 4 起步；**保守高估**，只用于开轮前判断 |
+| 预算 | `contextBudget = contextWindow - maxOutput`（下限 1024）；模型未声明 `contextWindow` 时按 131072 |
+| 超窗 | 开轮前估算 > 预算 → `assistant.context_overflow`，**不发 provider 请求**，提示开新会话 |
+| 步数上限 | 独立错误码 `assistant.step_limit`（不再借用 `context_overflow`），`finishReason: tool-error` |
+| 窗口后移 | `session.window()` 返回 `{messages, shifted}`；`shifted` 时 `message.done.windowShifted = true`，页面提示「建议开新会话」——不再静默丢缓存 |
+
 ### 6.4 实现落点（P6）
 
 | 关注点 | 落点 | 口径 |
@@ -215,7 +228,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 | `ui.snapshot` | 结构化文本树（`role/name/value/state`，节点与字节双上限） | 读界面结构 | auto |
 | `ui.screenshot` | JPEG（长边 ≤1280、q0.7、≤300 KB）data URL | 读画面 | `vision.enabled` 全局 toggle |
 
-- **toggle 即权限**：关闭（默认）→ 不进 `tools`、不进能力清单、调用回 `assistant.tool_not_permitted`；开启 → 会话内免逐次确认，面板常显状态。toggle 变化使 `cachePolicyVersion` 自增（一次性重建缓存）。
+- **toggle 即权限，且只有一处**：面板开关调用 `POST /v1/settings` 写服务端 `vision.enabled`，页面不再自己存一份（`localStorage` 已删）。关闭（默认）→ 不进 `tools`、不进能力清单、调用回 `assistant.tool_not_permitted`；开启 → 会话内免逐次确认，面板常显状态。toggle 变化使 `cachePolicyVersion` 自增（一次性重建缓存）。
 - **采集降级链**：Electron 主进程 `capturePage()` → 浏览器 `canvas.captureStream()` → `canvas.toDataURL()`（需 `preserveDrawingBuffer`）→ 全失败 `assistant.image_unavailable` 并降级到 `ui.snapshot`。Unity 不改、不出包。
 - **模型侧**：仅当 `models[].input` 含 `image` 才截图，否则 `assistant.image_unsupported`（省一次截图）；图片以 `image_url` data URL 追加在尾部。
 - **隐私**：不落盘、日志不含 base64、`image.taken` 只回 `{bytes,width,height}`。
@@ -285,6 +298,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 - P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，任一路径段禁目录校验，P10.4 收紧）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
+- P10.5 2026-12-08 剩余四条评审 issue 收口：① 截图开关单轨——新增 `POST /v1/settings`，面板开关写服务端、删本地 `localStorage` 权威（#39）；② 上下文预算——新增 `tokens.mjs` 保守估算，开轮预检超窗回 `context_overflow` 且不发请求，步数上限改用 `assistant.step_limit`，`session.window()` 暴露 `shifted` 并由 `message.done.windowShifted` 上报（#44）；③ 面板加「新会话」按钮，「本页面实例允许」改为页面实例级并写明不落盘、不跨刷新（#45）；④ `present` 降为可选（页面按 `name+args` 自渲染）；`ui.snapshot` 实现 `detail`/`value`/`state` 与节点+字节双上限、`truncated` 真实值；health 的 `builtAt` 改为真实扫描时间（#50）。
 - P10.4 2026-12-08 评审整改（GitHub #39 之外的一批）：① `Host` 必须 loopback、无 Origin 显式视为本机进程（#52）；② 密钥不再进 config，按 `providers.*.apiKeyEnv` 读环境（#47）；③ env 派生 provider 默认 `input:['text']`，`ASSISTANT_INPUT` 才加 `image`；无图能力的模型调 `ui.screenshot` 由服务端直接回 `image_unsupported` 且页面不执行（#46）；④ 工具步文本不再重复写进会话日志（#40）；⑤ `message.done.sources` 汇总 `kb.*` 命中（相对路径、去重、≤10 条）（#42）；⑥ 实现 `image.taken`（只含元信息，页面卡片显示尺寸/体积）（#41）；⑦ 禁目录改为**任一路径段**命中且只有一份实现（#49）；⑧ 门禁补三条负例（事件未发出 / 禁目录根 / 页面工具缺实现）并把 `registries.webTools` 指向 `executor.ts`（#48）；⑨ 页面超时回报 `value.unknown` 并在提示词写明「timeout 禁止自动重试」（#53）；⑩ 页面把 `bridge` 真实状态随 `POST /v1/chat` 上送，`[context] bridge=` 不再恒为 off（#43）。
 - P10.3 2026-12-08 语音换成 DeepSeek 官方 TTS（`POST /v1/tools/tts`，`stella`/`tide`，wav，`filter_markdown`）。新增代理端点 `POST /v1/voice/speak`（密钥只在服务端，页面拿 `audio/wav` blob）；`voice.enabled` 语义改为**服务端能力开关**（默认开），面板开关只决定是否朗读；文本清洗支持句中引用，超 400 字按句截断。错误映射：400→`voice_rejected`、429→`rate_limited`、401/403→`auth_failed`、503/504→`upstream_error`。实测：真实 key 1.1s 返回 284 KB RIFF/WAVE；面板开关后回答触发 `/v1/voice/speak` 200 且无错误行。80 + 37 例全绿。
 - P10.1 2026-12-08 真机联调（DeepSeek `deepseek-flash`，四轮）：发现并修掉两个只有真实端点才会暴露的问题。① provider 拒绝带点号的函数名（400 `Invalid 'tools[0].function.name'`）→ 出站统一 `toWireName`，入站 `fromWireName` 映射回契约名；② thinking 模式下带 `tool_calls` 的 assistant 消息必须回传 `reasoning_content`（否则 400）→ 适配器收集、回合落 `reasoning`、历史回放并**不进 SSE**。联调结果：两轮问答命中前缀缓存（`cacheHit` 1536/1723），`ui.snapshot` 与 `kb.list/search/read` 链路在真实模型下跑通，引用带相对路径与行号（`_example.md:22`）。74 例全绿。
@@ -298,7 +312,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 
 | 项 | 当前值 |
 |---|---|
-| 用例 | `cd assistant; node --test` → **88 例**；`cd web; npm run test` → 37 例；`cd desktop; npm run test` → 13 例 |
+| 用例 | `cd assistant; node --test` → **94 例**；`cd web; npm run test` → 37 例；`cd desktop; npm run test` → 13 例 |
 | 门禁 | `node .github/scripts/check.mjs` 全绿（含 assistant 自检 12 类负例） |
 | 端点 | 12 个（含 `POST /v1/voice/speak`） |
 | 工具 | 16 个（`vision.enabled=false` 时模型可见 15 个） |

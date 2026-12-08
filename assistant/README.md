@@ -13,7 +13,7 @@ node assistant/scripts/gen.mjs            # 契约 -> 生成物（不改手写�
 node assistant/scripts/gen.mjs --check    # 只校验生成物是否最新
 node .github/scripts/check-assistant.mjs  # 四方门禁（契约 / 生成物 / 注册表 / 路由）
 node assistant/dev.mjs --port 8787        # 开发态服务（生产不用这个端口）
-cd assistant; node --test                 # 88 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具 / CLI / 知识 / 上下文缓存 / 用量 / 语音 / 评审回归
+cd assistant; node --test                 # 94 例：SSE / 会话 / 对话 / 取消 / 适配器 / provider / 工具 / CLI / 知识 / 上下文缓存 / 用量 / 语音 / 评审回归 / 设置与预算
 node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远 exit 0）
 ```
 
@@ -21,7 +21,8 @@ node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远
 
 | 端点 | 状态 |
 |---|---|
-| `GET /v1/health` | 可用（含 tools/sessions/activeTurns/stage） |
+| `GET /v1/health` | 可用（含 tools/toolsVisible/vision/voice/knowledge.builtAt/stage） |
+| `POST /v1/settings` | 可用（`{visionEnabled}`；截图权限的唯一真源，返回 `{vision, toolsVisible, cachePolicyVersion}`） |
 | `POST /v1/session` | 可用（回 `sessionId`） |
 | `GET /v1/session/:id` | 可用（`?before=&limit=` 分页，`hasMore`） |
 | `DELETE /v1/session/:id` | 可用 |
