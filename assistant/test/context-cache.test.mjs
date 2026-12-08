@@ -6,6 +6,7 @@ import test from 'node:test';
 import { loadConfig } from '../src/config.mjs';
 import { contextMessage } from '../src/context.mjs';
 import { createFakeModel } from '../src/model/fake.mjs';
+import { SYSTEM_PROMPT } from '../src/prompt.mjs';
 import { canonicalMessage, cachePolicyVersion, serializeChatRequest, visibleTools } from '../src/request.mjs';
 import { createAssistantServer } from '../src/server.mjs';
 import { createSessionStore } from '../src/session.mjs';
@@ -128,7 +129,9 @@ test('turn appends a context event and the provider receives usage cache counter
       assert.equal(summed.usage.cacheMiss, 2);
 
       const sentBody = JSON.parse(gateway.requests[0].body ? JSON.stringify(gateway.requests[0].body) : '{}');
-      assert.equal(sentBody.messages[0].content, '[context] view=home bridge=off');
+      assert.equal(sentBody.messages[0].role, 'system', 'stable prompt is always the first message');
+      assert.equal(sentBody.messages[0].content, SYSTEM_PROMPT);
+      assert.equal(sentBody.messages[1].content, '[context] view=home bridge=off');
     } finally {
       await app.close();
     }
@@ -164,6 +167,22 @@ test('no fake model is used silently when a provider is configured but broken', 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('system prompt is byte-stable and its version participates in the cache fingerprint', () => {
+  const config = loadConfig({ LOCALAPPDATA: 'C:/tmp/assistant-prompt' });
+  const first = serializeChatRequest({
+    model: 'm',
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: '你好' }],
+  });
+  const second = serializeChatRequest({
+    model: 'm',
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: '你好' }],
+  });
+  assert.equal(first, second, 'the system message must serialize identically every turn');
+
+  assert.equal(cachePolicyVersion(config, 1), cachePolicyVersion(config, 1));
+  assert.notEqual(cachePolicyVersion(config, 1), cachePolicyVersion(config, 2), 'prompt edits must rebuild the cache once');
 });
 
 // keeps the fake model import meaningful for future context tests

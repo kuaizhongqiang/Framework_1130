@@ -23,6 +23,7 @@
 | WebGL 纯页面 | — | 同上 | 同上 |
 
 - **生产零新增端口**：一律同源挂 `7731`；`8787` 只允许出现在开发配置与开发文档。
+- **挂载方式（P10）**：服务端导出 `createAssistantHandler()`（纯 `(req,res)`，不监听端口）；`desktop/server.mjs` 的静态服务新增 `api` 钩子，命中 `/api/assistant` 时直接委派（不做 SPA 回退，未挂载时回 503）。打包通过 electron-builder `extraResources` 带上 `assistant/src`，运行时优先读 `resources/assistant/src`，开发态读仓库副本。开发态由 `vite.config.ts` 的 `proxy` 转发到 `127.0.0.1:8787`。
 - 鉴权：只接受 `Origin` 为 `127.0.0.1` / `localhost` 的请求；无 token、无远程。
 - 配置与会话落仓库外：`%LOCALAPPDATA%\Framework1130\assistant\{config.json, sessions\, usage.json}`。
 
@@ -240,6 +241,7 @@ POST /chat/completions { model, messages: msgs, tools: TOOL_SET_ALL, stream: tru
 - P4 2026-12-08 完成：CLI 通道接入。`port.json` 发现（`FRAMEWORK_CLI_STATE_DIR` 可覆盖）+ `X-Cli-Token` 鉴权；`cli.health` / `cli.state`（走 `GET /v1/state`）与 `cli.log` / `cli.command`（走 `POST /v1/command` + 轮询 `GET /v1/results`，**从不读 `/v1/commands`**）；`cli.command` 白名单在执行前校验；`policy: ask` 的服务端工具改由页面先批准；回合级写锁阻止桥/CLI 同轮双写；health 的 `cli` 字段按 5s 缓存探测。40 例全绿。
 - P5 2026-12-08 完成：知识资产。`assistant/src/knowledge.mjs` 注册资产根（相对配置目录/仓库根解析，末尾两段禁目录校验）、扫描清单缓存 60s（≤20000 文件 / ≤200 MB）；`kb.list` / `kb.search` / `kb.read` 三工具接真实现；`POST /v1/knowledge/search` 与 `GET /v1/knowledge/tree` 落地，health 的 `fileCount` 变成真实值；安全五例（穿越、链接逃逸、扩展名、大文件/二进制、绝对路径外泄）全部单测覆盖；`knowledge/_example.md` 与 `assistant/scripts/lint-knowledge.mjs`（只警告 exit 0）就位。48 例全绿。
 - P6 2026-12-08 完成：上下文与缓存。确定性序列化（固定键序、无时间戳/随机 id）、`[context]` 行持久化为 `context` 事件并按 user 回放（上一轮请求是新请求的完整前缀）、`cachePolicyVersion` 指纹进 health、`usage` 记录 cache hit/miss 并可汇总。判据用逐字节相等 + 前缀包含断言，54 例全绿。
+- P10 2026-12-08 完成：提示词与同源挂载收口。`assistant/src/prompt.mjs` 落定 8 条硬规则的 system 消息（稳定首条，`PROMPT_VERSION` 进缓存指纹）；`server.mjs` 拆出 `createAssistantHandler`，`desktop/server.mjs` 增 `api` 钩子委派 `/api/assistant`（未挂载回 503，不做 SPA 回退），Electron 主进程与 CLI 两条入口都接线，打包 `extraResources` 带 `assistant/src`；`vite.config.ts` 增开发代理；`acceptance.md` 新增 §3 A-AS-1~10。64 + 13 + 34 例全绿，`check.mjs` 全绿。
 - P9 2026-12-08 完成：页面面板落地。`web/src/assistant/` 新增 `client.ts`（SSE 帧解析 / 会话 / 回填 / 取消 / usage）、`executor.ts`（客户端工具分发，开关关闭时 `tool_not_permitted`）、`capture.ts`（四档降级 + 体积压缩）、`speech.ts`（`speechSynthesis` + 文本清洗 + 400 字截断）、`panel.ts`（浮层十状态、三态确认、用量条、`Ctrl+/` 与 `Esc`）、`styles/assistant.css`；`main.ts` 挂载并暴露 `__frameworkViews.assistant(open)`。服务端补「截图仅当回合内存注入」：`imageDataUrl` 剥离后进请求、绝不落盘/进 SSE，`supportsImage` 由 `models[].input` 派生。web 34 例、assistant 62 例全绿；`typecheck` / `build` / `check.mjs` 全绿。
 - P8 2026-12-08 完成：`ui-mockups/page-assistant.html` 十状态样张（收起 / 空态 / 流式 / 工具四态 / 三态确认 / 截图预览 / 用量 / 错误 / 朗读 / 知识引用），只复用 `tokens.css` 与 `components.css`、不新增颜色，页脚标注来源、数据与桥消息；已登记到 `ui-mockups/README.md` §3 与 `index.html`。`check-ui.mjs --self-test` 9/9、全量 27 文件 0 阻断 0 提示。
 - P7 2026-12-08 完成：用量账本。跨会话 `usage.json`（`totals` / `byModel` / `byDay`，`GET /v1/usage`），会话内 `usage` 事件改为**每个模型请求一条**、`message.done.usage` 为回合合计；`credit` 以整数 micro-credit 预留（`pricing` 全 0 → 0）；`quota.mode = none` 永不拦截，仅 `session|daily` 且 `limitCredit > 0` 才在开轮前回 429；`validateMetering` 的警告经 health 的 `configWarnings` 暴露，不阻止启动。60 例全绿。

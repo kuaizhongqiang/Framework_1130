@@ -3,7 +3,7 @@
 读者：AI / 维护者
 类型：事实（本目录命令与落点）
 权威：契约在 `Assets/Framework/Docs/design/assistant.md` 与 `contracts/assistant.json`；本文件只写怎么跑
-状态：2026-12-08 P7 完成（用量账本与额度预留；样张与面板仍待做）
+状态：2026-12-08 P10 完成（提示词 + 同源挂载 + 面板 + 用量；验收场景见 `Docs/acceptance.md` §3）
 依赖：`../../contracts/assistant.json`、`Assets/Framework/Docs/design/assistant.md`
 
 ## 命令
@@ -33,6 +33,22 @@ node assistant/scripts/lint-knowledge.mjs # 资产软检查（只警告，永远
 | `GET /v1/usage` | 可用（跨会话账本 `totals/byModel/byDay` + `quota`） |
 | `POST /v1/knowledge/search` | 可用（`{query, root?}`，返回 `hits` / `truncated`） |
 | `GET /v1/knowledge/tree` | 可用（根摘要；带 `?root=` 时附文件清单） |
+
+## 提示词（P10）
+
+- 在 `src/prompt.mjs`：一段固定的 system 消息（8 条硬规则：只承诺存在的能力、资料查不到就说没有、运行态现查、被拒停手、如实转错误码、引用相对路径、截图只在开关打开时、默认中文先结论后依据）。
+- 位置固定为请求的**第一条** message；`PROMPT_VERSION` 参与 `cachePolicyVersion`，改提示词等于缓存重建一次。
+- 改文案只动这一段，不要往 per-turn 文本里塞规则（否则前缀每轮都变）。
+
+## 挂载（P10）
+
+| 形态 | 怎么做 |
+|---|---|
+| 开发 | `node assistant/dev.mjs --port 8787`；Vite `proxy` 已把 `/api/assistant` 转过来 |
+| 打包壳 | `desktop/server.mjs` 的 `api` 钩子委派 `/api/assistant`；handler 来自 `resources/assistant/src`（`extraResources`） |
+| 未挂载 | 该前缀回 503，绝不回退成 `index.html` |
+
+`createAssistantHandler()` 是纯 `(req,res)`，不自建端口；`createAssistantServer()` 只是给它套一个 `node:http` 监听（开发与测试用）。
 
 ## 用量与额度（P7）
 

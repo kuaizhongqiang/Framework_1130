@@ -130,3 +130,36 @@ describe('http contract', () => {
     await assert.rejects(second.listen(), /已被占用/);
   });
 });
+
+describe('assistant mount (/api/assistant)', () => {
+  it('delegates POST to the handler instead of answering 405', async () => {
+    const api = (request, response) => {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ path: request.url, method: request.method }));
+    };
+    const local = createStaticServer({ root, port: 0, api });
+    const { url } = await local.listen();
+    try {
+      const response = await fetch(`${url}api/assistant/v1/chat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { path: '/api/assistant/v1/chat', method: 'POST' });
+    } finally {
+      await local.close();
+    }
+  });
+
+  it('answers 503 when no handler is mounted, never falls back to index.html', async () => {
+    const local = createStaticServer({ root, port: 0 });
+    const { url } = await local.listen();
+    try {
+      const response = await fetch(`${url}api/assistant/v1/health`);
+      assert.equal(response.status, 503);
+    } finally {
+      await local.close();
+    }
+  });
+});

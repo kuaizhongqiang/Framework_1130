@@ -71,6 +71,10 @@ export default defineConfig({
     strictPort: true,
     fs: { allow: [REPO_ROOT] },
     watch: { ignored: ['**/public/unity/**', '**/dist/**'] },
+    // Dev only: the assistant runs separately on 8787. Production mounts it same-origin on 7731.
+    proxy: {
+      '/api/assistant': { target: 'http://127.0.0.1:8787', changeOrigin: false },
+    },
   },
   build: {
     outDir: 'dist',

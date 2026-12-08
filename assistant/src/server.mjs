@@ -114,7 +114,7 @@ function matchRoute(method, pathname) {
  * @param {boolean} [options.devFake] use the deterministic fake model when no provider is usable
  * @param {string} [options.mount] same-origin prefix
  */
-export function createAssistantServer({
+function createAssistantCore({
   config = loadConfig(),
   sessionsDir = join(dirname(config.configPath ?? join(process.cwd(), 'config.json')), 'sessions'),
   model,
@@ -124,8 +124,6 @@ export function createAssistantServer({
   supportsImage,
   env = process.env,
   mount = '/api/assistant',
-  host = '127.0.0.1',
-  port = 8787,
   keepaliveMs = 15000,
 } = {}) {
   const sessions = createSessionStore({ dir: sessionsDir, maxTurns: config.limits.maxTurns });
@@ -189,7 +187,7 @@ export function createAssistantServer({
     usage: ledger.summary().totals,
     quota: { ...quotaEnforcement(config), remainingCredit: ledger.remaining(config) },
     configWarnings: validateMetering(config),
-    stage: 'P7-metering',
+    stage: 'P10',
   });
 
   async function handleChat(request, response) {
@@ -364,7 +362,7 @@ export function createAssistantServer({
     },
   };
 
-  const server = createServer((request, response) => {
+  const handler = async (request, response) => {
     if (!isLoopbackOrigin(request.headers.origin)) {
       sendJson(response, 403, { code: 'permission_denied', message: 'origin not allowed' });
       return;
@@ -392,13 +390,13 @@ export function createAssistantServer({
       return;
     }
 
-    const handler = handlers[matched.route.id];
-    if (!handler) {
+    const entry = handlers[matched.route.id];
+    if (!entry) {
       sendJson(response, 501, { code: 'exception', message: `not implemented: ${matched.route.id}` });
       return;
     }
 
-    Promise.resolve(handler(request, response, matched.params, url)).catch((error) => {
+    Promise.resolve(entry(request, response, matched.params, url)).catch((error) => {
       if (!response.headersSent) {
         sendJson(response, 500, { code: 'exception', message: String(error?.message ?? error).slice(0, 200) });
       } else {
@@ -409,13 +407,30 @@ export function createAssistantServer({
         }
       }
     });
-  });
+  };
+
+  return { handler, config, sessions, runner };
+}
+
+/**
+ * Request handler only: lets another same-origin host (the packaged 7731 static server)
+ * delegate `/api/assistant/*` without spawning a second service or opening a new port.
+ */
+export function createAssistantHandler(options = {}) {
+  return createAssistantCore(options).handler;
+}
+
+/** Standalone HTTP service (dev:8787, tests). */
+export function createAssistantServer(options = {}) {
+  const { port = 8787, host = '127.0.0.1' } = options;
+  const core = createAssistantCore(options);
+  const server = createServer(core.handler);
 
   return {
     server,
-    config,
-    sessions,
-    runner,
+    config: core.config,
+    sessions: core.sessions,
+    runner: core.runner,
     async listen() {
       await new Promise((resolve, reject) => {
         const onError = (error) => {

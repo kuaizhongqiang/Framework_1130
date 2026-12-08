@@ -116,7 +116,7 @@ function serveFile(request, response, filePath, size) {
   createReadStream(filePath).pipe(response);
 }
 
-export function createStaticServer({ root, host = '127.0.0.1', port = 7731 } = {}) {
+export function createStaticServer({ root, host = '127.0.0.1', port = 7731, api = null } = {}) {
   if (!root) throw new Error('root is required');
   const rootDir = resolve(root);
   if (!existsSync(rootDir) || !statSync(rootDir).isDirectory()) {
@@ -124,6 +124,16 @@ export function createStaticServer({ root, host = '127.0.0.1', port = 7731 } = {
   }
 
   const server = createServer((request, response) => {
+    // Same-origin assistant (design §2): one port, no CORS, its own lifetime is ours.
+    if ((request.url ?? '').split('?')[0].startsWith('/api/assistant')) {
+      if (api) {
+        api(request, response);
+        return;
+      }
+      sendText(response, 503, 'assistant unavailable');
+      return;
+    }
+
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       sendText(response, 405, 'method not allowed');
       return;
@@ -227,7 +237,9 @@ if (isMain) {
   const root = valueOf('--root', 'web/dist');
   const port = Number(valueOf('--port', '7731'));
   const host = valueOf('--host', '127.0.0.1');
-  const app = createStaticServer({ root, port, host });
+  const { createAssistantApi } = await import('./assistant-mount.mjs');
+  const api = await createAssistantApi();
+  const app = createStaticServer({ root, port, host, api });
 
   app
     .listen()
