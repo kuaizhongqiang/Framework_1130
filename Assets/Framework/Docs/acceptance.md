@@ -41,3 +41,15 @@
 | A-AS-10 | 中途「停止」/ 端点 401 / 429 / 工具超时 | 流中断且给出稳定 code；响应与日志里没有密钥、没有本机绝对路径；工具超时回报 `value.unknown`，桥 9 秒后返回时补发 `tool.late`，期间再调任何运行态工具都被 `permission_denied`（不会出现第二次 `step.next`） |
 
 取证：面板内可见的 code + `/v1/usage` 数字 + `assistant`/`web`/`desktop` 三处测试输出；口头结论不算。
+
+## A-WEB 组：web 壳全链路（2026-12-09）
+
+| # | 判据 | 证据状态 |
+|---|---|---|
+| A-WEB-1 | `/` 起 `welcome → start → menu → 任务页 → 返回` 不刷新、不白屏 | 已验：DOM 冒烟（`flow-smoke`）+ dev 逐页 200 |
+| A-WEB-2 | 深链 `?view=` 支持视图 id 与页面 id；冷启动直达 `info.models` / `training.crane` 能自行拿到数据 | 已验：`flow.test` 深链断言 + 渲染层实时派生（issue #73 回归测试） |
+| A-WEB-3 | 两段真实进度（已完成文件数 / 首屏）与总耗时；`loading.timeoutMs` / `minVisibleMs` 由 `ui/app.json` 控制 | 已验：`ui/app.json` 先取 + 计时器重排；UI 有 `data-step` 两条 |
+| A-WEB-4 | 媒体缺失降级：图 404 → 占位，视频失败 → poster + 徽标 | 已验：knowledge 冒烟 |
+| A-WEB-5 | 1920×1080 与 1280×720 五个 region 矩形两两不相交（截图 + 矩形表入 PR） | **未验**：需要真实浏览器；本机无 Playwright |
+| A-WEB-6 | info 首帧 ≤ 3000ms（本机 dev、清缓存、5 次中位数，贴 `performance.measure` 原始输出） | **未验**：埋点已就绪（`model:first-frame`），未取数 |
+| A-WEB-7 | training 用 CLI `step next` ×15 走通 | **未验**：需要 Unity 产物与 CLI；本机验到桥消息映射与 DOM 冒烟 |

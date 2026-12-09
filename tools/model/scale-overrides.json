@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "逐件缩放兜底：键是 fbx slug，值是乘数。导出前 maxExtent > 500 时必须在这里登记，并把同一乘数写进 sidecar.scale（Unity 侧复用同一值）。",
+  "scale": {}
+}

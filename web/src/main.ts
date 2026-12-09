@@ -88,37 +88,62 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
-function minVisibleOf(files: Record<string, unknown>): number {
-  const app = files['ui/app.json'] as { loading?: { minVisibleMs?: unknown } } | undefined;
-  const value = app?.loading?.minVisibleMs;
-  return typeof value === 'number' && value >= 0 ? value : DEFAULT_MIN_VISIBLE_MS;
-}
-
 /**
  * Load the data layer and parse the UI model. Data readiness is independent of the Unity
  * session: pages can be fully usable before (or without) a 3D build.
  *
- * Progress comes from two real sources only: completed file count and the first render.
+ * `ui/app.json` is fetched first (loader) so `loading.timeoutMs` / `minVisibleMs` are real
+ * settings rather than hard-coded constants (issue #77). Progress has exactly two real
+ * sources: completed files and the first render.
  */
 async function loadUi(): Promise<void> {
   const startedAt = performance.now();
-  uiStore.set({ status: 'loading', progress: 0 });
+  uiStore.set({ status: 'loading', phase: 'manifest', progress: 0, filesLoaded: 0, filesTotal: 0 });
 
-  const timeout = new Promise<never>((_, reject) => {
-    setTimeout(() => reject(new Error('timeout')), DEFAULT_TIMEOUT_MS);
+  let timeoutMs = DEFAULT_TIMEOUT_MS;
+  let minVisible = DEFAULT_MIN_VISIBLE_MS;
+
+  let rejectOnTimeout: ((error: Error) => void) | null = null;
+  const timedOut = new Promise<never>((_, reject) => {
+    rejectOnTimeout = reject;
   });
+  let timer = window.setTimeout(() => rejectOnTimeout?.(new Error('timeout')), timeoutMs);
+  const retime = (): void => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => rejectOnTimeout?.(new Error('timeout')), timeoutMs);
+  };
 
   try {
     const data = await Promise.race([
-      dataLoader.load(({ loaded, total }) => {
-        const ratio = total === 0 ? 0 : loaded / total;
-        // Keep the last 5% for parsing + first render; never claim 100% early.
-        uiStore.set({ progress: Math.min(ratio * 0.95, 0.95) });
+      dataLoader.load({
+        onFile: ({ loaded, total }) => {
+          const ratio = total === 0 ? 0 : loaded / total;
+          // Keep the last 5% for parsing + first render; never claim 100% early.
+          uiStore.set({
+            phase: 'files',
+            filesLoaded: loaded,
+            filesTotal: total,
+            progress: Math.min(ratio * 0.95, 0.95),
+          });
+        },
+        onConfig: (config) => {
+          const loading = (config as { loading?: { minVisibleMs?: unknown; timeoutMs?: unknown } }).loading;
+          if (typeof loading?.timeoutMs === 'number' && loading.timeoutMs > 0) {
+            timeoutMs = loading.timeoutMs;
+            retime();
+          }
+          if (typeof loading?.minVisibleMs === 'number' && loading.minVisibleMs >= 0) {
+            minVisible = loading.minVisibleMs;
+          }
+        },
       }),
-      timeout,
+      timedOut,
     ]);
+    window.clearTimeout(timer);
 
     loadedFiles = data.files;
+    uiStore.set({ phase: 'render' });
+
     const { model, issues } = parseUi(data.files);
     if (model === null) {
       const first = issues.find((item) => item.level === 'fatal');
@@ -127,27 +152,51 @@ async function loadUi(): Promise<void> {
         reason: 'shape',
         message: first === undefined ? '数据模型校验失败' : `${first.file}#${first.pointer}: ${first.message}`,
         progress: 1,
+        phase: 'done',
+        elapsedMs: performance.now() - startedAt,
       });
       return;
     }
 
     // Warm cache must not flash the overlay away: hold it for the configured minimum.
     const waited = performance.now() - startedAt;
-    const minVisible = minVisibleOf(data.files);
     if (waited < minVisible) await sleep(minVisible - waited);
 
-    uiStore.set({ status: 'ready', model, progress: 1 });
+    uiStore.set({
+      status: 'ready',
+      phase: 'done',
+      model,
+      progress: 1,
+      elapsedMs: performance.now() - startedAt,
+    });
+
+    // Optional prefetch (`app.loading.preload`): code chunk and IBL only, never a model.
+    const preload = model.app.loading.preload ?? [];
+    if (preload.includes('three-chunk')) void import('./stage/threeStage');
+    if (preload.includes('env') && model.app.stage.environmentUrl !== undefined) {
+      void fetch(new URL(model.app.stage.environmentUrl, new URL('.', document.baseURI)).href).catch(() => undefined);
+    }
+
+    // `app.flow.entry` is data, not a constant: a plain `/` must land where the data says.
+    const explicitView = new URLSearchParams(window.location.search).get('view') !== null;
+    if (!explicitView && initial.forced === undefined) {
+      const entry = model.app.flow.entry as ViewId;
+      if (entry in REGISTRY && shell.viewRoot.dataset.viewId !== entry) go(entry);
+    }
   } catch (error) {
-    const timedOut = error instanceof Error && error.message === 'timeout';
+    window.clearTimeout(timer);
+    const isTimeout = error instanceof Error && error.message === 'timeout';
     uiStore.set({
       status: 'failed',
-      reason: timedOut ? 'timeout' : error instanceof DataError ? error.reason : 'http',
-      message: timedOut
-        ? `数据加载超时（>${DEFAULT_TIMEOUT_MS} ms）：检查 Config/manifest.json 与 18 个数据文件`
+      reason: isTimeout ? 'timeout' : error instanceof DataError ? error.reason : 'http',
+      message: isTimeout
+        ? `数据加载超时（>${Math.round(timeoutMs)} ms）：检查 Config/manifest.json 与数据文件`
         : error instanceof Error
           ? error.message
           : String(error),
       progress: 1,
+      phase: 'done',
+      elapsedMs: performance.now() - startedAt,
     });
   }
 }

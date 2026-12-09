@@ -54,6 +54,13 @@
   color: var(--fg);
 }
 
+/* Doc and center pages do not sit on the stage, so they paint their own base colour;
+   otherwise the stage sky would show through and two doc pages would differ (issue #75). */
+.fw-page[data-layout='doc'],
+.fw-page[data-layout='center'] {
+  background: var(--bg);
+}
+
 .fw-page[data-layout='doc'] {
   overflow: auto;
   padding: var(--sp-40) var(--sp-32) var(--sp-80);

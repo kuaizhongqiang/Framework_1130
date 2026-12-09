@@ -10,10 +10,16 @@
     {
       "key": "info.pipeline",
       "title": "交付方式",
-      "body": "FBX 源在 Assets 侧，导出白模后由脚本派发到 web/public/models，两侧 sha256 对账。"
+      "body": "FBX 源放在 Assets 侧由 Unity 自己导入；白模 GLB、sidecar 与贴图只放 web/public/models，供浏览器直接加载。两侧格式不同，不做字节对账。"
     }
   ],
-  "images": [],
+  "images": [
+    {
+      "id": "start.hero",
+      "src": "media/start-hero.webp",
+      "captionKey": "welcome.kicker"
+    }
+  ],
   "quizzes": [],
   "models": [
     { "id": "model.fuzi", "src": "models/fuzi.glb", "sidecar": "models/fuzi.json" },

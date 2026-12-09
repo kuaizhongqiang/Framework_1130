@@ -29,8 +29,9 @@
       "region": "right",
       "props": {
         "rows": [
-          { "labelKey": "spec.triangles", "valueFrom": "sidecar.model.fuzi.triangles" },
-          { "labelKey": "spec.materials", "valueFrom": "sidecar.model.fuzi.materials" }
+          { "labelKey": "spec.triangles", "valueFrom": "sidecar.active.triangles" },
+          { "labelKey": "spec.materials", "valueFrom": "sidecar.active.materials" },
+          { "labelKey": "spec.bounds", "valueFrom": "sidecar.active.bounds" }
         ]
       }
     },

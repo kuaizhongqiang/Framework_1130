@@ -45,7 +45,15 @@ export function renderDataPage(
   if (env === null) {
     return `<section class="k-emp2"><span class="tag tag--plain">加载中</span><p>数据模型尚未就绪</p></section>`;
   }
-  return renderBlocks(page, { ...env, ...overrides });
+  return renderBlocks(page, {
+    ...env,
+    provider: page.stage?.provider ?? 'none',
+    viewportWidth: typeof window === 'undefined' ? 1920 : window.innerWidth,
+    ...(ctx.ui.filesLoaded !== undefined ? { filesLoaded: ctx.ui.filesLoaded } : {}),
+    ...(ctx.ui.filesTotal !== undefined ? { filesTotal: ctx.ui.filesTotal } : {}),
+    ...(ctx.ui.elapsedMs !== undefined ? { elapsedMs: ctx.ui.elapsedMs } : {}),
+    ...overrides,
+  });
 }
 
 /** Page title from the model, with a visible fallback when the data is missing. */

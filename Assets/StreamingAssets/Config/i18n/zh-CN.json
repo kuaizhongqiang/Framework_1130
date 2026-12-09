@@ -41,6 +41,7 @@
   "page.knowledge.article.title": "低压电器基础",
   "spec.triangles": "三角面",
   "spec.materials": "材质数",
+  "spec.bounds": "包围盒",
   "stat.clips": "任务条目",
   "stat.knowledge": "知识段落",
   "action.stage.fit": "取景",
@@ -59,5 +60,10 @@
   "kb.video.caption": "演示片段 · 无音轨",
   "kb.video.unavailable": "暂不可播放",
   "kb.caption.exhibit": "馆藏实拍（示意）",
-  "kb.caption.tool": "常用工具（示意）"
+  "kb.caption.tool": "常用工具（示意）",
+  "kb.video.play": "播放",
+  "kb.video.seek": "进度",
+  "kb.video.mute": "静音",
+  "kb.video.full": "全屏",
+  "page.info.tree": "资产"
 }

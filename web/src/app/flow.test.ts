@@ -83,9 +83,13 @@ describe('stageVisibleOf', () => {
     }
   });
 
-  it('keeps the stage visible for legacy and task pages', () => {
-    for (const id of ['session', 'training', 'info', 'boot'] as const) {
+  it('keeps the stage only where the layout is `stage` (issue #75)', () => {
+    for (const id of ['info', 'training'] as const) {
       expect(stageVisibleOf(id), id).toBe(true);
+    }
+    // doc / center pages must not leak the Unity canvas behind them
+    for (const id of ['knowledge.list', 'knowledge.article', 'menu', 'boot', 'session', 'doc'] as const) {
+      expect(stageVisibleOf(id), id).toBe(false);
     }
   });
 });

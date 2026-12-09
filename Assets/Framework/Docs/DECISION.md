@@ -165,3 +165,13 @@
 - 否决项修订：`D-20261208-03` 与计划 v5 中「不采纳云 TTS」一条作废，其余否决项不变。
 - 出处：负责人 2026-12-08「Web Speech API 不要这样 用 deepseek tts」；GitHub PR #55 / `7982c24`，Plastic `cs:42`。
 - 影响：`design/assistant.md` §3（`POST /v1/voice/speak`）/§9（重写）/§11；`acceptance.md` A-AS-8；`contracts/assistant.json`（`voice.speak`、`voice.format`、`voice.maxChars`、`assistant.voice_rejected`、`defaults.voiceEnabled=true`）；`Docs/Review/01` D-17。
+
+## D-20261209-01 three 为运行时依赖；glb 一律白模；模型两侧分工
+
+- 口径 1（运行时依赖）：three.js 打包进 `web/dist`（不发 CDN、不引外链），`D-20261208-01` §4「形态 A 零运行时依赖」改写为「零框架依赖，允许构建期打包的 three」；three 以**懒加载块**交付（仅 info 页 import，主包不付这份代价）。
+- 口径 2（白模红线）：GLB 导出 `export_image_format="NONE"`，导入 `use_image_search=False`；构建期 `tools/model/check-glb.mjs` 机械校验 `images` / `textures` / `samplers` 与任何 `*Texture` 必须为空，且材质名与 sidecar 双向一致。
+- 口径 3（两侧分工）：`Assets/Art/Models/src/<slug>.fbx` 是 Unity 侧源（Unity 自己导入）；`web/public/models/<slug>.glb` + sidecar + `Textures/` 与 `web/public/env/` 只服务浏览器。两侧**不是同一份字节**，因此**不做 sha256 对账**（`check-sync.mjs` 已删除）。
+- 口径 4（忽略规则）：`ignore.conf` 的 `/web/public` 整目录排除改为按产物子目录锚定（`/web/public/unity`、`/web/public/.vite`），`models` / `media` / `env` 才能入库；目录名不得用 `build` / `Builds`（任意深度排除），中间物用 `work/`。
+- 口径 5（延后项）：Unity 侧 `DataManager.Validate` 与 EditMode 断言不在本轮落地，延后到 Unity 消费 `content.models[]` / `videos[]` 的批次；本轮只落地构建期脚本与 web 运行期校验两层，不得声称四层一致。
+- 出处：负责人 2026-12-09 两轮答复（Q-UI-01 / 05 / 08）与「fbx 放 Assets、glb 放 web」的指正；GitHub PR #63~#70，Plastic `cs:48`~`cs:60`。
+- 影响：`design/ui-schema.md`（新建）、`design/data-schema.md` §2/§4.7/§6/§7/§8、`design/step-demo.md` §6、`architecture.md` §1/§6、`acceptance.md`、`design/data-source.md` §6、`overview.md` §5、`structure.md` §6、`web/README.md`（新建）。

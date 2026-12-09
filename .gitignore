@@ -39,6 +39,9 @@
 /desktop/node_modules/
 /desktop/release/
 /desktop/release-*/
+
+# 模型流水线的临时报告与缓存（产物本身入库）
+/tools/model/.cache/
 /BuildTools/
 
 # 运行时 AI 助手：源码进 GitHub；依赖、产物、资产构建目录不进（会话与 config 在仓库外）

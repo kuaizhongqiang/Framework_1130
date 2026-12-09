@@ -129,3 +129,10 @@ gap 的完整证据见 `Research/05` §1。
 - 参考范式：`Research/02`（数据 / 步骤）、`Research/03`（桥 / 数据来源）。
 - 步骤机契约：`design/steps.md`（三阶段 / 打断 / 跳转 / 事件 / 条件开集），代码 `Commen/Steps/`。
 - 未决：Q-01（UI 归属）、Q-02（是否出 WebGL 包）、Q-04（是否装 AA）、Q-07（web/tools/contracts 目录与通道）、D-03（真源双主）、D-04（`ValidationReport` 形态）。全部标「待裁决」，不自行拍板。
+
+## 附录 A 网页的 stage provider（2026-12-09 增补）
+
+- 页面数据里的 `stage.provider` 决定三维来源：`three`（info）、`unity`（training 与遗留 HUD 页）、`none`（welcome / start / menu / loading / knowledge）。
+- Unity 运行时**按需启动**：`flow.needsUnity()` 列出的页面才触发 `session.ensureStarted()`；菜单与信息页不加载 Unity 产物。
+- `#unity-canvas` 归应用级 `.fw-stage` 常驻（切页只切 `visibility`），three 宿主 `.fw-three-host` 归 info 页（离开即 dispose 并移除）。
+- 字段真源见 `design/ui-schema.md`；决策见 `DECISION.md` `D-20261209-01`。

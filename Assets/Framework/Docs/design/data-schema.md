@@ -25,8 +25,10 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 ├─ task-types.json                   任务类型目录（开集）
 ├─ catalog.json                      ProjectData：clip 索引
 ├─ clips/<clipId>.json               ProjectClip：datas[] / tasks[] / steps[]
+├─ content/<clipId>.json             内容表：texts[] / images[] / quizzes[] / videos[] / models[]（§4.7）
 ├─ quiz/<clipId>.json                题库（有 quiz 形态时）
-└─ i18n/<lang>.json                  文案 key → 文本
+├─ i18n/<lang>.json                  文案 key → 文本
+└─ ui/app.json + ui/pages/<pageId>.json  界面装配（字段真源见 design/ui-schema.md，不在本文定义）
 ```
 
 | 文件 | 职责 | 消费方 | 标注 |
@@ -165,6 +167,26 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 
 `<lang>` 的取值集合（如 `zh-CN`）示意，待裁决；文案 key 的完整命名规则由 `key-naming.md` 定义，本文不复述。
 
+### 4.7 `content/<clipId>.json`（内容表：展示文案、媒体与模型）
+
+文件名须等于 `clipId`（G1-02）。**中文只出现在本表与 `i18n`**，页面 JSON 只引用 key / id。
+
+| 字段 | 类型 | 必填 | 约束 | 示例 |
+|---|---|---|---|---|
+| `schemaVersion` | int | 是 | `= 1`（§3） | `1` |
+| `clipId` | string | 是 | 等于文件名与 `catalog.json` 中登记的 clip id | `"demo.knowledge"` |
+| `texts[]` | array | 是 | `{key, title, body, blocks?}`；`key` 点号分层（G1-03）；`blocks` 可选，元素 `{kind:"note"\|"list"\|"table", text?/items?/rows?}` | `{"key":"kb.intro","title":"…","body":"…"}` |
+| `images[]` | array | 是 | `{id, src, captionKey?}`；`src` 是**站点相对路径**（禁 URL / 盘符）；`captionKey` 指向 `i18n` | `{"id":"kb.img1","src":"media/kb/lv-01.webp"}` |
+| `quizzes[]` | array | 是 | `{id, stem, options[{key,text}], answers[]}`；`answers[].key` 必须在 `options` 内 | 见 `content/crane.json` |
+| `videos[]` | array | 否 | `{id, src, posterImageId?}`；`src` 站点相对路径；`posterImageId` 指向本表 `images[].id`；**文件缺失不是 Fatal**（降级为 poster + 文案） | `{"id":"kb.vid1","src":"media/kb/clip-01.mp4"}` |
+| `models[]` | array | 否 | `{id, src, sidecar}`；`src` / `sidecar` 站点相对路径；材质、贴图、包围盒**不在本表重复**，真源是 sidecar | `{"id":"model.fuzi","src":"models/fuzi.glb","sidecar":"models/fuzi.json"}` |
+
+`models[]` 与 sidecar 的分工（P3 起）：
+
+- 内容表只登记「id + 两个路径」，页面 `stage.assetId` / `model-tree.assetIds` 通过 id 引用；
+- sidecar（`web/public/models/<slug>.json`）是材质名、贴图、包围盒与三角面数的**唯一真源**，重跑 Blender 只更新 sidecar；
+- Assets 侧只放 `Assets/Art/Models/src/<slug>.fbx`（Unity 自己导入），**不放 glb / sidecar / 贴图**（`D-20261209-01`）。
+
 ## 5 引用规则
 
 1. **资产用 id / 键，不用路径 / GUID / URL**：`DataStructure.assetsPath` 存 id 或相对地址，禁止 URL、GUID、带盘符的本地路径（G1-08；术语表对 `assetsPath` 的约定）。
@@ -199,6 +221,9 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | G1-13 | 负例集在构建期脚本、运行期 `Validate`、EditMode 三处结论一致（全检出、级别一致） | Fatal（门禁不通过） | 按负例类别给出三处结论对照，见 §8 |
 | G1-12 | 步骤条件：`kind` 未注册 / `observe` 缺 `param.waitSeconds` 或 `<= 0` / `steps[]` 为空数组 | Fatal | `<file>#/steps/<i>/kind`、`<file>#/steps/<i>/param` 或 `steps` 数组项 |
 | G1-08 | `titleKey` 悬空 | Fatal（需求口径） | `<file>#/steps/<i>/titleKey`；**本期暂不校验**：i18n 全量引用校验随 `DataManager` 落地（`steps.md` §7） |
+| G1-02 | `content/<x>.json` 文件名与内部 `clipId` 不一致 | Fatal | `content/<x>.json#/clipId` |
+| G1-08 | 内容表内部引用悬空：`videos[].posterImageId` / `models[].sidecar` 指向的 id 不存在 | Fatal | `<file>#/<path>`，消息含引用方与被引用 id |
+| G1-08 | 内容表媒体文件缺失（`images[].src` / `videos[].src` 取不到） | Degrade | web 侧渲染占位 / poster + 文案，**不阻断**（P5）；构建期只校验路径形态，不探文件 |
 
 `Degrade` 场景不得静默：须按 G1-04 / G2-12 产生可见告警（日志 `[WARN]` 或任务置 inactive / 显示「暂未开放」），不刷 404、不空白。
 
@@ -216,6 +241,7 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | 6 | 字段缺失或类型错 | 删掉 `tasks[0].data` 的必填字段，或把某字段类型写错（如 `order` 写成字符串） | Fatal；`clips/<id>.json#/tasks/0/data/...` 等完整路径 |
 | 7 | `stepId` 重复或形态错 | 令两条 `steps[].stepId` 同值；或写成 `demo.intro.c1.step1`（不符合 `.s<NN>`） | Fatal；`clips/<id>.json#/steps/<i>/stepId` |
 | 8 | 键命名违规 | 把 `types[].id` 写成大写 / 下划线风格；或把内容 id / 文案 key 的某段写成数字开头 / 含中文 | Fatal；`<file>#/<path>`，路径指向违规字段 |
+| 9 | 内容表引用悬空 | 把 `content/<id>.json` 的 `videos[0].posterImageId` 改成不存在的 image id；或 `content/<x>.json` 的 `clipId` 与文件名不一致 | Fatal；`content/<id>.json#/videos/0/posterImageId` 或 `#/clipId` |
 
 以上八类为 S1-2 的必检下限；G1-04 的 `handlerId` 未注册（Degrade）另设一个负例，验证告警与降级而非启动失败。
 
@@ -228,6 +254,8 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | 构建期校验脚本 | 单一入口命令的 `--self-test`（C-08） | 本文件 §6 校验规则表、§7 负例集 | §7 八类负例全部检出；正例集全绿、负例集全红；缺输入或缺产物必须红，不得假绿 |
 | 运行期 `Validate` | `DataManager` 启动期 `Validate`，产出带路径与级别的 `ValidationReport`（G2-01；签名见 D-04） | 同 §6 / §7 | 每条报告含 `<文件>#<JSON 路径>`；Fatal 阻断启动，Degrade 告警降级 |
 | EditMode 契约测试 | 新建测试程序集，读取同一批样例数据（C-08） | 同 §6 / §7 | 三处结论逐条对照一致；同一 JSON 装配两次结果 `Equals`（G1-07） |
+
+> **本轮落地范围（web UI 阶段，2026-12-09）**：只落地两层——构建期 `tools/data/check-config.mjs` 与 web 运行期 `ui-schema/loader`。Unity 侧 `DataManager.Validate` 与 EditMode 断言**延后到 Unity 消费 `models[]` / `videos[]` 的批次**（`D-20261209-01` 已登记）；在此之前不得声称「四层一致」已成立。
 
 一致性纪律：
 1. 新增或修改一条校验规则，必须同批改「本文件 §6 表 → 构建期脚本断言 → 运行期 `Validate` 断言 → EditMode 测试断言」四处，任一处缺失视为未完成（C-06 / C-08）。

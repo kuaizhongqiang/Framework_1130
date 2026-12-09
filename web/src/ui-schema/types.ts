@@ -113,4 +113,11 @@ export interface UiState {
   progress: number;
   reason?: 'missing' | 'http' | 'shape' | 'dangling' | 'timeout';
   message?: string;
+  /** Coarse loading phase; the overlay labels its two real segments with this. */
+  phase?: 'manifest' | 'files' | 'render' | 'done';
+  /** Completed files / total files (`data` segment). */
+  filesLoaded?: number;
+  filesTotal?: number;
+  /** Wall-clock time from the first request to ready/failed, in ms. */
+  elapsedMs?: number;
 }

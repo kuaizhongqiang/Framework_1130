@@ -33,7 +33,7 @@ const MODEL: UiModel = parseUi(FILES).model as UiModel;
 const UI: UiState = { status: 'ready', model: MODEL, progress: 1 };
 const FAILED: SessionState = { status: 'failed', reason: 'missing', message: 'Unity 产物缺失', dataProgress: 1, unityProgress: 0 };
 
-function mountTraining(state: SessionState) {
+function mountTraining(state: SessionState, initialData: Record<string, unknown> = FILES) {
   const root = document.createElement('div');
   const host = document.createElement('div');
   document.body.append(root, host);
@@ -41,13 +41,17 @@ function mountTraining(state: SessionState) {
   const bridge = new Map<string, Array<(payload: Record<string, unknown>) => void>>();
   const sent: Array<{ type: string; payload: Record<string, unknown> }> = [];
   const commands: Array<{ type: string; payload: Record<string, unknown> }> = [];
+  const uiListeners = new Set<(next: UiState) => void>();
+  let data = initialData;
 
   const ctx: ViewContext = {
     get state() {
       return state;
     },
     ui: UI,
-    data: FILES,
+    get data() {
+      return data;
+    },
     buildStamp: 'test',
     stageHost: host,
     showStage: () => undefined,
@@ -72,14 +76,22 @@ function mountTraining(state: SessionState) {
     },
     navigate: () => undefined,
     subscribe: () => () => undefined,
-    subscribeUi: () => () => undefined,
+    subscribeUi: (listener) => {
+      uiListeners.add(listener);
+      return () => uiListeners.delete(listener);
+    },
   };
 
   mountView(root, 'training', ctx);
   const emit = (type: string, payload: Record<string, unknown>) => {
     for (const handler of bridge.get(type) ?? []) handler(payload);
   };
-  return { root, emit, sent, commands };
+  /** Simulate the 18 data files landing after the view mounted (cold deep link). */
+  const setData = (next: Record<string, unknown>) => {
+    data = next;
+    for (const listener of [...uiListeners]) listener(UI);
+  };
+  return { root, emit, sent, commands, setData };
 }
 
 afterEach(() => {
@@ -112,7 +124,7 @@ describe('training page', () => {
   it('shows a panel from the content table and confirms it', () => {
     const { root, emit, sent } = mountTraining(FAILED);
     emit('hud.panel.show', { displayId: 'd', panelId: 'p1', contentId: 'crane.p01.intro' });
-    expect(root.textContent).toContain('阀门检修');
+    expect(root.textContent).toContain('进程 1 · 准备');
 
     (root.querySelector('[data-panel-confirm]') as HTMLButtonElement).click();
     expect(sent.at(-1)).toEqual({ type: 'hud.panel.confirm', payload: { panelId: 'p1' } });
@@ -127,6 +139,16 @@ describe('training page', () => {
     (options[0] as HTMLButtonElement).click();
     (root.querySelector('[data-quiz-submit]') as HTMLButtonElement).click();
     expect(commands.at(-1)).toEqual({ type: 'quiz.submit', payload: { questionId: 'q1', selected: ['a'] } });
+  });
+
+  it('resolves the panel text when data arrives after mount (issue #73)', () => {
+    const { root, emit, setData } = mountTraining(FAILED, {});
+    emit('hud.panel.show', { displayId: 'd', panelId: 'p1', contentId: 'crane.p01.intro' });
+    expect(root.textContent).toContain('内容表未登记');
+
+    setData(FILES);
+    expect(root.textContent).toContain('进程 1 · 准备');
+    expect(root.textContent).toContain('观察设备外观');
   });
 
   it('restores only the current step from a snapshot', () => {

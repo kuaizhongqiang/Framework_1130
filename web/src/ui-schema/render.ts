@@ -46,10 +46,20 @@ export interface RenderEnv {
   failureMessage?: string;
   /** UI data progress 0..1, shown by progress-steps. */
   progress: number;
+  /** Real counters for the overlay labels (never invented). */
+  filesLoaded?: number;
+  filesTotal?: number;
+  elapsedMs?: number;
   /** Sidecar-derived stats per asset id; filled by the page that loaded the model. */
   assets?: Record<string, AssetStats>;
   /** Training state from the bridge; filled by the training page. */
   training?: TrainingSnapshot;
+  /** Currently selected asset id (info page), used by `model-tree` aria-current + stats. */
+  activeAssetId?: string;
+  /** Stage provider for `when.providerIn`. */
+  provider?: string;
+  /** Viewport width for `when.minWidth`. */
+  viewportWidth?: number;
 }
 
 function escapeHtml(value: string): string {
@@ -71,10 +81,19 @@ function list(props: Record<string, unknown>, key: string): Record<string, unkno
 }
 
 /** Shape of one row in any content table (`content/<clipId>.json`). */
+interface InlineBlock {
+  kind: 'note' | 'list' | 'table';
+  text?: string;
+  items?: string[];
+  rows?: string[][];
+}
+
 interface TextEntry {
   key: string;
   title: string;
   body: string;
+  /** Optional inline blocks rendered under the paragraph (note / list / table). */
+  blocks?: InlineBlock[];
 }
 
 interface ImageEntry {
@@ -135,6 +154,16 @@ function asStringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
+function isObjectLike(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Find one image by id inside a content table (null-safe for missing tables). */
+function imageOf(env: RenderEnv, clipId: string | null, imageId: string | null): ImageEntry | undefined {
+  if (clipId === null || imageId === null) return undefined;
+  return tablesOf(env, clipId).images.find((item) => item.id === imageId);
+}
+
 /** Stable DOM id for a content text key (目录 → 正文锚点). */
 function anchorId(key: string): string {
   return `kb-${key.replace(/[^a-zA-Z0-9]+/g, '-')}`;
@@ -166,6 +195,7 @@ export function resolveValueFrom(valueFrom: string, env: RenderEnv): string {
   }
   const sidecar = /^sidecar\.([a-z][a-z0-9_.]*)\.(triangles|materials|bounds)$/.exec(valueFrom);
   if (sidecar !== null) {
+    // `sidecar.active.*` follows the selection instead of pinning one asset (issue #74).
     const stats = env.assets?.[sidecar[1]];
     const value = stats?.[sidecar[2] as keyof AssetStats];
     if (typeof value !== 'number') return '—';
@@ -279,52 +309,106 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
     }
 
     case 'task-preview': {
+      // Clickable preview that does NOT navigate (plan §4.4): it expands the card's desc.
       const items = list(block.props, 'items');
+      const menuBlock = env.model.pages.menu?.blocks.find((entry) => entry.type === 'card-grid');
+      const menuCards = list(menuBlock?.props ?? {}, 'items');
       return `<ul class="fw-poster__tasks" data-block="${escapeHtml(block.id)}">${items
-        .map((item) => `<li><b>${escapeHtml(String(item.index ?? ''))}</b><span>${escapeHtml(t(str(item, 'titleKey')))}</span></li>`)
+        .map((item) => {
+          const pageId = str(item, 'pageId');
+          const card = menuCards.find((entry) => entry.pageId === pageId);
+          const desc = card === undefined ? '' : t(str(card, 'descKey'));
+          return `<li>
+            <button type="button" class="fw-poster__task" data-preview="${escapeHtml(pageId ?? '')}" aria-expanded="false">
+              <b>${escapeHtml(String(item.index ?? ''))}</b><span>${escapeHtml(t(str(item, 'titleKey')))}</span>
+            </button>
+            <em class="fw-poster__detail" hidden>${escapeHtml(desc)}</em>
+          </li>`;
+        })
         .join('')}</ul>`;
     }
 
     case 'progress-steps': {
+      // Two real segments (issue #77): `data` = completed files, `ui` = first render.
       const steps = Array.isArray(block.props.steps)
         ? block.props.steps.filter((step): step is string => typeof step === 'string')
         : ['data', 'ui'];
-      const pct = Math.round(Math.max(0, Math.min(1, env.progress)) * 100);
-      const known = env.status !== 'failed';
+      const dataRatio = Math.max(0, Math.min(1, env.progress));
+      const settled = env.status === 'ready' || env.status === 'failed';
+
+      const rows = steps
+        .map((step) => {
+          const ratio = step === 'data' ? dataRatio : settled ? 1 : 0;
+          const pct = Math.round(ratio * 100);
+          const label =
+            step === 'data'
+              ? `${env.filesLoaded ?? 0} / ${env.filesTotal ?? 0} 文件`
+              : env.status === 'ready'
+                ? '已渲染'
+                : '等待解析';
+          return `<div class="fw-step" data-step="${escapeHtml(step)}">
+            <span class="fw-step__name">${escapeHtml(step)}</span>
+            <div class="fw-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
+              <i class="fw-progress__bar" style="--progress:${pct}%"></i>
+            </div>
+            <span class="num">${escapeHtml(label)}</span>
+          </div>`;
+        })
+        .join('');
+
+      const elapsed =
+        env.elapsedMs === undefined ? '' : `<span class="num">总耗时 ${Math.round(env.elapsedMs)} ms</span>`;
+
       return `<div class="fw-poster__foot" data-block="${escapeHtml(block.id)}">
-        <div class="fw-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"${
-          known ? ` aria-valuenow="${pct}"` : ' data-indeterminate="true"'
-        }>
-          <i class="fw-progress__bar"${known ? ` style="--progress:${pct}%"` : ''}></i>
-        </div>
+        <div class="fw-steps">${rows}</div>
         <div class="fw-poster__status">
           <span>${escapeHtml(steps.join(' / '))}</span>
-          <span class="num">${known ? `${pct}%` : '—'}</span>
+          ${elapsed}
         </div>
       </div>`;
     }
 
     case 'error-panel': {
       if (env.status !== 'failed') return '';
+      // `codeFrom` selects the reason source; the namespace follows that source, so the panel
+      // shows E_UNITY_* for Unity failures instead of borrowing the data prefix (issue #72).
+      const source = str(block.props, 'codeFrom') ?? 'session.reason';
+      const scope = source.startsWith('unity.')
+        ? 'unity'
+        : source.startsWith('model.') || source.startsWith('asset.')
+          ? 'model'
+          : 'data';
+      const code =
+        env.failureReason === undefined ? '' : `E_${scope.toUpperCase()}_${env.failureReason.toUpperCase()}`;
       return `<section class="k-emp2 k-emp2--d" data-block="${escapeHtml(block.id)}">
         <span class="tag tag--danger">Fatal</span>
         <p>${escapeHtml(env.failureMessage ?? '数据未能加载')}</p>
-        ${env.failureReason !== undefined ? `<code>${escapeHtml(env.failureReason)}</code>` : ''}
+        ${code === '' ? '' : `<code>${escapeHtml(code)}</code>`}
       </section>`;
     }
 
     case 'card-grid': {
+      // `k-cd` keeps the 96px cover column that mockup F-5 complained about (issue #79).
       const items = list(block.props, 'items');
-      return `<div class="fw-menu__cards" data-block="${escapeHtml(block.id)}">${items
-        .map((item) => {
+      return `<div class="k-cds" data-block="${escapeHtml(block.id)}">${items
+        .map((item, index) => {
           const enabled = item.enabled !== false;
           const pageId = str(item, 'pageId');
-          return `<button type="button" class="fw-menu__card"${
+          const ref = isObjectLike(item.contentRef) ? (item.contentRef as Record<string, unknown>) : null;
+          const image = ref === null ? undefined : imageOf(env, str(ref, 'clipId'), str(ref, 'imageId'));
+          const cover =
+            image === undefined
+              ? `<span class="k-cv k-cv--t">${String(index + 1).padStart(2, '0')}</span>`
+              : `<img class="k-cv" data-media-guard src="${escapeHtml(image.src)}" alt="" />`;
+          return `<button type="button" class="k-cd"${
             pageId !== null && enabled ? ` data-nav="${escapeHtml(pageId)}"` : ''
           }${enabled ? '' : ' disabled aria-disabled="true"'}>
-            <b>${escapeHtml(t(str(item, 'titleKey')))}</b>
-            <span>${escapeHtml(t(str(item, 'descKey')))}</span>
-            ${enabled ? '' : '<span class="tag tag--plain">待落地</span>'}
+            ${cover}
+            <div class="k-ci">
+              <strong>${escapeHtml(t(str(item, 'titleKey')))}</strong>
+              <span>${escapeHtml(t(str(item, 'descKey')))}</span>
+              ${enabled ? '' : '<span class="tag tag--plain">待落地</span>'}
+            </div>
           </button>`;
         })
         .join('')}</div>`;
@@ -342,19 +426,21 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
     }
 
     case 'model-tree': {
-      const ids = Array.isArray(block.props.assetIds)
-        ? block.props.assetIds.filter((id): id is string => typeof id === 'string')
-        : [];
-      const active = typeof block.props.activeId === 'string' ? block.props.activeId : ids[0];
-      return `<div class="k-rail" data-block="${escapeHtml(block.id)}">${ids
-        .map((id, index) => {
-          const short = id.replace(/^model\./, '');
-          const state = id === active ? 'run' : 'todo';
-          return `<button type="button" class="k-rail__item" data-stage-asset="${escapeHtml(id)}" data-s="${state}">
-            <b>${String(index + 1).padStart(2, '0')}</b><span>${escapeHtml(short)}</span><span class="tag tag--plain">GLB</span>
-          </button>`;
-        })
-        .join('')}</div>`;
+      // `k-sd` panel + `data-node` + `aria-current`, per plan §4.4 (issue #79).
+      const ids = asStringList(block.props.assetIds);
+      const active = env.activeAssetId ?? str(block.props, 'activeId') ?? ids[0] ?? '';
+      return `<section class="k-panel k-sd k-us-list" data-block="${escapeHtml(block.id)}">
+        <div class="k-ph2">${escapeHtml(t('page.info.tree'))}</div>
+        ${ids
+          .map(
+            (id, index) => `<button type="button" class="k-us" data-node="${escapeHtml(id)}" data-stage-asset="${escapeHtml(
+              id,
+            )}"${id === active ? ' aria-current="true" data-s="on"' : ''}>
+              <span>${String(index + 1).padStart(2, '0')}</span><b>${escapeHtml(id.replace(/^model\./, ''))}</b><em>GLB</em>
+            </button>`,
+          )
+          .join('')}
+      </section>`;
     }
 
     case 'model-toolbar': {
@@ -398,15 +484,16 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
     }
 
     case 'step-panel': {
+      // Content card is not a quiz: `k-sd` panel with its own padding class (issue #79).
       const panel = env.training?.panel ?? null;
       if (panel === null) {
-        return `<section class="k-panel k-qm" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-24)">
+        return `<section class="k-panel k-sd k-pad" data-block="${escapeHtml(block.id)}">
           <span class="k-kick">STEP</span>
           <b>${escapeHtml(env.training?.currentTitle ?? '等待内容卡')}</b>
           <p>${escapeHtml(env.training?.currentDisplayId || '尚未收到 step.enter')}</p>
         </section>`;
       }
-      return `<section class="k-panel k-qm" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-24)">
+      return `<section class="k-panel k-sd k-pad" data-block="${escapeHtml(block.id)}">
         <span class="k-kick">PANEL</span>
         <b>${escapeHtml(panel.title)}</b>
         <p>${escapeHtml(panel.body)}</p>
@@ -495,9 +582,27 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
               t('kb.article.missing'),
             )}<code>${escapeHtml(key)}</code></p></section>`;
           }
+          // Inline blocks: note / list / table (plan §5.3, issue #79).
+          const inline = (text.blocks ?? [])
+            .map((entry) => {
+              if (entry.kind === 'note') return `<p class="k-art__note">${escapeHtml(entry.text ?? '')}</p>`;
+              if (entry.kind === 'list') {
+                return `<ul class="k-art__list">${(entry.items ?? [])
+                  .map((item) => `<li>${escapeHtml(item)}</li>`)
+                  .join('')}</ul>`;
+              }
+              if (entry.kind === 'table') {
+                return `<table class="k-art__table"><tbody>${(entry.rows ?? [])
+                  .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`)
+                  .join('')}</tbody></table>`;
+              }
+              return '';
+            })
+            .join('');
           return `<section class="k-art__sec" id="${escapeHtml(anchorId(key))}">
             <h3>${index + 1}. ${escapeHtml(text.title)}</h3>
             <p>${escapeHtml(text.body)}</p>
+            ${inline}
           </section>`;
         })
         .join('');
@@ -528,12 +633,12 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
       const tables = clipId === null ? null : tablesOf(env, clipId);
       const images = (tables?.images ?? []).filter((item) => ids.length === 0 || ids.includes(item.id));
       if (images.length === 0) {
-        return `<section class="k-panel k-sd" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-20)">
+        return `<section class="k-panel k-sd k-pad" data-block="${escapeHtml(block.id)}">
           <div class="k-ph2">${escapeHtml(t('kb.media.title'))}</div>
           <p class="k-emp">${escapeHtml(t('kb.media.missing'))}</p>
         </section>`;
       }
-      return `<section class="k-panel k-sd" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-20)">
+      return `<section class="k-panel k-sd k-pad" data-block="${escapeHtml(block.id)}">
         <div class="k-ph2">${escapeHtml(t('kb.media.title'))}</div>
         <div class="k-gal">
           ${images
@@ -565,18 +670,31 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
       }
       const poster = (tables?.images ?? []).find((item) => item.id === (posterId ?? video.posterImageId));
       const mime = video.src.endsWith('.webm') ? 'video/webm' : 'video/mp4';
-      return `<section class="k-panel k-sd" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-20)">
+      // Self-drawn controls (plan §5.3): play / seek / mute / fullscreen, no native chrome.
+      return `<section class="k-panel k-sd k-pad" data-block="${escapeHtml(block.id)}">
         <div class="k-ph2">${escapeHtml(t('kb.video.title'))}</div>
         <figure class="k-vid" data-video-guard>
-          <video data-media-guard preload="metadata" playsinline controls${
+          <video data-media-guard preload="metadata" playsinline${
             poster === undefined ? '' : ` poster="${escapeHtml(poster.src)}"`
           }><source src="${escapeHtml(video.src)}" type="${mime}" /></video>
           <div class="k-ph k-ph--m" data-media-fallback hidden>${escapeHtml(t('kb.video.missing'))}</div>
           <div class="k-vctr">
-            <span>${escapeHtml(t('kb.video.caption'))}</span>
-            <span class="k-sp"></span>
+            <button type="button" class="btn btn--ghost btn--sm" data-video-play aria-label="${escapeHtml(
+              t('kb.video.play'),
+            )}">${escapeHtml(t('kb.video.play'))}</button>
+            <input class="k-vctr__seek" type="range" min="0" max="1000" value="0" step="1" data-video-seek aria-label="${escapeHtml(
+              t('kb.video.seek'),
+            )}" />
+            <span class="num" data-video-time>0:00</span>
+            <button type="button" class="btn btn--ghost btn--sm" data-video-mute aria-label="${escapeHtml(
+              t('kb.video.mute'),
+            )}">${escapeHtml(t('kb.video.mute'))}</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-video-full aria-label="${escapeHtml(
+              t('kb.video.full'),
+            )}">${escapeHtml(t('kb.video.full'))}</button>
             <span class="tag tag--warn" data-media-note hidden>${escapeHtml(t('kb.video.unavailable'))}</span>
           </div>
+          <figcaption class="k-kv2">${escapeHtml(t('kb.video.caption'))}</figcaption>
         </figure>
       </section>`;
     }
@@ -586,11 +704,22 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
   }
 }
 
-/** True when the block's `when` clause matches the current environment. */
+/**
+ * True when the block's `when` clause matches the environment. All three keys are honoured
+ * (issue #72): `status`, `minWidth` and `providerIn`.
+ */
 export function blockVisible(block: BlockModel, env: RenderEnv): boolean {
   const when = block.when;
   if (when === undefined) return true;
   if (Array.isArray(when.status) && !when.status.includes(env.status)) return false;
+  if (typeof when.minWidth === 'number') {
+    const width = env.viewportWidth ?? (typeof window === 'undefined' ? 1920 : window.innerWidth);
+    if (width < when.minWidth) return false;
+  }
+  if (Array.isArray(when.providerIn)) {
+    const provider = env.provider ?? 'none';
+    if (!when.providerIn.includes(provider)) return false;
+  }
   return true;
 }
 

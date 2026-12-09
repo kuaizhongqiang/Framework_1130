@@ -292,3 +292,27 @@
     padding: var(--sp-24);
   }
 }
+
+/* ── P7（issue #74/#77/#79）：进度段、任务预告、降级条、阅读与视频 ─────────── */
+.fw-steps { display: grid; gap: var(--sp-8); }
+.fw-step { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-12); font-size: var(--fs-12); color: var(--fg-3); }
+.fw-step__name { font-family: var(--font-num); letter-spacing: var(--ls-wide); }
+
+.fw-poster__task { display: flex; align-items: baseline; gap: var(--sp-8); padding: var(--zero); border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.fw-poster__task:hover { color: var(--brand); }
+.fw-poster__task:focus-visible { outline: var(--focus-w) solid var(--brand); outline-offset: 2px; }
+.fw-poster__detail { display: block; margin-top: var(--sp-4); color: var(--fg-3); font-size: var(--fs-11); line-height: var(--lh-snug); }
+.fw-poster__detail[hidden] { display: none; }
+
+.fw-notice { display: grid; gap: var(--sp-8); margin-top: var(--sp-16); padding: var(--sp-16); border: var(--bw-1) solid var(--line-strong); border-radius: var(--r-md); background: var(--bg-raised); }
+.fw-notice p { margin: var(--zero); color: var(--fg-2); font-size: var(--fs-13); }
+
+.k-pad { padding: var(--sp-20); }
+.k-us-list { display: grid; gap: var(--sp-4); padding: var(--sp-16); overflow: auto; }
+
+.k-art__note { padding: var(--sp-8) var(--sp-12); border-left: var(--bw-2, 2px) solid var(--brand); background: var(--brand-soft); border-radius: var(--r-sm); }
+.k-art__list { margin: var(--zero) var(--zero) var(--sp-12); padding-left: var(--sp-20); }
+.k-art__table { width: var(--full); border-collapse: collapse; margin-bottom: var(--sp-12); }
+.k-art__table td { padding: var(--sp-6) var(--sp-10); border-bottom: var(--bw-1) solid var(--line); font-size: var(--fs-13); }
+
+.k-vctr__seek { flex: var(--grow-1); accent-color: var(--brand); }

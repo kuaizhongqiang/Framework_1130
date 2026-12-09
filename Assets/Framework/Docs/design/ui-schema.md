@@ -91,7 +91,7 @@ Assets/StreamingAssets/Config/
 | `type` | string | 是 | §5 开集之一；未知 → 占位卡（Degrade） |
 | `region` | string | 否 | `top` / `left` / `right` / `center` / `bottom` / `dock`；`layout` 非 `stage` 时忽略 |
 | `props` | object | 是 | 组件私有；只允许 `*Key` / id / 枚举 / 数值 / `valueFrom` / `contentRef` |
-| `when` | object | 否 | `{status?, minWidth?, providerIn?}`；语义是**交集**，不提供表达式 |
+| `when` | object | 否 | `{status?, minWidth?, providerIn?}`；语义是**交集**，不提供表达式。三个键运行期全部生效（P7 起）：`status` 比对页面状态，`minWidth` 比对视口宽度，`providerIn` 比对页面 `stage.provider` |
 
 ---
 
@@ -106,31 +106,33 @@ Assets/StreamingAssets/Config/
 | `hero-title` | `kickerKey`, `titleKey`, `emKey?`, `leadKey?` | start 页标题组 |
 | `kv-list` | `rows: [{labelKey, valueKey?, valueFrom?}]` | `labelKey` / `valueKey` 都是文案 key；数值与构建戳用 `valueFrom`，**不得**写进 i18n |
 | `action-row` | `actions: [{id, labelKey, nav?, enabledWhen?: {status?: string[]}}]` | 按钮组 |
-| `task-preview` | `items: [{index, titleKey, pageId}]` | start 页任务预告（纯展示，不导航） |
-| `progress-steps` | `steps?: string[]` | 进度条组；段名来自 `app.loading.steps` |
-| `error-panel` | `codeFrom?: "session.reason"` | 失败面板；必须带文件与错误码 |
-| `card-grid` | `items: [{pageId, titleKey, descKey, contentRef?: {clipId, imageId}, enabled?: bool}]` | 菜单卡片；`enabled: false` 渲染为置灰不可点（不产生死链） |
+| `task-preview` | `items: [{index, titleKey, pageId}]` | start 页任务预告：点击**展开**该页 `descKey`（`aria-expanded`），**不导航** |
+| `progress-steps` | `steps?: string[]` | 进度条组；每段一条真实进度（`data` = 已完成文件数，`ui` = 首屏），并显示总耗时 |
+| `error-panel` | `codeFrom?: "session.reason" \| "unity.reason" \| "model.reason"` | 失败面板；前缀随来源（`E_DATA_*` / `E_UNITY_*` / `E_MODEL_*`），必须带文件与错误码 |
+| `card-grid` | `items: [{pageId, titleKey, descKey, contentRef?: {clipId, imageId}, enabled?: bool}]` | 菜单卡片：`k-cd` 结构（96px `k-cv` 封面 + 文案）；`contentRef` 命中 `images[]` 时封面用图，否则序号占位；`enabled: false` 置灰不可点 |
 | `stat-grid` | `rows: [{labelKey, valueFrom}]` | 统计块；数值来自数据，不来自 i18n |
 
 以下 type 已登记但**渲染尚未落地**（P3 / P4 / P5）。落地前 `render.ts` 统一输出占位卡（Degrade），不白屏、不报 Fatal：
 
 | type | props 契约 | 落地批次 |
 |---|---|---|
-| `model-tree` | `assetIds: string[]` | P3 |
+| `model-tree` | `assetIds: string[]`；容器 `k-sd`，项 `k-us` + `data-node`；选中项由页面传 `activeAssetId`，渲染 `aria-current="true"` | P3 |
 | `model-toolbar` | `actions: string[]`（枚举 `fit` / `wire` / `reset`） | P3 |
 | `step-rail` | `clipId` | P4 |
 | `step-panel` | 无私有 props（`hud.panel.show` 驱动） | P4 |
 | `quiz-panel` | 无私有 props（`quiz.show` 驱动） | P4 |
 | `subtitle` | 无私有 props（`step.enter` 驱动） | P4 |
 | `tree` | `{clipId, itemKeys?: string[]}`；`itemKeys` 指向该内容表 `texts[].key`，省略则列出全部 | P5 |
-| `article` | `{clipId, textKeys: string[]}`；`textKeys` 指向**内容表** `texts[].key`，不是 i18n key | P5 |
+| `article` | `{clipId, textKeys: string[]}`；`textKeys` 指向**内容表** `texts[].key`，不是 i18n key；正文可带 `texts[].blocks[]`（`note` / `list` / `table` 三种行内块） | P5 |
 | `media-figure` | `{clipId, imageId, captionKey?}`；`imageId` 指向 `images[].id` | P5 |
 | `gallery` | `{clipId, imageIds: string[]}`；`imageIds` 指向 `images[].id` | P5 |
-| `video` | `{clipId, videoId, posterImageId?}`；`videoId` 指向 `videos[].id`（`posterImageId` 指向 `images[].id`） | P5 |
+| `video` | `{clipId, videoId, posterImageId?}`；`videoId` 指向 `videos[].id`（`posterImageId` 指向 `images[].id`）；**自绘控件**（播放/进度/静音/全屏），不用原生 `controls`；失败保留 poster + 徽标 | P5 |
 
 > P5 的五个 type 都从**内容表**取正文与媒体（`content/<clipId>.json` 的 `texts[]` / `images[]` / `videos[]`），`clipId` 必须与该内容表的 `clipId` 字段相等。媒体文件缺失（404）不是 Fatal：渲染占位并给文案，见 §7 降级行。
 
 `valueFrom` 是**受限枚举**（不开放表达式）：`"build.stamp"` / `"app.titleEn"` / `"catalog.clips"` / `"clip.<clipId>.totalSteps"` / `"content.<clipId>.texts"` / `"sidecar.<assetId>.triangles"` / `"sidecar.<assetId>.bounds"` / `"sidecar.<assetId>.materials"`。不在枚举内为 Fatal。
+
+`sidecar.active.*` 是保留字：跟随页面当前选中的资产（`activeAssetId`），批处理多件模型时用它，而不是把某个 assetId 写死在页面里。
 
 ---
 
@@ -185,7 +187,9 @@ Assets/StreamingAssets/Config/
 
 | 项 | 现状 | 何时处理 |
 |---|---|---|
-| `model-tree` / `model-toolbar` / `step-rail` / `step-panel` / `quiz-panel` / `subtitle` / `gallery` / `video` / `media-figure` / `article` / `tree` | 组件类未全部落地 | P3 / P4 追加时同批补 §5 与 `loader` 的 type 表 |
-| 页面级 `when`（按视口宽度切块） | 只支持 `minWidth` | 观感回归后按需 |
-| `?view=` 与 `flow` 的深链覆盖 | 已实现 `?view=` 直进 | P6 联调复核 |
-| Unity 侧 `Validate` / EditMode 断言 | 本轮只做构建期 + web 运行期 | P4 显式登记 |
+| `model-tree` / `model-toolbar` / `step-rail` / `step-panel` / `quiz-panel` / `subtitle` / `gallery` / `video` / `media-figure` / `article` / `tree` | 全部已落地（P3 / P4 / P5），`when` 三键均生效 | 已关闭 |
+| `?view=` 深链 | 视图 id 与页面 id 都接受（`?view=info.models` 等价 `?view=info`） | 已关闭 |
+| `app.nav[]` | **运行期零效果**：没有任何视图渲染它，菜单卡片来自 `ui/pages/menu.json` 的 `card-grid`；`loader` / `check-config` 只做 `pageId` 悬空校验 | 需要顶部导航栏时再实现，或从 §3.2 必填表降级为可选 |
+| `app.flow.entrySecond` / `home` / `afterLoading` | **声明性字段**：实际跳转由页面 JSON 的 `nav` 决定；`flow.entry` 已生效（首屏落点读数据） | 若要由数据统一控制跳转，需把这些键接入 `page.ts` 的 `data-nav` 解析 |
+| `app.loading.preload` | 已生效：`three-chunk` 动态 `import`、`env` 预取环境图；**不预载 glb** | 已关闭（默认 `[]`，按需开启） |
+| Unity 侧 `Validate` / EditMode 断言 | 本轮只做构建期 + web 运行期两层 | 延后到 Unity 消费 `models[]` / `videos[]` 的批次（见 `D-20261209-01`） |
