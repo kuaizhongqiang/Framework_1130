@@ -248,5 +248,17 @@ session.bridge.on('state.snapshot', (envelope) => {
   command: (type: string, payload: Record<string, unknown> = {}) => session.sendCommand(type, payload),
   query: () => session.send('state.query', {}),
   snapshot: () => lastSnapshot,
+  /** Region rectangles for acceptance A-WEB-5 (paste into the PR, no screenshots needed). */
+  regions: () =>
+    [...shell.viewRoot.querySelectorAll<HTMLElement>('.fw-region')].map((element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        region: element.dataset.region ?? '',
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      };
+    }),
   assistant: (open = true) => assistant.toggle(open),
 };
