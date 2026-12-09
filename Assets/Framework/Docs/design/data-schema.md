@@ -179,7 +179,9 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | `images[]` | array | 是 | `{id, src, captionKey?}`；`src` 是**站点相对路径**（禁 URL / 盘符）；`captionKey` 指向 `i18n` | `{"id":"kb.img1","src":"media/kb/lv-01.webp"}` |
 | `quizzes[]` | array | 是 | `{id, stem, options[{key,text}], answers[]}`；`answers[].key` 必须在 `options` 内 | 见 `content/crane.json` |
 | `videos[]` | array | 否 | `{id, src, posterImageId?}`；`src` 站点相对路径；`posterImageId` 指向本表 `images[].id`；**文件缺失不是 Fatal**（降级为 poster + 文案） | `{"id":"kb.vid1","src":"media/kb/clip-01.mp4"}` |
-| `models[]` | array | 否 | `{id, src, sidecar, posterImageId?}`；`src` / `sidecar` 站点相对路径，**必须存在于 `web/public/` 下**（`check-config` 校验）；材质、贴图、包围盒**不在本表重复**，真源是 sidecar | `{"id":"model.fuzi","src":"models/fuzi.glb","sidecar":"models/fuzi.json"}` |
+| `models[]` | array | 否 | `{id, src, sidecar}`；`src` / `sidecar` 站点相对路径，**必须存在于 `web/public/` 下**（`check-config` 校验）；材质、贴图、包围盒**不在本表重复**，真源是 sidecar | `{"id":"model.fuzi","src":"models/fuzi.glb","sidecar":"models/fuzi.json"}` |
+
+> **info 页的降级海报不用 `models[].posterImageId`**（该字段只存在于 `videos[]`）：页面级约定是本表 `images[]` 里 `id = "info.poster"` 的那一条，`views/info.ts` 直接按这个 id 取图。给某个模型单独配海报没有需求，所以字段不留在契约里（issue #91）。
 
 `check-config.mjs` 对本表的强制项（任一命中即 Fatal，均有 `--self-test` 负例，issue #87）：
 
