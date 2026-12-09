@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "info.models",
+  "kind": "info",
+  "layout": "stage",
+  "titleKey": "page.info.title",
+  "subtitleKey": "page.info.subtitle",
+  "stage": { "provider": "three", "assetId": "model.fuzi" },
+  "blocks": [
+    {
+      "id": "blk.hdr",
+      "type": "page-header",
+      "region": "top",
+      "props": {
+        "titleKey": "page.info.title",
+        "subtitleKey": "page.info.subtitle",
+        "back": "menu"
+      }
+    },
+    {
+      "id": "blk.tree",
+      "type": "model-tree",
+      "region": "left",
+      "props": { "assetIds": ["model.fuzi", "model.liandao", "model.shizhinongju"] }
+    },
+    {
+      "id": "blk.spec",
+      "type": "kv-list",
+      "region": "right",
+      "props": {
+        "rows": [
+          { "labelKey": "spec.triangles", "valueFrom": "sidecar.model.fuzi.triangles" },
+          { "labelKey": "spec.materials", "valueFrom": "sidecar.model.fuzi.materials" }
+        ]
+      }
+    },
+    {
+      "id": "blk.bar",
+      "type": "model-toolbar",
+      "region": "dock",
+      "props": { "actions": ["fit", "wire", "reset"] }
+    }
+  ]
+}

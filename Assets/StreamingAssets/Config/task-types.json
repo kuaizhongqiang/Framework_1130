@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "types": [
+    {
+      "id": "info",
+      "archetype": "static",
+      "handlerId": null,
+      "displayNameKey": "task.info.name",
+      "descKey": "task.info.desc",
+      "order": 10,
+      "active": true
+    },
+    {
+      "id": "training",
+      "archetype": "stepped",
+      "handlerId": null,
+      "displayNameKey": "task.training.name",
+      "descKey": "task.training.desc",
+      "order": 20,
+      "active": true
+    },
+    {
+      "id": "knowledge",
+      "archetype": "browse",
+      "handlerId": null,
+      "displayNameKey": "task.knowledge.name",
+      "descKey": "task.knowledge.desc",
+      "order": 30,
+      "active": true
+    }
+  ]
+}

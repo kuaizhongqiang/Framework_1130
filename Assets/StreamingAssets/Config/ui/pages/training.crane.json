@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "training.crane",
+  "kind": "training",
+  "layout": "stage",
+  "titleKey": "page.training.title",
+  "subtitleKey": "page.training.subtitle",
+  "stage": { "provider": "unity", "clipId": "crane" },
+  "blocks": [
+    {
+      "id": "blk.hdr",
+      "type": "page-header",
+      "region": "top",
+      "props": {
+        "titleKey": "page.training.title",
+        "subtitleKey": "page.training.subtitle",
+        "back": "menu"
+      }
+    },
+    {
+      "id": "blk.rail",
+      "type": "step-rail",
+      "region": "left",
+      "props": { "clipId": "crane" }
+    },
+    {
+      "id": "blk.panel",
+      "type": "step-panel",
+      "region": "right",
+      "props": {}
+    },
+    {
+      "id": "blk.sub",
+      "type": "subtitle",
+      "region": "dock",
+      "props": {}
+    }
+  ]
+}

@@ -28,12 +28,16 @@ function makeContext(state: SessionState = READY) {
     navigate: () => {
       /* navigation is exercised through mountView in these tests */
     },
+    ui: { status: 'idle', model: null, progress: 0 },
+    data: {},
+    buildStamp: 'test',
     subscribe(listener) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
+    subscribeUi: () => () => undefined,
   };
   return { ctx, listeners };
 }

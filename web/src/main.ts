@@ -9,9 +9,12 @@ import './styles/assistant.css';
 import { mountAssistant } from './assistant';
 import { decideInitial, layoutOf, stageVisibleOf } from './app/flow';
 import { createShell } from './app/shell';
+import { createDataLoader, DataError } from './data';
 import { createSessionStore, type SessionState } from './stores/state';
+import { createUiStore } from './stores/ui';
 import { createCliProxy } from './unity/cliProxy';
 import { createUnitySession } from './unity/session';
+import { parseUi } from './ui-schema/loader';
 import { registerDiagnostics } from './ui/diagnostics';
 import { mountView, REGISTRY } from './views';
 import type { ViewContext, ViewId } from './views/view';
@@ -21,14 +24,21 @@ if (!root) throw new Error('missing #app host');
 
 const shell = createShell(root);
 const store = createSessionStore();
+const uiStore = createUiStore();
 const session = createUnitySession({ canvas: shell.canvas, store });
 const cliProxy = createCliProxy(session.bridge);
+const dataLoader = createDataLoader();
+
+/** Data files keyed by manifest path; read by the render environment (counters, refs). */
+let loadedFiles: Record<string, unknown> = {};
 
 registerDiagnostics(() => ({
   channel: 'jslib(up) + SendMessage(down)',
   hostMounted: session.bridge.hostMounted,
   buildStamp: session.buildStamp,
   stats: session.bridge.stats(),
+  ui: uiStore.get().status,
+  pages: Object.keys(uiStore.get().model?.pages ?? {}).length,
 }));
 
 /** Single navigation entry: layout is owned by the shell, never by a view. */
@@ -42,24 +52,64 @@ const ctx: ViewContext = {
   get state() {
     return store.get();
   },
+  get ui() {
+    return uiStore.get();
+  },
+  get data() {
+    return loadedFiles;
+  },
+  get buildStamp() {
+    return session.buildStamp;
+  },
   navigate: (id: ViewId) => go(id),
   subscribe: (listener) => store.subscribe(listener),
+  subscribeUi: (listener) => uiStore.subscribe(listener),
 };
+
+/**
+ * Load the data layer and parse the UI model. Data readiness is independent of the Unity
+ * session: pages can be fully usable before (or without) a 3D build.
+ */
+async function loadUi(): Promise<void> {
+  uiStore.set({ status: 'loading', progress: 0.05 });
+  try {
+    const data = await dataLoader.load();
+    loadedFiles = data.files;
+    const { model, issues } = parseUi(data.files);
+    if (model === null) {
+      const first = issues.find((item) => item.level === 'fatal');
+      uiStore.set({
+        status: 'failed',
+        reason: 'shape',
+        message: first === undefined ? '数据模型校验失败' : `${first.file}#${first.pointer}: ${first.message}`,
+        progress: 1,
+      });
+      return;
+    }
+    uiStore.set({ status: 'ready', model, progress: 1 });
+  } catch (error) {
+    const reason = error instanceof DataError ? error.reason : 'http';
+    uiStore.set({
+      status: 'failed',
+      reason,
+      message: error instanceof Error ? error.message : String(error),
+      progress: 1,
+    });
+  }
+}
 
 // Priority: ?state= (acceptance hook) > ?view= > entry view. Plan §5.0.1.
 const initial = decideInitial(window.location.search, Object.keys(REGISTRY));
-if (initial.forced !== undefined) {
-  store.set(
-    initial.forced === 'failed'
-      ? {
-          status: 'failed',
-          reason: 'missing',
-          message: '数据尚未就位：Config/manifest.json 取不到（G2 阶段产出）',
-        }
-      : { status: initial.forced as SessionState['status'] },
-  );
+if (initial.forced === 'failed') {
+  store.set({
+    status: 'failed',
+    reason: 'missing',
+    message: '数据尚未就位：Config/manifest.json 取不到（验收钩子）',
+  });
 } else {
+  if (initial.forced !== undefined) store.set({ status: initial.forced as SessionState['status'] });
   void session.start();
+  void loadUi();
 }
 
 void cliProxy.attach();
@@ -81,9 +131,6 @@ const assistant = mountAssistant({
 window.addEventListener('pagehide', () => session.bridge.flush());
 
 // Diagnostics for acceptance (browser console / CLI): current view + bridge counters.
-// `command` is the acceptance hook for X3 (browser end-to-end): it goes through the same
-// sendCommand path the UI uses, so a green result here means the bridge really closed the loop.
-// `snapshot` keeps the last state.snapshot so Unity-side counters can be read without a UI.
 let lastSnapshot: unknown = null;
 session.bridge.on('state.snapshot', (envelope) => {
   lastSnapshot = envelope.payload;
@@ -94,6 +141,7 @@ session.bridge.on('state.snapshot', (envelope) => {
   layout: () => shell.viewRoot.dataset.layout ?? '',
   navigate: (id: ViewId) => go(id),
   diagnostics: () => ({ buildStamp: session.buildStamp, stats: session.bridge.stats() }),
+  ui: () => ({ status: uiStore.get().status, pages: Object.keys(uiStore.get().model?.pages ?? {}) }),
   command: (type: string, payload: Record<string, unknown> = {}) => session.sendCommand(type, payload),
   query: () => session.send('state.query', {}),
   snapshot: () => lastSnapshot,

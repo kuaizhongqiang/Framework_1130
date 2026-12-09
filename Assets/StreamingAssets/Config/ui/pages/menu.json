@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "menu",
+  "kind": "menu",
+  "layout": "doc",
+  "titleKey": "page.menu.title",
+  "subtitleKey": "page.menu.subtitle",
+  "blocks": [
+    {
+      "id": "blk.hdr",
+      "type": "page-header",
+      "props": {
+        "titleKey": "page.menu.title",
+        "subtitleKey": "page.menu.subtitle",
+        "back": "welcome",
+        "backLabelKey": "action.backToCover"
+      }
+    },
+    {
+      "id": "blk.cards",
+      "type": "card-grid",
+      "props": {
+        "items": [
+          {
+            "pageId": "info.models",
+            "titleKey": "task.info.name",
+            "descKey": "task.info.desc",
+            "enabled": false
+          },
+          {
+            "pageId": "training.crane",
+            "titleKey": "task.training.name",
+            "descKey": "task.training.desc",
+            "enabled": false
+          },
+          {
+            "pageId": "knowledge.list",
+            "titleKey": "task.knowledge.name",
+            "descKey": "task.knowledge.desc",
+            "enabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "blk.stats",
+      "type": "stat-grid",
+      "props": {
+        "rows": [
+          { "labelKey": "stat.clips", "valueFrom": "catalog.clips" },
+          { "labelKey": "stat.knowledge", "valueFrom": "content.demo.knowledge.texts" }
+        ]
+      }
+    }
+  ]
+}

@@ -60,6 +60,7 @@
 | CLI 控制通道：定位 / 端点 / 命令表 / 错误码 / 场景脚本 | `design/cli.md` |
 | 运行时 AI 助手：端点 / SSE 事件 / 工具与权限 / 知识资产 / 上下文与缓存 / 用量 | `design/assistant.md` |
 | 助手机器可读契约源（端点 + 事件 + 工具 + 错误码） | `contracts/assistant.json`（`Assets/` 外，GitHub 文本通道） |
+| UI 数据结构契约（壳级 `app.json` / 页面级 `pages` / `blocks[]` 开集 / 校验规则） | `design/ui-schema.md` |
 | 设计文档索引与写作约定 | `design/README.md` |
 | 历代框架与参考项目调研结论（1~5） | `Research/README.md` → `Research/01`~`05` |
 | 调研逐字原文摘录（静态快照） | `Research/Excerpts/README.md` |

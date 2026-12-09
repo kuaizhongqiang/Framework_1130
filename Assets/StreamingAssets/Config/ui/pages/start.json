@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "start",
+  "kind": "start",
+  "layout": "center",
+  "titleKey": "app.title",
+  "subtitleKey": "page.start.subtitle",
+  "hero": { "imageId": "start.hero", "blurStates": { "loading": 3, "ready": 1, "enter": 0 } },
+  "blocks": [
+    {
+      "id": "blk.meta",
+      "type": "kv-list",
+      "props": {
+        "rows": [
+          { "labelKey": "start.meta.en", "valueFrom": "app.titleEn" },
+          { "labelKey": "start.meta.ver", "valueFrom": "build.stamp" }
+        ]
+      }
+    },
+    {
+      "id": "blk.title",
+      "type": "hero-title",
+      "props": {
+        "kickerKey": "start.kicker",
+        "titleKey": "app.title",
+        "emKey": "start.titleEm",
+        "leadKey": "start.lead"
+      }
+    },
+    {
+      "id": "blk.tasks",
+      "type": "task-preview",
+      "props": {
+        "items": [
+          { "index": "01", "titleKey": "task.info.name", "pageId": "info.models" },
+          { "index": "02", "titleKey": "task.training.name", "pageId": "training.crane" },
+          { "index": "03", "titleKey": "task.knowledge.name", "pageId": "knowledge.list" }
+        ]
+      }
+    },
+    {
+      "id": "blk.prog",
+      "type": "progress-steps",
+      "props": { "steps": ["data"] }
+    },
+    {
+      "id": "blk.enter",
+      "type": "action-row",
+      "props": {
+        "actions": [
+          { "id": "enter", "labelKey": "action.start", "nav": "menu", "enabledWhen": { "status": ["ready"] } },
+          { "id": "detail", "labelKey": "action.loadingDetail", "nav": "loading" }
+        ]
+      }
+    },
+    {
+      "id": "blk.err",
+      "type": "error-panel",
+      "when": { "status": ["failed"] },
+      "props": { "codeFrom": "session.reason" }
+    }
+  ]
+}

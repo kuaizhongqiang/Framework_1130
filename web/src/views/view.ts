@@ -2,6 +2,7 @@
 // host, the canvas layer and the view root. Adding a view means touching three
 // places: ViewId, the registry in views/index.ts, and web/README.md.
 import type { SessionState } from '../stores/state';
+import type { UiState } from '../ui-schema/types';
 
 export type ViewId =
   // P0 flow pages
@@ -27,10 +28,18 @@ export type ViewId =
 export interface ViewContext {
   /** Current session snapshot (re-read after every subscribe callback). */
   readonly state: SessionState;
+  /** UI data snapshot: status, parsed model and load progress (design/ui-schema.md). */
+  readonly ui: UiState;
+  /** Raw data files keyed by manifest path; used to resolve counters and content refs. */
+  readonly data: Record<string, unknown>;
+  /** Build stamp shown on the start poster. */
+  readonly buildStamp: string;
   /** Switch the mounted view. */
   navigate(id: ViewId): void;
   /** Re-render on state changes; returns the unsubscribe function. */
   subscribe(listener: (state: SessionState) => void): () => void;
+  /** Re-render on UI-data changes; returns the unsubscribe function. */
+  subscribeUi(listener: (state: UiState) => void): () => void;
 }
 
 export interface ViewModule {

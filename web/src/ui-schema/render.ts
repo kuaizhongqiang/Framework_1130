@@ -1,0 +1,256 @@
+// Render `blocks[]` into HTML. Pure: no DOM, no side effects, so views stay thin and the
+// output is testable. Unknown or not-yet-implemented types degrade to a placeholder card.
+import { translate } from './loader';
+import type { BlockModel, PageModel, UiModel } from './types';
+
+export interface RenderEnv {
+  model: UiModel;
+  /** Session status, used by `when.status` and the error panel. */
+  status: string;
+  buildStamp: string;
+  /** Counters resolved from the data files (see resolveValueFrom). */
+  catalogClips: number;
+  clips: Record<string, { totalSteps?: number }>;
+  contents: Record<string, { texts?: unknown[]; images?: unknown[] }>;
+  failureReason?: string;
+  failureMessage?: string;
+  /** UI data progress 0..1, shown by progress-steps. */
+  progress: number;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function str(props: Record<string, unknown>, key: string): string | null {
+  const value = props[key];
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function list(props: Record<string, unknown>, key: string): Record<string, unknown>[] {
+  const value = props[key];
+  return Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null && !Array.isArray(item)) : [];
+}
+
+/** Resolve the restricted `valueFrom` enum; anything unknown renders as a dash. */
+export function resolveValueFrom(valueFrom: string, env: RenderEnv): string {
+  if (valueFrom === 'build.stamp') return env.buildStamp || '—';
+  if (valueFrom === 'app.titleEn') return env.model.app.titleEn ?? '—';
+  if (valueFrom === 'catalog.clips') return String(env.catalogClips);
+  const clip = /^clip\.([a-z][a-z0-9_.]*)\.totalSteps$/.exec(valueFrom);
+  if (clip !== null) {
+    const total = env.clips[clip[1]]?.totalSteps;
+    return typeof total === 'number' ? String(total) : '—';
+  }
+  const content = /^content\.([a-z][a-z0-9_.]*)\.texts$/.exec(valueFrom);
+  if (content !== null) {
+    const texts = env.contents[content[1]]?.texts;
+    return Array.isArray(texts) ? String(texts.length) : '—';
+  }
+  return '—';
+}
+
+function chip(text: string, kind = 'plain'): string {
+  return `<span class="tag tag--${kind}">${escapeHtml(text)}</span>`;
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  'model-tree': '模型列表',
+  'model-toolbar': '模型工具条',
+  'step-rail': '步骤轨',
+  'step-panel': '步骤内容卡',
+  'quiz-panel': '题卡',
+  subtitle: '字幕',
+  tree: '知识目录',
+  article: '正文',
+  'media-figure': '图文',
+  gallery: '图集',
+  video: '视频',
+};
+
+function placeholder(block: BlockModel): string {
+  const label = TYPE_LABEL[block.type] ?? block.type;
+  const pending = TYPE_LABEL[block.type] !== undefined;
+  return `<section class="k-emp2" data-block="${escapeHtml(block.id)}">
+    <span class="tag tag--warn">${pending ? '待落地' : '未知区块'}</span>
+    <p>${escapeHtml(label)}（${pending ? 'P3 / P4 / P5' : 'type 未登记'}）</p>
+  </section>`;
+}
+
+function renderBlock(block: BlockModel, env: RenderEnv): string {
+  const t = (key: string | null): string => translate(env.model, key ?? undefined);
+
+  switch (block.type) {
+    case 'page-header': {
+      const back = str(block.props, 'back') ?? 'menu';
+      const backLabel = t(str(block.props, 'backLabelKey')) || '返回';
+      const subtitle = str(block.props, 'subtitleKey');
+      return `<header class="k-hdr" data-block="${escapeHtml(block.id)}">
+        <button type="button" class="btn btn--ghost btn--sm" data-nav="${escapeHtml(back)}">${escapeHtml(backLabel)}</button>
+        <div><strong>${escapeHtml(t(str(block.props, 'titleKey')))}</strong>${
+          subtitle !== null ? `<span class="k-kv2">${escapeHtml(t(subtitle))}</span>` : ''
+        }</div>
+        <div>${chip(env.status)}</div>
+      </header>`;
+    }
+
+    case 'brand-card': {
+      const items = list(block.props, 'items');
+      return `<section class="fw-card" data-block="${escapeHtml(block.id)}">
+        <span class="k-kick">${escapeHtml(t(str(block.props, 'kickerKey')))}</span>
+        <h1 class="k-h1">${escapeHtml(t(str(block.props, 'titleKey')))}</h1>
+        <p class="k-lead">${escapeHtml(t(str(block.props, 'taglineKey')))}</p>
+        <ul class="fw-card__list">
+          ${items
+            .map(
+              (item) => `<li><b>${escapeHtml(String(item.index ?? ''))}</b><span><strong>${escapeHtml(
+                t(str(item, 'titleKey')),
+              )}</strong> · ${escapeHtml(t(str(item, 'descKey')))}</span></li>`,
+            )
+            .join('')}
+        </ul>
+      </section>`;
+    }
+
+    case 'hero-title': {
+      const em = str(block.props, 'emKey');
+      return `<div class="fw-poster__main" data-block="${escapeHtml(block.id)}">
+        <span class="k-kick">${escapeHtml(t(str(block.props, 'kickerKey')))}</span>
+        <h1 class="k-h1">${escapeHtml(t(str(block.props, 'titleKey')))}${em !== null ? `<em>${escapeHtml(t(em))}</em>` : ''}</h1>
+        ${str(block.props, 'leadKey') !== null ? `<p class="k-lead">${escapeHtml(t(str(block.props, 'leadKey')))}</p>` : ''}
+      </div>`;
+    }
+
+    case 'kv-list': {
+      const rows = list(block.props, 'rows');
+      return `<dl class="k-kv2" data-block="${escapeHtml(block.id)}">${rows
+        .map((row) => {
+          const label = escapeHtml(t(str(row, 'labelKey')));
+          const valueKey = str(row, 'valueKey');
+          const valueFrom = str(row, 'valueFrom');
+          const value = valueFrom !== null ? resolveValueFrom(valueFrom, env) : t(valueKey);
+          return `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`;
+        })
+        .join('')}</dl>`;
+    }
+
+    case 'action-row': {
+      const actions = list(block.props, 'actions');
+      return `<div class="k-btns" data-block="${escapeHtml(block.id)}">${actions
+        .map((action) => {
+          const enabledWhen = action.enabledWhen;
+          const statuses =
+            typeof enabledWhen === 'object' && enabledWhen !== null && Array.isArray((enabledWhen as { status?: unknown }).status)
+              ? ((enabledWhen as { status: unknown[] }).status.filter((item): item is string => typeof item === 'string'))
+              : [];
+          const disabled = statuses.length > 0 && !statuses.includes(env.status);
+          const nav = str(action, 'nav');
+          const isPrimary = action.id === 'enter' || action.id === 'start';
+          return `<button type="button" class="btn btn--${isPrimary ? 'primary' : 'ghost'}${disabled ? '' : ''}"
+            ${nav !== null ? `data-nav="${escapeHtml(nav)}"` : ''}${disabled ? ' disabled' : ''}>${escapeHtml(
+            t(str(action, 'labelKey')),
+          )}</button>`;
+        })
+        .join('')}</div>`;
+    }
+
+    case 'task-preview': {
+      const items = list(block.props, 'items');
+      return `<ul class="fw-poster__tasks" data-block="${escapeHtml(block.id)}">${items
+        .map((item) => `<li><b>${escapeHtml(String(item.index ?? ''))}</b><span>${escapeHtml(t(str(item, 'titleKey')))}</span></li>`)
+        .join('')}</ul>`;
+    }
+
+    case 'progress-steps': {
+      const steps = Array.isArray(block.props.steps)
+        ? block.props.steps.filter((step): step is string => typeof step === 'string')
+        : ['data', 'ui'];
+      const pct = Math.round(Math.max(0, Math.min(1, env.progress)) * 100);
+      const known = env.status !== 'failed';
+      return `<div class="fw-poster__foot" data-block="${escapeHtml(block.id)}">
+        <div class="fw-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"${
+          known ? ` aria-valuenow="${pct}"` : ' data-indeterminate="true"'
+        }>
+          <i class="fw-progress__bar"${known ? ` style="--progress:${pct}%"` : ''}></i>
+        </div>
+        <div class="fw-poster__status">
+          <span>${escapeHtml(steps.join(' / '))}</span>
+          <span class="num">${known ? `${pct}%` : '—'}</span>
+        </div>
+      </div>`;
+    }
+
+    case 'error-panel': {
+      if (env.status !== 'failed') return '';
+      return `<section class="k-emp2 k-emp2--d" data-block="${escapeHtml(block.id)}">
+        <span class="tag tag--danger">Fatal</span>
+        <p>${escapeHtml(env.failureMessage ?? '数据未能加载')}</p>
+        ${env.failureReason !== undefined ? `<code>${escapeHtml(env.failureReason)}</code>` : ''}
+      </section>`;
+    }
+
+    case 'card-grid': {
+      const items = list(block.props, 'items');
+      return `<div class="fw-menu__cards" data-block="${escapeHtml(block.id)}">${items
+        .map((item) => {
+          const enabled = item.enabled !== false;
+          const pageId = str(item, 'pageId');
+          return `<button type="button" class="fw-menu__card"${
+            pageId !== null && enabled ? ` data-nav="${escapeHtml(pageId)}"` : ''
+          }${enabled ? '' : ' disabled aria-disabled="true"'}>
+            <b>${escapeHtml(t(str(item, 'titleKey')))}</b>
+            <span>${escapeHtml(t(str(item, 'descKey')))}</span>
+            ${enabled ? '' : '<span class="tag tag--plain">待落地</span>'}
+          </button>`;
+        })
+        .join('')}</div>`;
+    }
+
+    case 'stat-grid': {
+      const rows = list(block.props, 'rows');
+      return `<div class="k-stats" data-block="${escapeHtml(block.id)}">${rows
+        .map((row) => {
+          const valueFrom = str(row, 'valueFrom');
+          const value = valueFrom !== null ? resolveValueFrom(valueFrom, env) : '—';
+          return `<div class="k-stat"><b>${escapeHtml(value)}</b><small>${escapeHtml(t(str(row, 'labelKey')))}</small></div>`;
+        })
+        .join('')}</div>`;
+    }
+
+    default:
+      return placeholder(block);
+  }
+}
+
+/** True when the block's `when` clause matches the current environment. */
+export function blockVisible(block: BlockModel, env: RenderEnv): boolean {
+  const when = block.when;
+  if (when === undefined) return true;
+  if (Array.isArray(when.status) && !when.status.includes(env.status)) return false;
+  return true;
+}
+
+/** Render a page's blocks in declaration order, wrapped per region when the layout is stage. */
+export function renderBlocks(page: PageModel, env: RenderEnv): string {
+  const rendered = page.blocks.filter((block) => blockVisible(block, env));
+
+  if (page.layout !== 'stage') {
+    return rendered.map((block) => renderBlock(block, env)).join('');
+  }
+
+  const byRegion = new Map<string, string[]>();
+  for (const block of rendered) {
+    const region = block.region ?? 'center';
+    const bucket = byRegion.get(region) ?? [];
+    bucket.push(renderBlock(block, env));
+    byRegion.set(region, bucket);
+  }
+
+  return [...byRegion.entries()]
+    .map(([region, html]) => `<div class="fw-region" data-region="${escapeHtml(region)}">${html.join('')}</div>`)
+    .join('');
+}

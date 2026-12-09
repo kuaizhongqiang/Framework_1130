@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "clipId": "demo.knowledge",
+  "texts": [
+    {
+      "key": "kb.intro",
+      "title": "低压电器基础",
+      "body": "低压电器按功能分为控制电器与保护电器：前者改变电路状态，后者在异常时切断电路。"
+    },
+    {
+      "key": "kb.tools",
+      "title": "常用工具",
+      "body": "万用表用于测量电压、电流与电阻；绝缘电阻表用于测量绝缘电阻，测量前必须断电并放电。"
+    }
+  ],
+  "images": [],
+  "quizzes": [],
+  "videos": []
+}
