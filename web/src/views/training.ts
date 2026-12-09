@@ -91,6 +91,12 @@ function readClipMeta(data: Record<string, unknown>, clipId: string): { processC
   return { processCount: 1, totalSteps: 0 };
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 function waitReady(ctx: ViewContext, timeoutMs: number): Promise<boolean> {
   if (ctx.unityStatus() === 'ready') return Promise.resolve(true);
   if (ctx.unityStatus() === 'failed') return Promise.resolve(false);
@@ -295,10 +301,18 @@ export const trainingView: ViewModule = {
         commit({ type: 'notice', message: `Unity 未就绪（${code}）：轨道只显示序号，可用 CLI 推进` });
         return;
       }
-      const result = await ctx.sendCommand('task.start', { clipId });
-      if (!result.ok) {
-        commit({ type: 'notice', message: `起任务失败：${result.code || result.message}` });
+      // `boot.ready` only means the runtime is attached; the step runner may still be wiring
+      // its scene, so a first `not_ready` is retried before we tell the user anything.
+      const first = await ctx.sendCommand('task.start', { clipId });
+      if (first.ok || state.ready) return;
+
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        await sleep(500);
+        if (state.ready) return;
+        const retry = await ctx.sendCommand('task.start', { clipId });
+        if (retry.ok || state.ready) return;
       }
+      commit({ type: 'notice', message: `起任务失败：${first.code || first.message}` });
     };
     void handshake();
 

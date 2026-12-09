@@ -84,7 +84,9 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 364px 96px;
+  /* 240px left: the asset list / step rail needs room for names, not just an index (browser
+     run showed 96px clipping every label). */
+  grid-template-columns: 240px minmax(0, 1fr) 364px 96px;
   grid-template-rows: 112px minmax(0, 1fr) 120px;
   grid-template-areas:
     'top    top    top   top'
@@ -128,10 +130,12 @@
   grid-area: dock;
 }
 
-/* Narrow viewports: shrink the side columns before dropping anything. */
+/* Narrow viewports: shrink the side columns before dropping anything.
+   The left column keeps room for names (48px clipped the asset list at 1280, see the browser
+   run for issue #80). */
 @media (max-width: 1440px) {
   .fw-page[data-layout='stage'] {
-    grid-template-columns: 48px minmax(0, 1fr) 300px 48px;
+    grid-template-columns: 220px minmax(0, 1fr) 280px 48px;
   }
 }
 

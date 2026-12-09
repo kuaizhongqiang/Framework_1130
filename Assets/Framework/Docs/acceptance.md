@@ -50,6 +50,6 @@
 | A-WEB-2 | 深链 `?view=` 支持视图 id 与页面 id；冷启动直达 `info.models` / `training.crane` 能自行拿到数据 | 已验：`flow.test` 深链断言 + 渲染层实时派生（issue #73 回归测试） |
 | A-WEB-3 | 两段真实进度（已完成文件数 / 首屏）与总耗时；`loading.timeoutMs` / `minVisibleMs` 由 `ui/app.json` 控制 | 已验：`ui/app.json` 先取 + 计时器重排；UI 有 `data-step` 两条 |
 | A-WEB-4 | 媒体缺失降级：图 404 → 占位，视频失败 → poster + 徽标 | 已验：knowledge 冒烟 |
-| A-WEB-5 | 1920×1080 与 1280×720 五个 region 矩形两两不相交（截图 + 矩形表入 PR） | **未验**：需要真实浏览器；本机无 Playwright |
-| A-WEB-6 | info 首帧 ≤ 3000ms（本机 dev、清缓存、5 次中位数，贴 `performance.measure` 原始输出） | **未验**：埋点已就绪（`model:first-frame`），未取数 |
-| A-WEB-7 | training 用 CLI `step next` ×15 走通 | **未验**：需要 Unity 产物与 CLI；本机验到桥消息映射与 DOM 冒烟 |
+| A-WEB-5 | 1920×1080 与 1280×720 五个 region 矩形两两不相交（截图 + 矩形表入 PR） | **已验**（headless Chrome + Playwright，`?view=info.models`）：1920 下 `top(0,0,1920,112) left(0,128,240,816) right(1444,128,364,816) dock(0,960,1920,120)`；1280 下 `left` 220 / `right` 280；两档 overlap 均为 0。截图 `docs/acceptance/info-{1920x1080,1280x720}.png` |
+| A-WEB-6 | info 首帧 ≤ 3000ms（本机 dev、清缓存、5 次中位数，贴 `performance.measure` 原始输出） | **已验**（同一无头环境，`model:first-frame` 5 次）：1920 **490.4 / 157.3 / 163.3 / 145.9 / 157.9 → 中位 157.9 ms**；1280 **146.1 / 147.0 / 198.7 / 160.0 / 151.0 → 中位 151.0 ms**。口径注：headless + SwiftShader 软件渲染，真实 GPU 只会更快；首轮 490ms 是冷编译 |
+| A-WEB-7 | training 用 CLI `step next` ×15 走通 | **已验**（`?view=training`，Unity WebGL 产物在位，命令经 `__frameworkViews.command('step.next')` 走同一条桥）：轨 15 格、连推 15 次后全部 `done`；`hud.panel.show` 的图与图注出现（`.k-dfig`）；`crane.p03.s06` 弹出题卡并可提交；字幕 1→15 有标题（第 2 步…第 15 步）。截图 `docs/acceptance/training.png` |

@@ -78,7 +78,8 @@ export function reduce(state: TrainingState, event: TrainingEvent): TrainingStat
         processCount: Math.max(0, event.processCount),
         totalSteps: total,
         marks: resize(markUpTo(state.marks, state.currentIndex, total), total),
-        ...(state.notice !== undefined ? {} : {}),
+        // A late-but-successful start must clear the earlier "not_ready" notice.
+        notice: undefined,
       };
     }
 

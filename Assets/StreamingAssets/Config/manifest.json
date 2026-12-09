@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "285c1e11f0bb85d7",
+  "dataVersion": "153b183e867abed6",
   "files": [
     {
       "path": "catalog.json",
@@ -24,8 +24,8 @@
     },
     {
       "path": "content/crane.json",
-      "bytes": 3089,
-      "sha256": "f296cc413686801efd768249f1946ad63a4199944e2915b0761908f5cfcd6d30"
+      "bytes": 3108,
+      "sha256": "6634e031063f42a5df1e5ecad078eb647c5fcc62661371539cad63e3d3f2d2ed"
     },
     {
       "path": "content/demo.info.json",
