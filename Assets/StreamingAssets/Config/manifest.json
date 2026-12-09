@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "6a23ccab22a09d4f",
+  "dataVersion": "6937815eb10353a6",
   "files": [
     {
       "path": "catalog.json",
@@ -74,8 +74,8 @@
     },
     {
       "path": "ui/pages/menu.json",
-      "bytes": 1352,
-      "sha256": "faee46827e5144c2d50b6896a9542e3b4fc7eb03d74e700278f11b838450a6e2"
+      "bytes": 1351,
+      "sha256": "61898237823bdf9560dc045f4815ce8d777125d0434eefc9d9bf35c15e919014"
     },
     {
       "path": "ui/pages/start.json",
@@ -84,8 +84,8 @@
     },
     {
       "path": "ui/pages/training.crane.json",
-      "bytes": 813,
-      "sha256": "856d9c5dd6c6a2e886aa2c1ae3a903e69b97623d89a9fffc54f58654ffb4565c"
+      "bytes": 921,
+      "sha256": "18d17258ab2e7e403edf4f9497b6979c65196793a3d23e919b8f474a9f9b7d50"
     },
     {
       "path": "ui/pages/welcome.json",

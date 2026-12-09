@@ -78,7 +78,8 @@ describe('parseUi (real data)', () => {
     const page = model!.pages.menu;
     const html = renderBlocks(page, envFor(model!));
     expect(html).toContain('data-nav="knowledge.list"');
-    expect(html).toContain('disabled');
+    // P3/P4 enabled every task, so the menu has no gated cards left.
+    expect(html).not.toContain('disabled');
     expect(html).toContain('任务条目');
   });
 

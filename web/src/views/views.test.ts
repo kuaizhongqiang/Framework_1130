@@ -33,6 +33,11 @@ function makeContext(state: SessionState = READY) {
     buildStamp: 'test',
     stageHost: {} as HTMLElement,
     showStage: () => undefined,
+    ensureUnity: () => Promise.resolve(),
+    unityStatus: () => 'boot',
+    onBridge: () => () => undefined,
+    sendBridge: () => undefined,
+    sendCommand: () => Promise.resolve({ ok: true, code: '', message: '' }),
     subscribe(listener) {
       listeners.add(listener);
       return () => {

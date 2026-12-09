@@ -17,6 +17,10 @@ export interface UnitySession {
   readonly bridge: Bridge;
   readonly buildStamp: string;
   start(): Promise<void>;
+  /** Idempotent start: concurrent callers share one load, and a failed load may retry. */
+  ensureStarted(): Promise<void>;
+  /** True once the runtime is attached (status still moves to ready via boot.ready). */
+  readonly attached: boolean;
   dispose(): void;
   send(type: string, payload: Record<string, unknown>, id?: string): void;
   sendCommand(
@@ -81,36 +85,52 @@ export function createUnitySession(options: SessionOptions): UnitySession {
     instance = null;
   };
 
+  let starting: Promise<void> | null = null;
+
+  const start = async (): Promise<void> => {
+    store.set({ status: 'loading', unityProgress: 0, reason: undefined, message: undefined });
+    try {
+      const loaded = await loadUnity({
+        canvas,
+        key: options.key,
+        timeoutMs: options.timeoutMs,
+        onProgress: (progress) => store.set({ unityProgress: progress }),
+      });
+
+      instance = loaded.instance;
+      buildStamp = loaded.buildStamp;
+      bridge.attach((json) => {
+        if (!instance) return;
+        instance.SendMessage(BRIDGE_NAMES.gameObject, BRIDGE_NAMES.entryMethod, json);
+      });
+    } catch (error) {
+      const kind = error instanceof UnityLoadError ? error.kind : 'error';
+      const reason = kind === 'absent' ? 'missing' : kind === 'timeout' ? 'timeout' : 'http';
+      store.set({
+        status: 'failed',
+        reason,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
   return {
     bridge,
     get buildStamp() {
       return buildStamp;
     },
-    async start() {
-      store.set({ status: 'loading', unityProgress: 0, reason: undefined, message: undefined });
-      try {
-        const loaded = await loadUnity({
-          canvas,
-          key: options.key,
-          timeoutMs: options.timeoutMs,
-          onProgress: (progress) => store.set({ unityProgress: progress }),
-        });
-
-        instance = loaded.instance;
-        buildStamp = loaded.buildStamp;
-        bridge.attach((json) => {
-          if (!instance) return;
-          instance.SendMessage(BRIDGE_NAMES.gameObject, BRIDGE_NAMES.entryMethod, json);
-        });
-      } catch (error) {
-        const kind = error instanceof UnityLoadError ? error.kind : 'error';
-        const reason = kind === 'absent' ? 'missing' : kind === 'timeout' ? 'timeout' : 'http';
-        store.set({
-          status: 'failed',
-          reason,
-          message: error instanceof Error ? error.message : String(error),
-        });
-      }
+    get attached() {
+      return instance !== null;
+    },
+    start,
+    ensureStarted() {
+      if (instance !== null) return Promise.resolve();
+      if (starting !== null) return starting;
+      // Cleared on settle so a failed load can be retried by re-entering the page.
+      starting = start().finally(() => {
+        starting = null;
+      });
+      return starting;
     },
     dispose,
     send(type, payload, id) {

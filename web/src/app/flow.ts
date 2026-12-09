@@ -46,6 +46,16 @@ export function stageVisibleOf(id: ViewId): boolean {
   return !FLOW_PAGES.has(id);
 }
 
+/**
+ * Pages that need the Unity runtime. Everything else (welcome → menu, info, knowledge)
+ * must not pay for the ~ tens of MB of WebGL data (plan §5.1.9 / P4).
+ */
+const UNITY_PAGES: ReadonlySet<ViewId> = new Set<ViewId>(['training', 'session', 'quiz', 'unit']);
+
+export function needsUnity(id: ViewId): boolean {
+  return UNITY_PAGES.has(id);
+}
+
 export interface InitialDecision {
   view: ViewId;
   /** When set, the page must render this status instead of starting the normal flow. */

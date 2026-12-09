@@ -30,6 +30,12 @@
       "props": {}
     },
     {
+      "id": "blk.quiz",
+      "type": "quiz-panel",
+      "region": "right",
+      "props": {}
+    },
+    {
       "id": "blk.sub",
       "type": "subtitle",
       "region": "dock",

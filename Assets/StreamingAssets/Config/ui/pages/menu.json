@@ -31,7 +31,7 @@
             "pageId": "training.crane",
             "titleKey": "task.training.name",
             "descKey": "task.training.desc",
-            "enabled": false
+            "enabled": true
           },
           {
             "pageId": "knowledge.list",

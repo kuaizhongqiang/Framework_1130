@@ -15,8 +15,15 @@ export function createInitialState(): SessionState {
   return { status: 'boot', dataProgress: 0, unityProgress: 0 };
 }
 
+/** Failure namespaces: data layer, Unity runtime, 3D model. They must not be mixed. */
+export type FailureScope = 'data' | 'unity' | 'model';
+
+export function failureCodeOf(scope: FailureScope, reason: string): string {
+  return `E_${scope.toUpperCase()}_${reason.toUpperCase()}`;
+}
+
 export function failureCode(reason: FailureReason): string {
-  return `E_DATA_${reason.toUpperCase()}`;
+  return failureCodeOf('data', reason);
 }
 
 export type Unsubscribe = () => void;
