@@ -122,7 +122,6 @@ Assets/StreamingAssets/Config/
 | `step-panel` | 无私有 props（`hud.panel.show` 驱动）；`imageId` 由消息携带，缺图渲染 `k-dfig` 占位 + 图注（issue #85） | P4 |
 | `subtitle` | 无私有 props；优先显示 `texts[]` 中与 `displayId` 同名 key 的标题，缺省回退 `displayId` | P4 |
 | `quiz-panel` | 无私有 props（`quiz.show` 驱动） | P4 |
-| `subtitle` | 无私有 props（`step.enter` 驱动） | P4 |
 | `tree` | `{clipId, itemKeys?: string[]}`；`itemKeys` 指向该内容表 `texts[].key`，省略则列出全部 | P5 |
 | `article` | `{clipId, textKeys: string[]}`；`textKeys` 指向**内容表** `texts[].key`，不是 i18n key；正文可带 `texts[].blocks[]`（`note` / `list` / `table` 三种行内块） | P5 |
 | `media-figure` | `{clipId, imageId, captionKey?}`；`imageId` 指向 `images[].id` | P5 |

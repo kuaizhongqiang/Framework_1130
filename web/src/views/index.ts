@@ -48,7 +48,7 @@ function missingView(id: ViewId): ViewModule {
       root.innerHTML = `
         <section class="k-emp2" data-view="${id}">
           <span class="tag tag--warn">未实现</span>
-          <p>视图尚未实现：${id}（按计划在 P3 / P4 落地）</p>
+          <p>该视图未注册：${id}（检查 REGISTRY 与 UI 数据里的 pageId）</p>
           <div class="k-btns">
             <button type="button" class="btn btn--ghost btn--sm" data-nav="menu">返回任务</button>
           </div>
