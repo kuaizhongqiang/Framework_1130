@@ -3,6 +3,7 @@
 import { bootView } from './boot';
 import { docView } from './doc';
 import { homeView } from './home';
+import { infoView } from './info';
 import { knowledgeView } from './knowledge';
 import { loadingView } from './loading';
 import { menuView } from './menu';
@@ -22,6 +23,8 @@ export const REGISTRY: Partial<Record<ViewId, ViewModule>> = {
   start: startView,
   menu: menuView,
   loading: loadingView,
+  // P3 task page
+  info: infoView,
   // legacy pages
   boot: bootView,
   home: homeView,

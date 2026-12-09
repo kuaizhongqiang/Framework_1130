@@ -1,12 +1,16 @@
 // Shared renderer for the data-driven flow pages. Any page whose content comes from
 // ui/pages/<id>.json goes through here, so the four pages cannot drift apart.
 import { translate } from '../ui-schema/loader';
-import { renderBlocks } from '../ui-schema/render';
+import { renderBlocks, type RenderEnv } from '../ui-schema/render';
 import { createRenderEnv } from '../ui-schema/env';
 import type { ViewContext } from './view';
 
 /** Blocks HTML for one page, or a readable placeholder while the data is still missing. */
-export function renderDataPage(ctx: ViewContext, pageId: string): string {
+export function renderDataPage(
+  ctx: ViewContext,
+  pageId: string,
+  overrides: Partial<RenderEnv> = {},
+): string {
   const page = ctx.ui.model?.pages[pageId];
   if (page === undefined) {
     const failed = ctx.ui.status === 'failed';
@@ -41,7 +45,7 @@ export function renderDataPage(ctx: ViewContext, pageId: string): string {
   if (env === null) {
     return `<section class="k-emp2"><span class="tag tag--plain">加载中</span><p>数据模型尚未就绪</p></section>`;
   }
-  return renderBlocks(page, env);
+  return renderBlocks(page, { ...env, ...overrides });
 }
 
 /** Page title from the model, with a visible fallback when the data is missing. */

@@ -61,6 +61,10 @@ const ctx: ViewContext = {
   get buildStamp() {
     return session.buildStamp;
   },
+  get stageHost() {
+    return shell.stage;
+  },
+  showStage: (visible: boolean) => shell.showStage(visible),
   navigate: (id: ViewId) => go(id),
   subscribe: (listener) => store.subscribe(listener),
   subscribeUi: (listener) => uiStore.subscribe(listener),

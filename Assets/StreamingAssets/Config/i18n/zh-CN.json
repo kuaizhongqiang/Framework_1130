@@ -42,5 +42,8 @@
   "spec.triangles": "三角面",
   "spec.materials": "材质数",
   "stat.clips": "任务条目",
-  "stat.knowledge": "知识段落"
+  "stat.knowledge": "知识段落",
+  "action.stage.fit": "取景",
+  "action.stage.wire": "线框",
+  "action.stage.reset": "复位"
 }

@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "generatedBy": "tools/model/import-demo.mjs",
+  "files": [
+    {
+      "path": "models/fuzi.glb",
+      "baked": "fuzi.glb",
+      "bytes": 7512,
+      "sha256": "59596373b8c2b5d64d76d54b1d7daa8711186a1e0bff866c9bf8eaa818477a07"
+    },
+    {
+      "path": "models/fuzi.json",
+      "baked": "fuzi.json",
+      "bytes": 1117,
+      "sha256": "c5906142f0807af29fc3fc840f5ce74a01e250759c7702843aac3629959d6c3a"
+    },
+    {
+      "path": "models/Textures/fuzi_baseColor.png",
+      "baked": "Textures/fuzi_baseColor.png",
+      "bytes": 329787,
+      "sha256": "1661797862755abb1e6b22b6a4d416858ff60c983e63f8d34e63363809b3b97d"
+    },
+    {
+      "path": "models/Textures/fuzi_normal.png",
+      "baked": "Textures/fuzi_normal.png",
+      "bytes": 323157,
+      "sha256": "3fc09a485b75589bf3a25b7aed86f49e500b1b97adce3a4e72f3763eff9d1fc0"
+    },
+    {
+      "path": "models/Textures/fuzi_orm.png",
+      "baked": "Textures/fuzi_orm.png",
+      "bytes": 232144,
+      "sha256": "902c2a6ac8c91902f80d7c6355c7cdbda58df4e8a6e5165906af032628466dd6"
+    },
+    {
+      "path": "models/liandao.glb",
+      "baked": "liandao.glb",
+      "bytes": 7052,
+      "sha256": "ed3b9b3313fc8806dbab39f404a30a1785e894aa4767241a498e28d9058dc3c3"
+    },
+    {
+      "path": "models/liandao.json",
+      "baked": "liandao.json",
+      "bytes": 1137,
+      "sha256": "1271303a2bc9a55951f99c248cb8b02ba56a1c59d2b153b26dfad0e2ea82cec0"
+    },
+    {
+      "path": "models/Textures/liandao_baseColor.png",
+      "baked": "Textures/liandao_baseColor.png",
+      "bytes": 288906,
+      "sha256": "7776427ea8eeac33692a2558e75a2aeb4d304a5d409e4881febf05731bd73670"
+    },
+    {
+      "path": "models/Textures/liandao_normal.png",
+      "baked": "Textures/liandao_normal.png",
+      "bytes": 202071,
+      "sha256": "1012ee63da95ccb74ce95997f0aa084947d23c274f90e4cb5a735a9957a2b891"
+    },
+    {
+      "path": "models/Textures/liandao_orm.png",
+      "baked": "Textures/liandao_orm.png",
+      "bytes": 68090,
+      "sha256": "6a4b50a165cf496f3e88d77299a1e8caf457145026cae756089e820f727ae1c1"
+    },
+    {
+      "path": "models/shizhinongju.glb",
+      "baked": "shizhinongju.glb",
+      "bytes": 6144,
+      "sha256": "c99d2502ae0d2e86a9ba888cdc2a95ef4e4b65daba571ae6ee901ec4435149ae"
+    },
+    {
+      "path": "models/shizhinongju.json",
+      "baked": "shizhinongju.json",
+      "bytes": 1191,
+      "sha256": "58448374241312fb1af97a5e7e0b9f82cb18f8643c14b79a24ffc4b8301fc1ea"
+    },
+    {
+      "path": "models/Textures/shizhinongju_baseColor.png",
+      "baked": "Textures/shizhinongju_baseColor.png",
+      "bytes": 280264,
+      "sha256": "1d2ba9c20292c3b4d29d2ed99c5890a5bf138142baf6549319ca9c404ef03528"
+    },
+    {
+      "path": "models/Textures/shizhinongju_normal.png",
+      "baked": "Textures/shizhinongju_normal.png",
+      "bytes": 267663,
+      "sha256": "942f6926d2c9e59b121493216e8c80f07ab9acf4501e4a6002b4d17b0cc766c4"
+    },
+    {
+      "path": "models/Textures/shizhinongju_orm.png",
+      "baked": "Textures/shizhinongju_orm.png",
+      "bytes": 84105,
+      "sha256": "94db4971c17e77a4fb013fb78f8d99d1c28c9b9b3bb425a62fd41c28d6a5b599"
+    }
+  ],
+  "env": [
+    {
+      "path": "env/studio-white-umbrella.hdr",
+      "bytes": 1537328,
+      "sha256": "3b031d7d7fca7be3eb06e652366d005adf2a05ae0a2f89a20d6b56135e0e635e"
+    }
+  ]
+}

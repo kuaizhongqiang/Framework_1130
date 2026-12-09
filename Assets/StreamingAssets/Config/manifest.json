@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "c7885d1860028c65",
+  "dataVersion": "6a23ccab22a09d4f",
   "files": [
     {
       "path": "catalog.json",
@@ -39,8 +39,8 @@
     },
     {
       "path": "i18n/zh-CN.json",
-      "bytes": 2116,
-      "sha256": "88a0d5c28d85a0891c27a210383b9641c0ff8eef0cde72186370cd1060637ff7"
+      "bytes": 2215,
+      "sha256": "860a646b4e51f31519dd99cecab195aa27e9fbbff540fb46f3008cf7ac1db419"
     },
     {
       "path": "task-types.json",
@@ -74,8 +74,8 @@
     },
     {
       "path": "ui/pages/menu.json",
-      "bytes": 1353,
-      "sha256": "674700fa62b9abcae0c02ba5be637466c3754152798de45ea570926d11ee04e4"
+      "bytes": 1352,
+      "sha256": "faee46827e5144c2d50b6896a9542e3b4fc7eb03d74e700278f11b838450a6e2"
     },
     {
       "path": "ui/pages/start.json",
