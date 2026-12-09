@@ -13,7 +13,8 @@ interface ModelEntry {
 
 /** Resolve `models[]` from the content table into an id -> paths map. */
 function modelEntries(data: Record<string, unknown>): Record<string, ModelEntry> {
-  const content = data['content/info.json'] as { models?: unknown } | undefined;
+  // File name must equal the clipId (data-schema G1-02): content/demo.info.json.
+  const content = data['content/demo.info.json'] as { models?: unknown } | undefined;
   const list = Array.isArray(content?.models) ? content.models : [];
   const map: Record<string, ModelEntry> = {};
   for (const item of list) {
@@ -54,8 +55,7 @@ async function readStats(sidecarUrl: string): Promise<AssetStats | null> {
 export const infoView: ViewModule = {
   mount(root: HTMLElement, ctx: ViewContext) {
     const page = ctx.ui.model?.pages['info.models'];
-    const entries = modelEntries(ctx.data);
-    const initialId = page?.stage?.assetId ?? Object.keys(entries)[0] ?? '';
+    const requestedId = page?.stage?.assetId ?? '';
 
     const host = document.createElement('div');
     host.className = 'fw-three-host';
@@ -63,32 +63,62 @@ export const infoView: ViewModule = {
     ctx.showStage(true);
 
     let stage: StageHandle | null = null;
-    let activeId = initialId;
+    let activeId = '';
     const stats: Record<string, AssetStats> = {};
     let notice: string | undefined;
+    let pendingLoad: string | null = null;
+
+    /**
+     * Content entries are derived on every render, never cached at mount: a cold deep link
+     * (?view=info) mounts before the 18 data files land (issue #73).
+     */
+    const entriesNow = () => modelEntries(ctx.data);
+
+    const pickId = (): string => {
+      if (activeId.length > 0) return activeId;
+      const entries = entriesNow();
+      return requestedId.length > 0 && entries[requestedId] !== undefined ? requestedId : (Object.keys(entries)[0] ?? '');
+    };
 
     const draw = () => {
-      root.innerHTML = `${renderDataPage(ctx, 'info.models', { assets: stats })}${
-        notice === undefined
-          ? ''
-          : `<section class="k-emp2" style="position:absolute;left:96px;bottom:120px;right:96px"><span class="tag tag--warn">降级</span><p>${notice}</p></section>`
+      const active = pickId();
+      root.innerHTML = `${renderDataPage(ctx, 'info.models', {
+        assets: active.length > 0 && stats[active] !== undefined ? { active: stats[active] } : {},
+        activeAssetId: active,
+      })}${
+        notice === undefined ? '' : `<section class="fw-notice"><span class="tag tag--warn">降级</span><p>${notice}</p></section>`
       }`;
     };
 
     const load = async (assetId: string): Promise<void> => {
+      const entries = entriesNow();
       const entry = entries[assetId];
       if (entry === undefined || stage === null) {
-        if (entry === undefined) notice = `内容表未登记模型：${assetId}`;
+        if (stage !== null && entry === undefined) notice = `内容表未登记模型：${assetId}`;
         draw();
         return;
       }
       activeId = assetId;
+      notice = undefined;
+      draw();
       const result = await stage.load({ glb: entry.src, sidecar: entry.sidecar });
       const sidecarUrl = new URL(entry.sidecar, new URL('.', document.baseURI).href).href;
       const loaded = await readStats(sidecarUrl);
       if (loaded !== null) stats[assetId] = loaded;
-      notice = result.ok ? result.message : result.message;
+      notice = result.ok ? result.message : `${result.message ?? '模型加载失败'}（可点重试）`;
       draw();
+    };
+
+    /** Load whenever data arrives late: idempotent, so repeated ticks cost nothing. */
+    const sync = () => {
+      draw();
+      if (stage === null) return;
+      const id = pickId();
+      if (id.length === 0 || pendingLoad === id) return;
+      pendingLoad = id;
+      void load(id).finally(() => {
+        pendingLoad = null;
+      });
     };
 
     draw();
@@ -110,26 +140,33 @@ export const infoView: ViewModule = {
         draw();
         return;
       }
-      await load(initialId);
+      sync();
     };
     void init();
 
     const offNav = bindNav(root, ctx);
     const offAsset = bindAction(root, '[data-stage-asset]', (element) => {
       const id = element.dataset.stageAsset;
-      if (id !== undefined && id !== activeId) void load(id);
+      if (id !== undefined && id !== activeId) {
+        activeId = id;
+        sync();
+      }
     });
     const offAction = bindAction(root, '[data-stage-action]', (element) => {
       const action = element.dataset.stageAction;
       if (action === 'fit' || action === 'wire' || action === 'reset') stage?.setView(action);
     });
-    const offState = ctx.subscribe(draw);
-    const offUi = ctx.subscribeUi(draw);
+    const offRetry = bindAction(root, '[data-stage-retry]', () => {
+      if (activeId.length > 0) void load(activeId);
+    });
+    const offState = ctx.subscribe(sync);
+    const offUi = ctx.subscribeUi(sync);
 
     return () => {
       offNav();
       offAsset();
       offAction();
+      offRetry();
       offState();
       offUi();
       stage?.dispose();

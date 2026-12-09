@@ -115,3 +115,7 @@ Framework_1130 是**第五代框架工作区**，不是业务项目。工作副�
 ## 6 读序
 
 先读 `README.md` §2（按问题查询的指引链）与 §3（文档地图），再按需要下钻：需求与阶段目标 → `raw-requirement.md`（只读真源）；架构与分层 → `architecture.md`；字段与消息契约 → `design/`；调研依据 → `Research/README.md` → `Research/01`~`05`；纪律与红线 → 仓库根 `AGENTS.md`。本目录新增文档须先在 `README.md` §3 登记。
+
+## §5 例外（2026-12-09）
+
+「本期不做大资产」加一条例外：模型**源**（`Assets/Art/Models/src/*.fbx`，单件约 30 KB）与网页侧白模（`web/public/models/*.glb` + sidecar + 贴图，合计约 2 MB）入库；大资产（Unity 构建产物、视频片段）仍不入库，视频缺失走降级。

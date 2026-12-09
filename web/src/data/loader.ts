@@ -56,28 +56,49 @@ export interface LoadProgress {
   path: string;
 }
 
+/** `ui/app.json` carries the loading policy, so it is fetched before the rest (issue #77). */
+export const APP_CONFIG_PATH = 'ui/app.json';
+
+export interface LoadHooks {
+  /** Completed-file ticks; the only source of data progress. */
+  onFile?: (progress: LoadProgress) => void;
+  /** Called as soon as `ui/app.json` is available, before the bulk of the files. */
+  onConfig?: (config: unknown) => void;
+}
+
 export async function loadData(
   fetchImpl: FetchLike,
   manifestUrl: string,
   fileUrl: FileUrlBuilder,
-  onFile?: (progress: LoadProgress) => void,
+  hooks: LoadHooks = {},
 ): Promise<LoadedData> {
   const manifest = parseManifest(await readJson(fetchImpl, manifestUrl, true), manifestUrl);
 
   const total = manifest.files.length;
   let loaded = 0;
-  if (onFile !== undefined) onFile({ loaded, total, path: '' });
+  const files: Record<string, unknown> = {};
+  const tick = (path: string): void => {
+    loaded += 1;
+    hooks.onFile?.({ loaded, total, path });
+  };
 
-  const entries = await Promise.all(
-    manifest.files.map(async (file) => {
-      const url = fileUrl(file.path, manifest.dataVersion);
-      const value = await readJson(fetchImpl, url, false);
-      loaded += 1;
-      // Only real completions are reported: no timer-driven fake percentage.
-      if (onFile !== undefined) onFile({ loaded, total, path: file.path });
-      return [file.path, value] as const;
-    }),
+  hooks.onFile?.({ loaded, total, path: '' });
+
+  const appEntry = manifest.files.find((file) => file.path === APP_CONFIG_PATH);
+  if (appEntry !== undefined) {
+    files[APP_CONFIG_PATH] = await readJson(fetchImpl, fileUrl(appEntry.path, manifest.dataVersion), false);
+    hooks.onConfig?.(files[APP_CONFIG_PATH]);
+    tick(APP_CONFIG_PATH);
+  }
+
+  await Promise.all(
+    manifest.files
+      .filter((file) => file.path !== APP_CONFIG_PATH)
+      .map(async (file) => {
+        files[file.path] = await readJson(fetchImpl, fileUrl(file.path, manifest.dataVersion), false);
+        tick(file.path);
+      }),
   );
 
-  return { manifest, files: Object.fromEntries(entries) };
+  return { manifest, files };
 }

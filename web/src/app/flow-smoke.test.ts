@@ -141,7 +141,13 @@ describe('flow pages (data driven)', () => {
     const { shell } = mount('start', { ui: { status: 'loading', model: MODEL, progress: 0.42 } });
     expect(shell.viewRoot.querySelector('.fw-hero__img')?.getAttribute('src')).toContain('start-hero.webp');
     expect(shell.viewRoot.querySelector('.fw-start')?.getAttribute('data-status')).toBe('loading');
-    expect(shell.viewRoot.textContent).toContain('42%');
+    // Two real segments: data = completed files, ui = first render (issue #77).
+    expect(shell.viewRoot.textContent).toMatch(/\d+ \/ \d+ 文件/);
+    expect(
+      shell.viewRoot.querySelector('[data-step="data"] .fw-progress__bar')?.getAttribute('style'),
+    ).toContain('--progress:42%');
+    // The start poster only reports the `data` segment; the loading overlay adds `ui`.
+    expect(shell.viewRoot.querySelectorAll('.fw-step')).toHaveLength(1);
 
     const enter = shell.viewRoot.querySelector('[data-nav="menu"]') as HTMLButtonElement | null;
     expect(enter).not.toBeNull();
@@ -164,7 +170,8 @@ describe('flow pages (data driven)', () => {
     });
     const text = shell.viewRoot.textContent ?? '';
     expect(text).toContain('数据尚未就位');
-    expect(text).toContain('missing');
+    // `error-panel.codeFrom` prefixes the namespace (issue #72): E_DATA_* for data failures.
+    expect(text).toContain('E_DATA_MISSING');
   });
 
   it('renders menu cards from data and disables the ones not implemented yet', () => {
@@ -195,7 +202,8 @@ describe('flow pages (data driven)', () => {
 
   it('renders loading progress and the failure panel', () => {
     const { shell } = mount('loading', { ui: { status: 'loading', model: MODEL, progress: 0.5 } });
-    expect(shell.viewRoot.textContent).toContain('50%');
+    expect(shell.viewRoot.textContent).toMatch(/\d+ \/ \d+ 文件/);
+    expect(shell.viewRoot.querySelectorAll('.fw-step')).toHaveLength(2);
     expect(shell.viewRoot.textContent).not.toContain('stage');
   });
 

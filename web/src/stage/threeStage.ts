@@ -119,7 +119,8 @@ export function createThreeStage(host: HTMLElement, options: StageOptions = {}):
     const radius = Math.max(sphere.radius, 0.001);
     const vFov = (camera.fov * Math.PI) / 180;
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-    const distance = Math.max(radius / Math.tan(vFov / 2), radius / Math.tan(hFov / 2)) * FRAME_DISTANCE_FACTOR;
+    // Reference divides by 2 as well: omitting it doubles the distance and halves the model.
+    const distance = Math.max(radius / Math.tan(vFov / 2), radius / Math.tan(hFov / 2)) * (FRAME_DISTANCE_FACTOR / 2);
 
     camera.position.copy(CAMERA_DIR).multiplyScalar(distance);
     camera.near = distance / 1000;

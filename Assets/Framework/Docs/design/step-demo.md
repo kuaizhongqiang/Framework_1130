@@ -107,18 +107,23 @@ StepBinder.Bind(clipId, container) → StepBindingResult { Processes, Units, Pro
   "texts": [
     { "key": "crane.p01.intro", "title": "阀门检修", "body": "观察设备外观，确认无泄漏。" }
   ],
-  "images": [ { "id": "valve_structure", "src": "content/crane/valve_structure.png", "alt": "阀门结构图" } ],
+  "images": [ { "id": "valve_structure", "src": "media/crane/valve_structure.png", "captionKey": "kb.caption.tool" } ],
   "quizzes": [
     { "id": "q1", "stem": "开启阀门前应先做什么？",
       "options": [ { "key": "a", "text": "泄压" }, { "key": "b", "text": "直接拧手轮" } ],
       "answers": ["a"] }
-  ]
+  ],
+  "videos": [ { "id": "clip1", "src": "media/crane/clip-01.mp4", "posterImageId": "valve_structure" } ],
+  "models": [ { "id": "model.valve", "src": "models/valve.glb", "sidecar": "models/valve.json" } ]
 }
 ```
 
 - **数组而不是字典**：`JsonUtility` 不能反序列化 `Dictionary`；本期不引 Newtonsoft（Q-06 未决）。
 - 一条消息只带 id（`panelId` / `contentId` / `questionId`），正文由 web 自己读同一份内容表（参考工程铁律，见 `bridge.md` §6 注）。
 - 中文只出现在内容表的 value 里，key 必须合 `key-naming.md` 形态。
+- **文件名等于 `clipId`**（`data-schema.md` G1-02 / §4.7）；字段级真源在 §4.7，本节只给 steps 场景的用法。
+- `images[].src` / `videos[].src` 是**站点相对路径**（`web/public/` 根），媒体缺失在 web 侧降级，不是 Fatal。
+- `models[]` 只登记 id 与两个路径；材质、贴图、包围盒在 sidecar（`web/public/models/<slug>.json`）。
 
 ---
 

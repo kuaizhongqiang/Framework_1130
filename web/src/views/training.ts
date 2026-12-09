@@ -102,12 +102,14 @@ export const trainingView: ViewModule = {
   mount(root: HTMLElement, ctx: ViewContext) {
     const page = ctx.ui.model?.pages['training.crane'];
     const clipId = page?.stage?.clipId ?? 'crane';
-    const content = readContent(ctx.data, clipId);
-    const meta = readClipMeta(ctx.data, clipId);
+    // Data is derived per render, not cached at mount: a cold deep link (?view=training)
+    // mounts before the data files land (issue #73).
+    const metaNow = () => readClipMeta(ctx.data, clipId);
 
     let state = createTrainingState();
 
     const snapshot = (): TrainingSnapshot => {
+      const content = readContent(ctx.data, clipId);
       const panel = state.panel;
       const text = panel === null ? undefined : content.textByKey.get(panel.contentId);
       const quiz = state.quiz;
@@ -161,6 +163,7 @@ export const trainingView: ViewModule = {
 
     /** Map a 1-based global index to the (process, step) pair `step.jump` expects. */
     const jumpPayload = (index: number): { process: number; step: number } | null => {
+      const meta = metaNow();
       const total = state.totalSteps || meta.totalSteps;
       const processCount = state.processCount || meta.processCount;
       if (index < 1 || total < 1 || processCount < 1) return null;
@@ -216,6 +219,7 @@ export const trainingView: ViewModule = {
         const taskType = str(payload, 'taskType');
         const snapshotClip = str(payload, 'clipId');
         if (taskType !== 'training' && snapshotClip !== clipId) return;
+        const meta = metaNow();
         commit({
           type: 'snapshot',
           ...(typeof payload.stepId === 'string' ? { stepId: payload.stepId } : {}),
@@ -257,6 +261,8 @@ export const trainingView: ViewModule = {
     });
 
     const offState = ctx.subscribe(draw);
+    // Late data arrival (cold deep link) must repaint panel/quiz text too.
+    const offUi = ctx.subscribeUi(draw);
     draw();
 
     const handshake = async (): Promise<void> => {
@@ -281,6 +287,7 @@ export const trainingView: ViewModule = {
       offQuiz();
       offSubmit();
       offState();
+      offUi();
       for (const off of offs) off();
     };
   },

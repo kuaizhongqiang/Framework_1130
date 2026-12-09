@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "bac854cacd5b0532",
+  "dataVersion": "455e017c7daff985",
   "files": [
     {
       "path": "catalog.json",
@@ -24,8 +24,13 @@
     },
     {
       "path": "content/crane.json",
-      "bytes": 630,
-      "sha256": "164680b1b8a0abdbe690ea05692f81e973da925617e5ccdea9051b93a8fd6706"
+      "bytes": 3089,
+      "sha256": "f296cc413686801efd768249f1946ad63a4199944e2915b0761908f5cfcd6d30"
+    },
+    {
+      "path": "content/demo.info.json",
+      "bytes": 980,
+      "sha256": "e5e4c15e66ed32e18c341bc276dfb099b1c5d87b7a8eac764ae6af01aa14d1a9"
     },
     {
       "path": "content/demo.knowledge.json",
@@ -33,14 +38,9 @@
       "sha256": "979b6d9a6c0add1c7ef3207a78fba9cdfe0c14b5a6738334a5e02b92a01f2b46"
     },
     {
-      "path": "content/info.json",
-      "bytes": 790,
-      "sha256": "4d42265ebc95bd15ef850ddbee9f9192bf567b2477030ed6f11667c868e99701"
-    },
-    {
       "path": "i18n/zh-CN.json",
-      "bytes": 2770,
-      "sha256": "dfbdc0fef18f04fca34ec82d2e2a1eb60e3478e7ad86aba5f603e2b06a883c33"
+      "bytes": 2946,
+      "sha256": "53bed2bb507607eaef6cad58d29cda86035883d213d6717ef8b48fb93c0d6329"
     },
     {
       "path": "task-types.json",
@@ -54,8 +54,8 @@
     },
     {
       "path": "ui/pages/info.models.json",
-      "bytes": 1095,
-      "sha256": "ceb78cf1c696eb817fc922fd1c274679dd447b961b0f1be2baf7a1be37c81cf3"
+      "bytes": 1166,
+      "sha256": "55af10679c31d2ca03c12716143cc0bc6ff6ff01b924afe7e0377d5adb0de788"
     },
     {
       "path": "ui/pages/knowledge.article.json",
@@ -79,8 +79,8 @@
     },
     {
       "path": "ui/pages/start.json",
-      "bytes": 1711,
-      "sha256": "644a35cd8383b5eb8593c5edff1dda6bd78edce4ddd8e800f5919cfea7bf37d6"
+      "bytes": 2193,
+      "sha256": "e17374ee57c7e7947ce58ec5ca0e042523c4f0a27ba3a8e048feebfedae20d5f"
     },
     {
       "path": "ui/pages/training.crane.json",

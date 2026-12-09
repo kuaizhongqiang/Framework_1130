@@ -7,10 +7,7 @@ import type { PageLayout } from './shell';
 export const ENTRY_VIEW: ViewId = 'welcome';
 export const HOME_VIEW: ViewId = 'menu';
 
-/**
- * First-run pages own the whole viewport, so the 3D stage stays hidden behind them.
- * Legacy pages keep the stage visible: their HUD used to sit on top of the Unity canvas.
- */
+/** Pages whose layout is `stage` are the only ones that own the 3D layer (issue #75). */
 const FLOW_PAGES: ReadonlySet<ViewId> = new Set<ViewId>(['welcome', 'start', 'menu', 'loading']);
 
 /**
@@ -43,9 +40,18 @@ export function layoutOf(id: ViewId): PageLayout {
   return LAYOUTS[id];
 }
 
-/** Hide the stage only for the first-run pages; legacy and task pages need it visible. */
+/**
+ * The stage belongs to pages whose layout is `stage` (info / training / legacy HUD pages).
+ * Doc and center layouts must not show it: knowledge used to leak the Unity canvas
+ * through, so two `layout: doc` pages had different backgrounds (issue #75).
+ */
 export function stageVisibleOf(id: ViewId): boolean {
-  return !FLOW_PAGES.has(id);
+  return layoutOf(id) === 'stage';
+}
+
+/** Kept for readability in tests/logs; not used by the visibility rule any more. */
+export function isFlowPage(id: ViewId): boolean {
+  return FLOW_PAGES.has(id);
 }
 
 /**

@@ -252,3 +252,10 @@ Unity 加载完成后经桥上报 `data.loaded`，载荷字段逐字（camelCase
 | D-04 | `IData` 签名无法返回错误列表 | 四方法原签名保留；**新增 `ValidationReport` 类型 / 重载承载错误，具体形态待裁决** | §2.2、§2.3 |
 
 - 上表各项在负责人拍板后回写 `../raw-requirement.md` 并在 `AGENTS.md` 同步纪律；裁决前按默认值开发，不自行把默认值当既定事实扩散（`../raw-requirement.md`「待决项」约定）。
+
+
+## 6 启动加载策略（2026-12-09 增补）
+
+- web 侧**全量加载**：读 `Config/manifest.json` 后并行拉取 `files[]`（本轮 18 个文件，约 30 KB），`ui/app.json` 先取以便读取 `loading.*` 策略。
+- 取舍登记：与 G2-13「启动只读目录、按需装载」存在张力；本轮数据量小、页面多依赖文案，先全量。clip 数量增长后改为「按 clip 懒加载 + 目录常驻」。
+- 门禁：`gen-manifest --check` 挂 `predev` / `prebuild`，漏重跑即红。
