@@ -42,6 +42,7 @@ web 不做：伪三维标注、DOM 小地图、状态推断、第二份数据副
 | ②③ 浮窗与浮条 | 列表、详情、步骤进程、工具、提示、收起胶囊、顶栏、视图控制 | `page-safe` `page-bars` `page-session` `page-float` `page-hud` | M3 已交付；`page-session` `page-float` `page-hud` 已用 `kit.js` 重排 |
 | ④⑤ 弹窗与轻反馈 | 二次确认、分页说明、一页一题、首启画质、成绩、Toast、悬停胶囊、操作记录、Tooltip | `page-modal`（弹窗与轻反馈同页，8 类样张） | M4 已交付，含场景介绍大卡与考评结果 |
 | ⑥ 助手浮层 | 空态、流式、工具四态、三态确认、截图预览、用量、错误、朗读、知识引用、收起 | `page-assistant` | P8 样张已交付；实现随 P9（HTTP/SSE 见 `design/assistant.md`） |
+| ⑦ 本轮任务页 | 封面、启动、加载遮罩、任务菜单、模型展示、步骤演示、知识阅读 | `page-welcome` `page-start` `page-loading` `page-menu` `page-info` `page-training` `page-knowledge-read` | P2 样张：对应 `ui/pages/*.json` 的数据装配；未落地区块按占位卡呈现 |
 | 可观测 | 状态页、EXE 壳 | `app` `desktop` | M5 |
 
 每页必须带四张表（放页脚的评审抽屉，不压在产品画面上）：读哪份数据、收发哪些消息、四态（正常 / 加载 / 空 / 失败）、缺素材降级。

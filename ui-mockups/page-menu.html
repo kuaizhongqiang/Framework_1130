@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务菜单 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .m-stage { position: absolute; inset: var(--zero); background: radial-gradient(50% 40% at 80% 10%, rgba(111, 168, 245, .10), transparent 70%), var(--bg-sunken); }
+  .m-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-20); }
+  .m-card { min-height: 260px; padding: var(--sp-20); cursor: pointer; }
+  .m-card[disabled] { opacity: .58; cursor: not-allowed; }
+  .m-card b { font-size: var(--fs-20); color: var(--fg); }
+  .m-card span { color: var(--fg-3); font-size: var(--fs-13); line-height: var(--lh-body); }
+</style>
+</head>
+<body class="review">
+
+<div class="browser">
+  <div class="browser__chrome">
+    <div class="browser__tabs">
+      <div class="browser__lights"><i></i><i></i><i></i></div>
+      <div class="browser__tab">Framework_1130 · 任务</div>
+      <div class="browser__tab-add">+</div>
+    </div>
+    <div class="browser__toolbar">
+      <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+      <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:5183</b> / menu</div>
+      <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+    </div>
+  </div>
+
+  <div class="browser__viewport"><div class="screen k-screen">
+    <div class="m-stage"></div>
+
+    <div class="hud">
+      <div class="k-panel k-hdr" style="left:0;top:0;right:0;height:72px">
+        <button type="button" class="btn btn--ghost btn--sm">返回封面</button>
+        <div><b>任务</b><span class="k-kv2" style="margin-left:12px">三个任务共用一套数据</span></div>
+        <span class="k-sp"></span>
+        <span class="tag tag--plain">ready</span>
+      </div>
+
+      <div class="m-cards" style="position:absolute;left:96px;top:160px;width:1728px">
+        <button type="button" class="k-panel panel m-card" disabled>
+          <span class="k-kick">01</span>
+          <b>模型展示</b>
+          <span>three.js 渲染白模 + 后挂贴图；不加载 Unity</span>
+          <span class="tag tag--plain">P3 落地</span>
+        </button>
+        <button type="button" class="k-panel panel m-card" disabled>
+          <span class="k-kick">02</span>
+          <b>步骤演示</b>
+          <span>Unity 出三维底图；web 出步骤轨、内容卡与题库</span>
+          <span class="tag tag--plain">P4 落地</span>
+        </button>
+        <button type="button" class="k-panel panel m-card">
+          <span class="k-kick">03</span>
+          <b>知识阅读</b>
+          <span>图文与视频，纯前端读取，无桥通信</span>
+          <span class="tag tag--brand">可进入</span>
+        </button>
+      </div>
+
+      <div class="k-panel k-stats" style="left:96px;top:880px;width:1728px;height:120px">
+        <div class="k-stat"><b>3<i>条</i></b><small>任务条目</small></div>
+        <div class="k-stat"><b>2<i>段</i></b><small>知识段落</small></div>
+        <div class="k-stat"><b>15<i>步</i></b><small>步骤演示</small></div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<details class="rv"><summary>评审信息</summary><div class="rv__b panel"><dl>
+  <dt>面层</dt><dd>整页 · 任务菜单</dd>
+  <dt>数据</dt><dd><code>ui/pages/menu.json</code> · <code>catalog.json</code></dd>
+  <dt>桥消息</dt><dd>无（菜单不通信；进入任务后才有）</dd>
+  <dt>置灰</dt><dd><code>enabled:false</code> 渲染为不可点，不产生死链</dd>
+</dl></div></details>
+
+<div class="review-dock">
+  <a href="./index.html">索引</a>
+  <a href="./page-start.html">启动</a>
+  <a href="./page-info.html">模型展示 &#8250;</a>
+  <span class="review-dock__name">page-menu.html</span>
+</div>
+
+</body>
+</html>

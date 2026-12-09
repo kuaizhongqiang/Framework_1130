@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识阅读 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  /* 文档布局：不压三维画布，整页可滚动；三栏 = 目录 / 正文 / 媒体 */
+  .k-stage { position: absolute; inset: var(--zero); background: var(--bg-sunken); }
+  .r-hdr { position: absolute; left: 96px; top: 24px; right: 96px; height: 72px; }
+  .r-cols { position: absolute; left: 96px; top: 128px; right: 96px; bottom: 96px; display: grid; grid-template-columns: 340px minmax(0, 1fr) 400px; gap: var(--sp-20); }
+  .r-toc { padding: 24px 20px; gap: var(--sp-4); overflow: auto; }
+  .r-toc a { display: block; padding: var(--sp-8) var(--sp-12); border-radius: var(--r-sm); color: var(--fg-2); font-size: var(--fs-13); text-decoration: none; }
+  .r-toc a[aria-current="true"] { background: var(--brand-soft); color: var(--fg); box-shadow: inset 3px 0 0 var(--brand); }
+  .r-art { padding: 36px 44px; overflow: auto; }
+  .r-art h2 { margin: var(--zero) var(--zero) var(--sp-12); font-family: var(--font-head); font-size: var(--fs-24); font-weight: var(--fw-600); }
+  .r-art p { margin: var(--zero) var(--zero) var(--sp-12); max-width: 42em; color: var(--fg-2); font-size: var(--fs-16); line-height: var(--lh-body); }
+  .r-media { display: grid; align-content: start; gap: var(--sp-20); padding: 24px 20px; overflow: auto; }
+</style>
+</head>
+<body class="review">
+
+<div class="browser">
+  <div class="browser__chrome">
+    <div class="browser__tabs">
+      <div class="browser__lights"><i></i><i></i><i></i></div>
+      <div class="browser__tab">Framework_1130 · 知识阅读</div>
+      <div class="browser__tab-add">+</div>
+    </div>
+    <div class="browser__toolbar">
+      <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+      <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:5183</b> / knowledge.article</div>
+      <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+    </div>
+  </div>
+
+  <div class="browser__viewport"><div class="screen k-screen">
+    <div class="k-stage"></div>
+
+    <div class="hud">
+      <div class="k-panel k-hdr r-hdr">
+        <button type="button" class="btn btn--ghost btn--sm">返回目录</button>
+        <div><b>低压电器基础</b><span class="k-kv2" style="margin-left:12px">知识阅读</span></div>
+        <span class="k-sp"></span>
+        <span class="tag tag--plain">纯 web</span>
+      </div>
+
+      <div class="r-cols">
+        <nav class="k-panel k-sd r-toc" aria-label="目录">
+          <div class="k-ph2">目录</div>
+          <a href="#kb-intro" aria-current="true">低压电器基础</a>
+          <a href="#kb-tools">常用工具</a>
+          <a href="#kb-safety">安全须知</a>
+        </nav>
+
+        <article class="k-panel k-art r-art">
+          <h2>低压电器基础</h2>
+          <p>低压电器按功能分为控制电器与保护电器：前者改变电路状态，后者在异常时切断电路。</p>
+          <p>常见控制电器包括接触器、继电器与按钮；常见保护电器包括熔断器、断路器和热继电器。</p>
+          <h2>常用工具</h2>
+          <p>万用表用于测量电压、电流与电阻；绝缘电阻表用于测量绝缘电阻，测量前必须断电并放电。</p>
+        </article>
+
+        <aside class="k-panel k-sd r-media" aria-label="媒体">
+          <div class="k-ph2">图集</div>
+          <div class="k-gal">
+            <figure><div class="k-ph">图 01 · 缺省占位</div><figcaption>展厅实拍（示意）</figcaption></figure>
+            <figure><div class="k-ph">图 02 · 缺省占位</div><figcaption>工具陈列（示意）</figcaption></figure>
+          </div>
+
+          <div class="k-ph2">视频</div>
+          <div class="k-vid">
+            <div class="k-ph k-ph--m">视频占位 · 不可播放时代</div>
+            <div class="k-vctr"><span>示例片段 · 无音轨</span><span style="flex:1"></span><span>0:12</span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<details class="rv"><summary>评审信息</summary><div class="rv__b panel"><dl>
+  <dt>面层</dt><dd>整页 · 知识阅读</dd>
+  <dt>数据</dt><dd><code>ui/pages/knowledge.article.json</code> · <code>content/demo.knowledge.json</code></dd>
+  <dt>桥消息</dt><dd>无（纯 web，无 provider）</dd>
+  <dt>降级</dt><dd>图缺省走占位框；视频不可播放降级为 poster + 文案</dd>
+</dl></div></details>
+
+<div class="review-dock">
+  <a href="./index.html">索引</a>
+  <a href="./page-menu.html">任务</a>
+  <a href="./page-training.html">步骤演示</a>
+  <span class="review-dock__name">page-knowledge-read.html</span>
+</div>
+
+</body>
+</html>

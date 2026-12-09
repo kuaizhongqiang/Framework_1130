@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>加载 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .l-stage { position: absolute; inset: var(--zero); background: radial-gradient(52% 44% at 50% 42%, rgba(47, 216, 184, .10), transparent 70%), var(--bg-sunken); }
+  .l-card { padding: 40px 44px; gap: var(--sp-20); }
+  .l-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 96px; gap: var(--sp-16); align-items: center; color: var(--fg-2); font-size: var(--fs-12); }
+  .l-row code { color: var(--fg-3); font-family: var(--font-num); text-align: right; }
+  .l-note { color: var(--fg-3); font-size: var(--fs-12); line-height: var(--lh-body); }
+</style>
+</head>
+<body class="review">
+
+<div class="browser">
+  <div class="browser__chrome">
+    <div class="browser__tabs">
+      <div class="browser__lights"><i></i><i></i><i></i></div>
+      <div class="browser__tab">Framework_1130 · 加载中</div>
+      <div class="browser__tab-add">+</div>
+    </div>
+    <div class="browser__toolbar">
+      <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+      <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:5183</b> / loading</div>
+      <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+    </div>
+  </div>
+
+  <div class="browser__viewport"><div class="screen k-screen">
+    <div class="l-stage"></div>
+
+    <div class="hud">
+      <div class="k-panel l-card" style="left:660px;top:300px;width:600px;height:480px">
+        <h2 class="k-h2" style="margin:0">正在加载</h2>
+
+        <div class="l-row">
+          <b>data</b>
+          <div class="bar"><i class="bar__fill" style="--w:62%"></i></div>
+          <code>62%</code>
+        </div>
+        <div class="l-row">
+          <b>ui</b>
+          <div class="bar"><i class="bar__fill" style="--w:0%"></i></div>
+          <code>等待</code>
+        </div>
+
+        <p class="l-note">只有两段真实进度：数据文件计数、首屏渲染。三维模型由页面自己报进度，不在这里编百分比。</p>
+
+        <div class="k-btns">
+          <button type="button" class="btn btn--ghost" disabled>返回任务</button>
+          <button type="button" class="btn btn--ghost btn--sm">回到封面</button>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<details class="rv"><summary>评审信息</summary><div class="rv__b panel"><dl>
+  <dt>面层</dt><dd>整页 · 加载遮罩</dd>
+  <dt>数据</dt><dd><code>ui/pages/loading.json</code></dd>
+  <dt>桥消息</dt><dd><code>loading.start</code> <code>loading.end</code>（仅 Unity 侧装载时）</dd>
+  <dt>失败</dt><dd>同位置换错误面板：文件名 + 错误码 + 重试</dd>
+</dl></div></details>
+
+<div class="review-dock">
+  <a href="./index.html">索引</a>
+  <a href="./page-start.html">启动</a>
+  <a href="./page-menu.html">菜单 &#8250;</a>
+  <span class="review-dock__name">page-loading.html</span>
+</div>
+
+</body>
+</html>

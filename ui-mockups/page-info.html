@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型展示 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  /* 三维视口用带网格的冷光渐变示意：产品里这里是 three 的透明画布。 */
+  .i-stage {
+    position: absolute;
+    inset: var(--zero);
+    background:
+      radial-gradient(46% 38% at 50% 44%, rgba(47, 216, 184, .16), transparent 70%),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 40px),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 40px),
+      var(--bg-sunken);
+  }
+  .i-model {
+    position: absolute;
+    left: 560px;
+    top: 300px;
+    width: 640px;
+    height: 440px;
+    display: grid;
+    place-items: center;
+    border: var(--bw-1) dashed var(--line-strong);
+    border-radius: var(--r-xl);
+    color: var(--fg-3);
+    font: var(--fs-12) var(--font-num);
+  }
+  .i-spec { padding: 28px 32px; gap: var(--sp-16); }
+  .i-spec b { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-12); padding-bottom: var(--sp-8); border-bottom: var(--bw-1) solid var(--line); color: var(--fg-2); font-size: var(--fs-13); }
+  .i-spec b i { color: var(--brand); font-family: var(--font-num); font-style: normal; }
+  .i-dock { flex-direction: row; align-items: center; gap: var(--sp-12); padding: 0 32px; }
+</style>
+</head>
+<body class="review">
+
+<div class="browser">
+  <div class="browser__chrome">
+    <div class="browser__tabs">
+      <div class="browser__lights"><i></i><i></i><i></i></div>
+      <div class="browser__tab">Framework_1130 · 模型展示</div>
+      <div class="browser__tab-add">+</div>
+    </div>
+    <div class="browser__toolbar">
+      <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+      <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:5183</b> / info.models</div>
+      <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+    </div>
+  </div>
+
+  <div class="browser__viewport"><div class="screen k-screen">
+    <div class="i-stage"></div>
+    <div class="i-model">白模 GLB · 贴图运行时后挂</div>
+
+    <div class="hud">
+      <div class="k-panel k-hdr" style="left:96px;top:24px;right:96px;height:72px">
+        <button type="button" class="btn btn--ghost btn--sm">返回任务</button>
+        <div><b>模型展示</b><span class="k-kv2" style="margin-left:12px">白模 + 后挂贴图</span></div>
+        <span class="k-sp"></span>
+        <span class="tag tag--plain">three</span>
+      </div>
+
+      <div class="k-panel k-rail" style="left:96px;top:128px;width:360px;height:740px">
+        <div class="k-ph2">资产 · 3 件</div>
+        <div class="k-rail__item" data-s="run"><b>01</b><span>fuzi · 斧</span><span class="tag tag--plain">6 KB</span></div>
+        <div class="k-rail__item" data-s="done"><b>02</b><span>liandao · 镰刀</span><span class="tag tag--plain">7 KB</span></div>
+        <div class="k-rail__item" data-s="done"><b>03</b><span>shizhinongju · 石制农具</span><span class="tag tag--plain">6 KB</span></div>
+      </div>
+
+      <div class="k-panel k-sd i-spec" style="left:1460px;top:128px;width:364px;height:740px">
+        <div class="k-ph2">sidecar</div>
+        <b>三角面<i>1204</i></b>
+        <b>材质数<i>1</i></b>
+        <b>包围盒<i>0.42 m</i></b>
+        <p style="margin:0;color:var(--fg-3);font-size:var(--fs-12);line-height:var(--lh-body)">材质名是 GLB 与 sidecar 的唯一映射键；改名即断链，降级为白模。</p>
+      </div>
+
+      <div class="k-panel i-dock" style="left:96px;top:900px;width:1728px;height:88px">
+        <button type="button" class="btn btn--ghost btn--sm">取景</button>
+        <button type="button" class="btn btn--ghost btn--sm">线框</button>
+        <button type="button" class="btn btn--ghost btn--sm">复位</button>
+        <span class="k-sp"></span>
+        <span class="tag tag--plain">按需重绘 · 不保活</span>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<details class="rv"><summary>评审信息</summary><div class="rv__b panel"><dl>
+  <dt>面层</dt><dd>整页 · 模型展示</dd>
+  <dt>数据</dt><dd><code>ui/pages/info.models.json</code> · <code>content/info.json</code> · sidecar</dd>
+  <dt>桥消息</dt><dd>无（provider=three，不启动 Unity）</dd>
+  <dt>判据</dt><dd>白模红线通过 · 材质名匹配数 = sidecar 材质数 · 首帧 ≤ 3s</dd>
+</dl></div></details>
+
+<div class="review-dock">
+  <a href="./index.html">索引</a>
+  <a href="./page-menu.html">任务</a>
+  <a href="./page-training.html">步骤演示 &#8250;</a>
+  <span class="review-dock__name">page-info.html</span>
+</div>
+
+</body>
+</html>

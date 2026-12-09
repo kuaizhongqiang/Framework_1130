@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>启动 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  /* 启动：底图四层（图 / 压暗 / 梯度 / 海报）。评审稿用渐变代替 121KB 底图。 */
+  .s-stage {
+    position: absolute;
+    inset: var(--zero);
+    background:
+      linear-gradient(180deg, rgba(12, 20, 28, .10), rgba(6, 9, 14, .86)),
+      radial-gradient(44% 40% at 62% 38%, rgba(47, 216, 184, .22), transparent 70%),
+      radial-gradient(70% 60% at 20% 90%, rgba(31, 72, 110, .42), transparent 72%),
+      var(--bg-sunken);
+  }
+  .s-poster {
+    padding: 56px 64px;
+    gap: var(--sp-20);
+  }
+  .s-meta { display: flex; justify-content: space-between; color: var(--fg-3); font: var(--fs-11) var(--font-num); letter-spacing: .16em; }
+  .s-tasks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-12); }
+  .s-task { display: grid; gap: var(--sp-4); padding: var(--sp-12) var(--sp-16); border: var(--bw-1) solid var(--line); border-radius: var(--r-md); background: rgba(255, 255, 255, .035); }
+  .s-task b { color: var(--brand); font: var(--fs-12) var(--font-num); }
+  .s-task span { color: var(--fg-2); font-size: var(--fs-13); }
+  .s-prog { display: flex; align-items: center; gap: var(--sp-12); color: var(--fg-3); font: var(--fs-11) var(--font-num); }
+  .s-prog .bar { flex: var(--grow-1); }
+</style>
+</head>
+<body class="review">
+
+<div class="browser">
+  <div class="browser__chrome">
+    <div class="browser__tabs">
+      <div class="browser__lights"><i></i><i></i><i></i></div>
+      <div class="browser__tab">Framework_1130 · 启动</div>
+      <div class="browser__tab-add">+</div>
+    </div>
+    <div class="browser__toolbar">
+      <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+      <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:5183</b> / start</div>
+      <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+    </div>
+  </div>
+
+  <div class="browser__viewport"><div class="screen k-screen">
+    <div class="s-stage"></div>
+
+    <div class="hud">
+      <div class="k-panel k-panel--flush s-poster" style="left:0;top:0;right:0;bottom:0">
+        <div class="s-meta">
+          <span>FRAMEWORK 1130 · WEB SHELL</span>
+          <span>v1 · ready</span>
+        </div>
+
+        <span class="k-kick">START</span>
+        <h1 class="k-h1">实训框架<em style="display:block;color:var(--fg-2);font-style:normal">模型 · 步骤 · 知识</em></h1>
+        <p class="k-lead">三个任务共用一套数据与一套组件；三维只在需要它的页面上加载。</p>
+
+        <div class="s-tasks">
+          <div class="s-task"><b>01</b><span>模型展示 · three.js</span></div>
+          <div class="s-task"><b>02</b><span>步骤演示 · Unity</span></div>
+          <div class="s-task"><b>03</b><span>知识阅读 · 纯 web</span></div>
+        </div>
+
+        <div class="s-prog">
+          <div class="bar"><i class="bar__fill" style="--w:100%"></i></div>
+          <span>数据 100%</span>
+        </div>
+
+        <div class="k-btns">
+          <button type="button" class="btn btn--primary">开始</button>
+          <button type="button" class="btn btn--ghost">查看加载详情</button>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<details class="rv"><summary>评审信息</summary><div class="rv__b panel"><dl>
+  <dt>面层</dt><dd>整页 · 启动</dd>
+  <dt>数据</dt><dd><code>ui/pages/start.json</code> · <code>i18n/zh-CN.json</code></dd>
+  <dt>桥消息</dt><dd>无（首屏不依赖 Unity）</dd>
+  <dt>底图</dt><dd><code>web/public/media/start-hero.webp</code>（121KB，产品用）</dd>
+</dl></div></details>
+
+<div class="review-dock">
+  <a href="./index.html">索引</a>
+  <a href="./page-welcome.html">封面</a>
+  <a href="./page-menu.html">菜单 &#8250;</a>
+  <span class="review-dock__name">page-start.html</span>
+</div>
+
+</body>
+</html>
