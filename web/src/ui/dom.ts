@@ -20,8 +20,10 @@ export function bindAction(
   root: HTMLElement,
   selector: string,
   handler: (element: HTMLElement) => void,
+  options: { capture?: boolean } = {},
 ): () => void {
   if (typeof root.addEventListener !== 'function') return () => undefined;
+  const capture = options.capture === true;
 
   const listener = (event: Event) => {
     const target = event.target;
@@ -30,6 +32,6 @@ export function bindAction(
     if (element instanceof HTMLElement && root.contains(element)) handler(element);
   };
 
-  root.addEventListener('click', listener);
-  return () => root.removeEventListener('click', listener);
+  root.addEventListener('click', listener, capture);
+  return () => root.removeEventListener('click', listener, capture);
 }

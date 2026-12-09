@@ -4,7 +4,7 @@ import { bootView } from './boot';
 import { docView } from './doc';
 import { homeView } from './home';
 import { infoView } from './info';
-import { knowledgeView } from './knowledge';
+import { knowledgeArticleView, knowledgeListView, knowledgeView } from './knowledge';
 import { loadingView } from './loading';
 import { menuView } from './menu';
 import { quizView } from './quiz';
@@ -24,9 +24,11 @@ export const REGISTRY: Partial<Record<ViewId, ViewModule>> = {
   start: startView,
   menu: menuView,
   loading: loadingView,
-  // P3 / P4 task pages
+  // P3 / P4 / P5 task pages
   info: infoView,
   training: trainingView,
+  'knowledge.list': knowledgeListView,
+  'knowledge.article': knowledgeArticleView,
   // legacy pages
   boot: bootView,
   home: homeView,

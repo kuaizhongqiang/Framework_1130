@@ -26,7 +26,7 @@ export function createRenderEnv(source: EnvSource): RenderEnv | null {
   const clipsSource = source.data['catalog.json'] as { clips?: unknown } | undefined;
 
   const clips: Record<string, { totalSteps?: number }> = {};
-  const contents: Record<string, { texts?: unknown[]; images?: unknown[] }> = {};
+  const contents: Record<string, { texts?: unknown[]; images?: unknown[]; videos?: unknown[] }> = {};
 
   for (const [path, value] of Object.entries(source.data)) {
     if (path.startsWith('clips/') && path.endsWith('.json') && typeof value === 'object' && value !== null) {
@@ -39,11 +39,12 @@ export function createRenderEnv(source: EnvSource): RenderEnv | null {
       clips[clip.id] = { ...(totalSteps !== undefined ? { totalSteps } : {}) };
     }
     if (path.startsWith('content/') && path.endsWith('.json') && typeof value === 'object' && value !== null) {
-      const content = value as { clipId?: unknown; texts?: unknown; images?: unknown };
+      const content = value as { clipId?: unknown; texts?: unknown; images?: unknown; videos?: unknown };
       if (typeof content.clipId !== 'string') continue;
       contents[content.clipId] = {
         ...(Array.isArray(content.texts) ? { texts: content.texts } : {}),
         ...(Array.isArray(content.images) ? { images: content.images } : {}),
+        ...(Array.isArray(content.videos) ? { videos: content.videos } : {}),
       };
     }
   }

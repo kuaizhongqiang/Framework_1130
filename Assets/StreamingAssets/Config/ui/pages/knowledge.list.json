@@ -18,7 +18,12 @@
     {
       "id": "blk.tree",
       "type": "tree",
-      "props": { "rootIds": ["kb.lv"] }
+      "props": { "clipId": "demo.knowledge", "itemKeys": ["kb.intro", "kb.tools", "kb.safety"] }
+    },
+    {
+      "id": "blk.gal",
+      "type": "gallery",
+      "props": { "clipId": "demo.knowledge", "imageIds": ["kb.img1", "kb.img2"] }
     }
   ]
 }

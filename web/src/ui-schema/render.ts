@@ -41,7 +41,7 @@ export interface RenderEnv {
   /** Counters resolved from the data files (see resolveValueFrom). */
   catalogClips: number;
   clips: Record<string, { totalSteps?: number }>;
-  contents: Record<string, { texts?: unknown[]; images?: unknown[] }>;
+  contents: Record<string, { texts?: unknown[]; images?: unknown[]; videos?: unknown[] }>;
   failureReason?: string;
   failureMessage?: string;
   /** UI data progress 0..1, shown by progress-steps. */
@@ -68,6 +68,85 @@ function str(props: Record<string, unknown>, key: string): string | null {
 function list(props: Record<string, unknown>, key: string): Record<string, unknown>[] {
   const value = props[key];
   return Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null && !Array.isArray(item)) : [];
+}
+
+/** Shape of one row in any content table (`content/<clipId>.json`). */
+interface TextEntry {
+  key: string;
+  title: string;
+  body: string;
+}
+
+interface ImageEntry {
+  id: string;
+  src: string;
+  captionKey?: string;
+}
+
+interface VideoEntry {
+  id: string;
+  src: string;
+  posterImageId?: string;
+}
+
+interface ContentTables {
+  texts: TextEntry[];
+  images: ImageEntry[];
+  videos: VideoEntry[];
+}
+
+function asTexts(value: unknown): TextEntry[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is TextEntry =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as TextEntry).key === 'string' &&
+          typeof (item as TextEntry).title === 'string' &&
+          typeof (item as TextEntry).body === 'string',
+      )
+    : [];
+}
+
+function asImages(value: unknown): ImageEntry[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is ImageEntry =>
+          typeof item === 'object' && item !== null && typeof (item as ImageEntry).id === 'string' && typeof (item as ImageEntry).src === 'string',
+      )
+    : [];
+}
+
+function asVideos(value: unknown): VideoEntry[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is VideoEntry =>
+          typeof item === 'object' && item !== null && typeof (item as VideoEntry).id === 'string' && typeof (item as VideoEntry).src === 'string',
+      )
+    : [];
+}
+
+function tablesOf(env: RenderEnv, clipId: string): ContentTables {
+  const raw = env.contents[clipId];
+  return { texts: asTexts(raw?.texts), images: asImages(raw?.images), videos: asVideos(raw?.videos) };
+}
+
+function asStringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+/** Stable DOM id for a content text key (目录 → 正文锚点). */
+function anchorId(key: string): string {
+  return `kb-${key.replace(/[^a-zA-Z0-9]+/g, '-')}`;
+}
+
+/** `data-media-guard` + a hidden placeholder: the page swaps them on a load error. */
+function guardedImage(image: ImageEntry, alt: string): string {
+  return `<figure class="k-dfig">
+    <img data-media-guard src="${escapeHtml(image.src)}" alt="${escapeHtml(alt)}" loading="lazy" />
+    <div class="k-ph" data-media-fallback hidden>图片缺省</div>
+    <figcaption>${escapeHtml(alt)}</figcaption>
+  </figure>`;
 }
 
 /** Resolve the restricted `valueFrom` enum; anything unknown renders as a dash. */
@@ -123,7 +202,7 @@ function placeholder(block: BlockModel): string {
 }
 
 function renderBlock(block: BlockModel, env: RenderEnv): string {
-  const t = (key: string | null): string => translate(env.model, key ?? undefined);
+  const t = (key: string | null | undefined): string => translate(env.model, key ?? undefined);
 
   switch (block.type) {
     case 'page-header': {
@@ -374,6 +453,132 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
       return `<div class="k-panel k-sub" data-block="${escapeHtml(block.id)}" style="padding:0 var(--sp-24)">
         <span>${escapeHtml(training?.currentDisplayId || '尚未收到 step.enter')}</span>
       </div>`;
+    }
+
+    case 'tree': {
+      const clipId = str(block.props, 'clipId');
+      const tables = clipId === null ? null : tablesOf(env, clipId);
+      const only = asStringList(block.props.itemKeys);
+      const texts = tables === null ? [] : only.length === 0 ? tables.texts : tables.texts.filter((item) => only.includes(item.key));
+      if (texts.length === 0) {
+        return `<nav class="k-toc" data-block="${escapeHtml(block.id)}">
+          <div class="k-ph2">${escapeHtml(t('kb.toc.title'))}</div>
+          <p class="k-emp">${escapeHtml(t('kb.toc.empty'))}</p>
+        </nav>`;
+      }
+      return `<nav class="k-toc" data-block="${escapeHtml(block.id)}">
+        <div class="k-ph2">${escapeHtml(t('kb.toc.title'))}</div>
+        ${texts
+          .map(
+            (text, index) => `<button type="button" class="k-us" data-nav="knowledge.article" data-anchor="${escapeHtml(
+              anchorId(text.key),
+            )}" data-s="${index === 0 ? 'on' : ''}">
+              <span>${String(index + 1).padStart(2, '0')}</span><b>${escapeHtml(text.title)}</b><em>${escapeHtml(
+                t('kb.read'),
+              )}</em>
+            </button>`,
+          )
+          .join('')}
+      </nav>`;
+    }
+
+    case 'article': {
+      const clipId = str(block.props, 'clipId');
+      const tables = clipId === null ? null : tablesOf(env, clipId);
+      const keys = asStringList(block.props.textKeys);
+      const wanted: string[] = keys.length === 0 ? (tables?.texts ?? []).map((item) => item.key) : keys;
+      const sections = wanted
+        .map((key, index) => {
+          const text = tables?.texts.find((item) => item.key === key);
+          if (text === undefined) {
+            return `<section class="k-art__sec" data-missing="${escapeHtml(key)}"><p class="k-emp">${escapeHtml(
+              t('kb.article.missing'),
+            )}<code>${escapeHtml(key)}</code></p></section>`;
+          }
+          return `<section class="k-art__sec" id="${escapeHtml(anchorId(key))}">
+            <h3>${index + 1}. ${escapeHtml(text.title)}</h3>
+            <p>${escapeHtml(text.body)}</p>
+          </section>`;
+        })
+        .join('');
+      return `<article class="k-art" data-block="${escapeHtml(block.id)}">${
+        sections || `<p class="k-emp">${escapeHtml(t('kb.article.empty'))}</p>`
+      }</article>`;
+    }
+
+    case 'media-figure': {
+      const clipId = str(block.props, 'clipId');
+      const imageId = str(block.props, 'imageId');
+      const captionKey = str(block.props, 'captionKey');
+      const image =
+        clipId === null || imageId === null ? undefined : tablesOf(env, clipId).images.find((item) => item.id === imageId);
+      const caption = t(captionKey) || t(image?.captionKey) || imageId || '';
+      if (image === undefined) {
+        return `<figure class="k-dfig" data-block="${escapeHtml(block.id)}">
+          <div class="k-ph">${escapeHtml(t('kb.media.missing'))}</div>
+          <figcaption>${escapeHtml(caption)}</figcaption>
+        </figure>`;
+      }
+      return `<div data-block="${escapeHtml(block.id)}">${guardedImage(image, caption)}</div>`;
+    }
+
+    case 'gallery': {
+      const clipId = str(block.props, 'clipId');
+      const ids = asStringList(block.props.imageIds);
+      const tables = clipId === null ? null : tablesOf(env, clipId);
+      const images = (tables?.images ?? []).filter((item) => ids.length === 0 || ids.includes(item.id));
+      if (images.length === 0) {
+        return `<section class="k-panel k-sd" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-20)">
+          <div class="k-ph2">${escapeHtml(t('kb.media.title'))}</div>
+          <p class="k-emp">${escapeHtml(t('kb.media.missing'))}</p>
+        </section>`;
+      }
+      return `<section class="k-panel k-sd" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-20)">
+        <div class="k-ph2">${escapeHtml(t('kb.media.title'))}</div>
+        <div class="k-gal">
+          ${images
+            .map(
+              (image) => `<figure>
+                <img data-media-guard src="${escapeHtml(image.src)}" alt="${escapeHtml(
+                  t(image.captionKey) || image.id,
+                )}" loading="lazy" />
+                <div class="k-ph" data-media-fallback hidden>${escapeHtml(t('kb.media.missing'))}</div>
+                <figcaption>${escapeHtml(t(image.captionKey) || image.id)}</figcaption>
+              </figure>`,
+            )
+            .join('')}
+        </div>
+      </section>`;
+    }
+
+    case 'video': {
+      const clipId = str(block.props, 'clipId');
+      const videoId = str(block.props, 'videoId');
+      const posterId = str(block.props, 'posterImageId');
+      const tables = clipId === null ? null : tablesOf(env, clipId);
+      const video = (tables?.videos ?? []).find((item) => item.id === videoId);
+      if (video === undefined) {
+        return `<section class="k-panel k-sd" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-20)">
+          <div class="k-ph2">${escapeHtml(t('kb.video.title'))}</div>
+          <p class="k-emp">${escapeHtml(t('kb.video.missing'))}</p>
+        </section>`;
+      }
+      const poster = (tables?.images ?? []).find((item) => item.id === (posterId ?? video.posterImageId));
+      const mime = video.src.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+      return `<section class="k-panel k-sd" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-20)">
+        <div class="k-ph2">${escapeHtml(t('kb.video.title'))}</div>
+        <figure class="k-vid" data-video-guard>
+          <video data-media-guard preload="metadata" playsinline controls${
+            poster === undefined ? '' : ` poster="${escapeHtml(poster.src)}"`
+          }><source src="${escapeHtml(video.src)}" type="${mime}" /></video>
+          <div class="k-ph k-ph--m" data-media-fallback hidden>${escapeHtml(t('kb.video.missing'))}</div>
+          <div class="k-vctr">
+            <span>${escapeHtml(t('kb.video.caption'))}</span>
+            <span class="k-sp"></span>
+            <span class="tag tag--warn" data-media-note hidden>${escapeHtml(t('kb.video.unavailable'))}</span>
+          </div>
+        </figure>
+      </section>`;
     }
 
     default:
