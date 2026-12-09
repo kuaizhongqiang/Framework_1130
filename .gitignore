@@ -22,6 +22,7 @@
 !/knowledge/
 !/web/
 !/desktop/
+!/tools/
 /cli/node_modules/
 /cli/dist/
 /Assets/StreamingAssets/cli/

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "knowledge.list",
+  "kind": "knowledge",
+  "layout": "doc",
+  "titleKey": "page.knowledge.title",
+  "subtitleKey": "page.knowledge.subtitle",
+  "blocks": [
+    {
+      "id": "blk.hdr",
+      "type": "page-header",
+      "props": {
+        "titleKey": "page.knowledge.title",
+        "subtitleKey": "page.knowledge.subtitle",
+        "back": "menu"
+      }
+    },
+    {
+      "id": "blk.tree",
+      "type": "tree",
+      "props": { "rootIds": ["kb.lv"] }
+    }
+  ]
+}

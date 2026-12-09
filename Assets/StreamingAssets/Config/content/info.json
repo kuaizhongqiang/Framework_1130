@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "clipId": "demo.info",
+  "texts": [
+    {
+      "key": "info.intro",
+      "title": "模型展示",
+      "body": "三件农机具以白模 GLB 交付，贴图在运行时按材质名后挂；材质名改名即断链。"
+    },
+    {
+      "key": "info.pipeline",
+      "title": "交付方式",
+      "body": "FBX 源在 Assets 侧，导出白模后由脚本派发到 web/public/models，两侧 sha256 对账。"
+    }
+  ],
+  "images": [],
+  "quizzes": [],
+  "models": [
+    { "id": "model.fuzi", "src": "models/fuzi.glb", "sidecar": "models/fuzi.json" },
+    { "id": "model.liandao", "src": "models/liandao.glb", "sidecar": "models/liandao.json" },
+    { "id": "model.shizhinongju", "src": "models/shizhinongju.glb", "sidecar": "models/shizhinongju.json" }
+  ]
+}

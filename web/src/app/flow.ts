@@ -86,3 +86,19 @@ export function nextOf(id: ViewId): ViewId | null {
   if (id === 'start') return 'menu';
   return null;
 }
+
+/**
+ * Page ids carry the data domain (`knowledge.list`); view ids are the routing unit
+ * (`knowledge`). Data-driven navigation goes through this map so a `data-nav` value can be
+ * a page id without leaking the distinction into every view.
+ */
+const PAGE_TO_VIEW: Record<string, ViewId> = {
+  'info.models': 'info',
+  'training.crane': 'training',
+  'knowledge.list': 'knowledge',
+  'knowledge.article': 'knowledge',
+};
+
+export function viewOfPage(pageId: string): ViewId {
+  return PAGE_TO_VIEW[pageId] ?? (pageId as ViewId);
+}

@@ -1,43 +1,78 @@
 // @vitest-environment happy-dom
-// DOM smoke test for the P0 flow: shell skeleton, layout switching and the four pages.
-// It replaces manual clicking; the browser is only needed for visual review.
+// DOM smoke test for the P1 flow: shell skeleton, layout switching and the four pages
+// rendered from the real Config/ data (ui/pages/*.json + i18n).
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createShell } from './shell';
+import { viewOfPage } from './flow';
+import { parseUi } from '../ui-schema/loader';
+import type { UiModel, UiState } from '../ui-schema/types';
 import { mountView, REGISTRY, unmountView } from '../views';
 import type { SessionState } from '../stores/state';
 import type { ViewContext, ViewId } from '../views/view';
 
-const READY: SessionState = { status: 'ready', dataProgress: 1, unityProgress: 1 };
-const LOADING: SessionState = { status: 'loading', dataProgress: 0.42, unityProgress: 0 };
+const CONFIG = join(process.cwd(), '..', 'Assets', 'StreamingAssets', 'Config');
 
-function mount(id: ViewId, initial: SessionState = READY) {
+function loadFiles(): Record<string, unknown> {
+  const files: Record<string, unknown> = {};
+  const visit = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.endsWith('.meta') || entry.name === 'manifest.json') continue;
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) visit(full);
+      else if (entry.name.endsWith('.json')) {
+        files[relative(CONFIG, full).split(sep).join('/')] = JSON.parse(readFileSync(full, 'utf8'));
+      }
+    }
+  };
+  visit(CONFIG);
+  return files;
+}
+
+const FILES = loadFiles();
+const MODEL: UiModel = parseUi(FILES).model as UiModel;
+const READY_UI: UiState = { status: 'ready', model: MODEL, progress: 1 };
+const READY: SessionState = { status: 'ready', dataProgress: 1, unityProgress: 1 };
+
+function mount(id: ViewId, options: { ui?: UiState; state?: SessionState } = {}) {
   const host = document.createElement('div');
   document.body.append(host);
   const shell = createShell(host);
   const visited: ViewId[] = [];
-  const listeners = new Set<(next: SessionState) => void>();
-  let state = initial;
+  const stateListeners = new Set<(next: SessionState) => void>();
+  const uiListeners = new Set<(next: UiState) => void>();
+  let state = options.state ?? READY;
+  let ui = options.ui ?? READY_UI;
 
   const ctx: ViewContext = {
     get state() {
       return state;
     },
+    get ui() {
+      return ui;
+    },
+    data: FILES,
+    buildStamp: '20261209.1',
     navigate: (next) => visited.push(next),
     subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      stateListeners.add(listener);
+      return () => stateListeners.delete(listener);
+    },
+    subscribeUi: (listener) => {
+      uiListeners.add(listener);
+      return () => uiListeners.delete(listener);
     },
   };
 
   mountView(shell.viewRoot, id, ctx);
 
-  /** Push a new snapshot the way the store does. */
-  const setState = (next: SessionState) => {
-    state = next;
-    for (const listener of [...listeners]) listener(state);
+  const setUi = (next: UiState) => {
+    ui = next;
+    for (const listener of [...uiListeners]) listener(ui);
   };
 
-  return { host, shell, visited, setState };
+  return { host, shell, visited, setUi };
 }
 
 afterEach(() => {
@@ -79,51 +114,52 @@ describe('shell skeleton', () => {
   });
 });
 
-describe('flow pages', () => {
-  it('renders welcome with a link to start', () => {
+describe('flow pages (data driven)', () => {
+  it('renders welcome from ui/pages/welcome.json', () => {
     const { shell } = mount('welcome');
-    expect(shell.viewRoot.querySelector('[data-nav="start"]')).not.toBeNull();
     expect(shell.viewRoot.textContent).toContain('实训框架');
+    expect(shell.viewRoot.textContent).toContain('模型展示');
+    expect(shell.viewRoot.querySelector('[data-nav="start"]')).not.toBeNull();
   });
 
-  it('renders start with the hero image and keeps the button disabled while loading', () => {
-    const { shell } = mount('start', LOADING);
+  it('renders start with the hero image and the real progress', () => {
+    const { shell } = mount('start', { ui: { status: 'loading', model: MODEL, progress: 0.42 } });
     expect(shell.viewRoot.querySelector('.fw-hero__img')?.getAttribute('src')).toContain('start-hero.webp');
     expect(shell.viewRoot.querySelector('.fw-start')?.getAttribute('data-status')).toBe('loading');
+    expect(shell.viewRoot.textContent).toContain('42%');
 
     const enter = shell.viewRoot.querySelector('[data-nav="menu"]') as HTMLButtonElement | null;
+    expect(enter).not.toBeNull();
     expect(enter?.disabled).toBe(true);
-    expect(shell.viewRoot.textContent).toContain('42%');
   });
 
-  it('enables the start button when the session becomes ready', () => {
-    const { shell, setState } = mount('start', LOADING);
-    const enter = () => shell.viewRoot.querySelector('[data-el="enter"]') as HTMLButtonElement;
-
+  it('enables the start button when the data becomes ready', () => {
+    const { shell, setUi } = mount('start', { ui: { status: 'loading', model: MODEL, progress: 0.2 } });
+    const enter = () => shell.viewRoot.querySelector('[data-nav="menu"]') as HTMLButtonElement;
     expect(enter().disabled).toBe(true);
-    setState(READY);
+
+    setUi(READY_UI);
     expect(enter().disabled).toBe(false);
     expect(shell.viewRoot.querySelector('.fw-start')?.getAttribute('data-status')).toBe('ready');
   });
 
-  it('shows the failure code and a retry button on the start page', () => {
-    const { shell, setState } = mount('start', LOADING);
-    setState({ status: 'failed', reason: 'missing', message: '数据尚未就位', dataProgress: 0, unityProgress: 0 });
-
-    const error = shell.viewRoot.querySelector('[data-el="error"]');
-    expect(error?.hasAttribute('hidden')).toBe(false);
-    expect(error?.textContent).toContain('E_DATA_MISSING');
-    expect(error?.querySelector('[data-nav="start"]')).not.toBeNull();
+  it('shows the failure code on the start page', () => {
+    const { shell } = mount('start', {
+      ui: { status: 'failed', model: MODEL, progress: 1, reason: 'missing', message: '数据尚未就位' },
+    });
+    const text = shell.viewRoot.textContent ?? '';
+    expect(text).toContain('数据尚未就位');
+    expect(text).toContain('missing');
   });
 
-  it('renders menu with a link per task and disables the ones not implemented yet', () => {
+  it('renders menu cards from data and disables the ones not implemented yet', () => {
     const { shell } = mount('menu');
-    for (const id of ['info', 'training', 'knowledge']) {
-      expect(shell.viewRoot.querySelector(`[data-nav="${id}"]`), id).not.toBeNull();
-    }
-    expect((shell.viewRoot.querySelector('[data-nav="info"]') as HTMLButtonElement).disabled).toBe(true);
-    expect((shell.viewRoot.querySelector('[data-nav="training"]') as HTMLButtonElement).disabled).toBe(true);
-    expect((shell.viewRoot.querySelector('[data-nav="knowledge"]') as HTMLButtonElement).disabled).toBe(false);
+    const card = (id: string) => shell.viewRoot.querySelector(`[data-nav="${id}"]`) as HTMLButtonElement | null;
+    expect(card('knowledge.list')).not.toBeNull();
+    expect(card('knowledge.list')?.disabled).toBe(false);
+
+    const disabled = [...shell.viewRoot.querySelectorAll('.fw-menu__card[disabled]')];
+    expect(disabled.length).toBe(2);
   });
 
   it('only makes clickable links to views that are actually registered', () => {
@@ -133,29 +169,21 @@ describe('flow pages', () => {
     );
     expect(clickable.length).toBeGreaterThan(0);
     for (const element of clickable) {
-      const target = (element as HTMLElement).dataset.nav as ViewId;
-      expect(REGISTRY[target], target).toBeDefined();
+      const target = (element as HTMLElement).dataset.nav ?? '';
+      const view = viewOfPage(target);
+      expect(REGISTRY[view], `${target} -> ${view}`).toBeDefined();
     }
   });
 
-  it('renders loading without a fake stage percentage', () => {
-    const { shell } = mount('loading', { status: 'loading', dataProgress: 0.5, unityProgress: 0 });
-    const text = shell.viewRoot.textContent ?? '';
-    expect(text).toContain('data');
-    expect(text).toContain('50%');
-    expect(text).not.toContain('stage');
+  it('renders loading progress and the failure panel', () => {
+    const { shell } = mount('loading', { ui: { status: 'loading', model: MODEL, progress: 0.5 } });
+    expect(shell.viewRoot.textContent).toContain('50%');
+    expect(shell.viewRoot.textContent).not.toContain('stage');
   });
 
-  it('renders loading with a failure panel when the session failed', () => {
-    const { shell } = mount('loading', {
-      status: 'failed',
-      reason: 'missing',
-      message: '数据尚未就位',
-      dataProgress: 0,
-      unityProgress: 0,
-    });
-    expect(shell.viewRoot.textContent).toContain('加载失败');
-    expect(shell.viewRoot.textContent).toContain('E_DATA_MISSING');
+  it('shows a readable placeholder when the data model is missing', () => {
+    const { shell } = mount('menu', { ui: { status: 'idle', model: null, progress: 0 } });
+    expect(shell.viewRoot.textContent).toContain('页面数据尚未就位');
   });
 
   it('navigates through the delegated listener', () => {

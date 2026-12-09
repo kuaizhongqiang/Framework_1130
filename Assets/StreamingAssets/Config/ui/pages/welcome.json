@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "welcome",
+  "kind": "welcome",
+  "layout": "center",
+  "titleKey": "app.title",
+  "blocks": [
+    {
+      "id": "blk.brand",
+      "type": "brand-card",
+      "props": {
+        "kickerKey": "welcome.kicker",
+        "titleKey": "app.title",
+        "taglineKey": "page.welcome.tagline",
+        "items": [
+          { "index": "01", "titleKey": "welcome.item1.title", "descKey": "welcome.item1.desc" },
+          { "index": "02", "titleKey": "welcome.item2.title", "descKey": "welcome.item2.desc" },
+          { "index": "03", "titleKey": "welcome.item3.title", "descKey": "welcome.item3.desc" }
+        ]
+      }
+    },
+    {
+      "id": "blk.enter",
+      "type": "action-row",
+      "props": {
+        "actions": [{ "id": "enter", "labelKey": "action.enter", "nav": "start" }]
+      }
+    }
+  ]
+}

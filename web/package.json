@@ -7,6 +7,10 @@
     "node": ">=20"
   },
   "scripts": {
+    "gen:manifest": "node ../tools/data/gen-manifest.mjs",
+    "check:config": "node ../tools/data/check-config.mjs",
+    "predev": "npm run check:config && npm run gen:manifest -- --check",
+    "prebuild": "npm run check:config && npm run gen:manifest -- --check",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

@@ -1,12 +1,17 @@
 // Tiny DOM helpers shared by views. Delegation is deliberate: views re-render their
 // innerHTML on every state change, so per-element listeners would silently die.
-import type { ViewContext, ViewId } from '../views/view';
+import { viewOfPage } from '../app/flow';
+import type { ViewContext } from '../views/view';
 
-/** Bind `[data-nav="<viewId>"]` clicks through one delegated listener; returns the cleanup. */
+/**
+ * Bind `[data-nav]` clicks through one delegated listener; returns the cleanup.
+ * The attribute may carry a page id (`knowledge.list`) or a view id (`menu`); both resolve
+ * through viewOfPage so data-driven pages can point at real page ids.
+ */
 export function bindNav(root: HTMLElement, ctx: ViewContext): () => void {
   return bindAction(root, '[data-nav]', (element) => {
-    const target = element.dataset.nav as ViewId | undefined;
-    if (target) ctx.navigate(target);
+    const target = element.dataset.nav;
+    if (target) ctx.navigate(viewOfPage(target));
   });
 }
 
