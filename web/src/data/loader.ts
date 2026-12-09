@@ -49,17 +49,33 @@ async function readJson(fetchImpl: FetchLike, url: string, isManifest: boolean):
   }
 }
 
+/** One progress tick: how many files are back out of how many (plan §5.0.2 `data` 段). */
+export interface LoadProgress {
+  loaded: number;
+  total: number;
+  path: string;
+}
+
 export async function loadData(
   fetchImpl: FetchLike,
   manifestUrl: string,
   fileUrl: FileUrlBuilder,
+  onFile?: (progress: LoadProgress) => void,
 ): Promise<LoadedData> {
   const manifest = parseManifest(await readJson(fetchImpl, manifestUrl, true), manifestUrl);
+
+  const total = manifest.files.length;
+  let loaded = 0;
+  if (onFile !== undefined) onFile({ loaded, total, path: '' });
 
   const entries = await Promise.all(
     manifest.files.map(async (file) => {
       const url = fileUrl(file.path, manifest.dataVersion);
-      return [file.path, await readJson(fetchImpl, url, false)] as const;
+      const value = await readJson(fetchImpl, url, false);
+      loaded += 1;
+      // Only real completions are reported: no timer-driven fake percentage.
+      if (onFile !== undefined) onFile({ loaded, total, path: file.path });
+      return [file.path, value] as const;
     }),
   );
 

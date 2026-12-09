@@ -108,6 +108,6 @@ Assets/Framework/Docs/
 
 ## 6 当前缺失（如实）
 
-- `web/`（宿主工程）、`tools/`（工具链）、`BuildTools/`（出包目录）尚不存在；需求 Q-07 的落点与通道待确认，先问负责人，不自行建目录。
+- `web/`（宿主工程，Vite + TS）与 `tools/`（`data/` 数据脚本、`model/` 模型流水线）已存在，说明见 `web/README.md`；`web/public/{unity,models,env,media}` 的分工见 `DECISION.md` `D-20261209-01`。`BuildTools/`（出包目录）仍不存在。
 - `Assets/Framework/Docs/` 树内 `.md` 的 `.meta` 已于 2026-12-07 由 MCP `refresh_unity` 批量补齐（含 `design/cli.md.meta`）；`Research/Excerpts/` 下的摘录 `.md` 仍未生成，新增 `.md` 一律由 Unity / MCP 触发生成，提交前确认配对。
 - 其余未闭合项（Addressables 未安装、7 个管理器与 `IData` 未实现、无 issue 台账）见 `architecture.md` §8、`pitfalls.md` §5 与 `AGENTS.md` §6，均按未决处理。测试程序集已建（`Framework.Tests.EditMode`）。

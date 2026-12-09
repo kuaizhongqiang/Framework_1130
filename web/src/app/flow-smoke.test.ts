@@ -82,7 +82,12 @@ function mount(id: ViewId, options: { ui?: UiState; state?: SessionState } = {})
     for (const listener of [...uiListeners]) listener(ui);
   };
 
-  return { host, shell, visited, setUi };
+  /** Remount through the real registry, exactly like `go()` does in main.ts. */
+  const switchTo = (next: ViewId) => {
+    mountView(shell.viewRoot, next, ctx);
+  };
+
+  return { host, shell, visited, setUi, switchTo, stageHost };
 }
 
 afterEach(() => {
@@ -203,6 +208,30 @@ describe('flow pages (data driven)', () => {
     const { shell, visited } = mount('welcome');
     (shell.viewRoot.querySelector('[data-nav="start"]') as HTMLButtonElement).click();
     expect(visited).toEqual(['start']);
+  });
+});
+
+describe('stage ownership (plan §4.6)', () => {
+  it('creates the three host on the info page and removes it on leave', () => {
+    const { stageHost, switchTo } = mount('info');
+    expect(stageHost.querySelector('.fw-three-host')).not.toBeNull();
+
+    switchTo('menu');
+    expect(stageHost.querySelector('.fw-three-host')).toBeNull();
+  });
+
+  it('keeps the Unity canvas mounted across info → training → menu', () => {
+    const { shell, switchTo } = mount('info');
+    const canvas = shell.canvas;
+    expect(canvas.isConnected).toBe(true);
+
+    switchTo('training');
+    expect(shell.canvas).toBe(canvas);
+    expect(canvas.isConnected).toBe(true);
+
+    switchTo('menu');
+    expect(shell.canvas).toBe(canvas);
+    expect(canvas.isConnected).toBe(true);
   });
 });
 
