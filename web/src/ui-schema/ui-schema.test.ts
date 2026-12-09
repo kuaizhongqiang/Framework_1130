@@ -33,6 +33,18 @@ function clone(files: Record<string, unknown>): Record<string, unknown> {
   return JSON.parse(JSON.stringify(files));
 }
 
+/** Content tables straight from the real files, so P5 blocks see real texts/images/videos. */
+function realContents(): RenderEnv['contents'] {
+  const out: RenderEnv['contents'] = {};
+  for (const [path, value] of Object.entries(real)) {
+    if (!path.startsWith('content/') || typeof value !== 'object' || value === null) continue;
+    const content = value as { clipId?: string; texts?: unknown[]; images?: unknown[]; videos?: unknown[] };
+    if (typeof content.clipId !== 'string') continue;
+    out[content.clipId] = { texts: content.texts, images: content.images, videos: content.videos };
+  }
+  return out;
+}
+
 function envFor(model: UiModel, overrides: Partial<RenderEnv> = {}): RenderEnv {
   return {
     model,
@@ -40,7 +52,7 @@ function envFor(model: UiModel, overrides: Partial<RenderEnv> = {}): RenderEnv {
     buildStamp: '20261209.1',
     catalogClips: 3,
     clips: { crane: { totalSteps: 15 } },
-    contents: { 'demo.knowledge': { texts: [{ key: 'kb.intro' }, { key: 'kb.tools' }] } },
+    contents: realContents(),
     progress: 1,
     ...overrides,
   };
@@ -92,10 +104,23 @@ describe('parseUi (real data)', () => {
     }
   });
 
-  it('degrades block types that have no renderer yet', () => {
+  it('renders the P5 reading blocks from the content table', () => {
     const { model } = parseUi(real);
     const html = renderBlocks(model!.pages['knowledge.article'], envFor(model!));
-    expect(html).toContain('待落地');
+    expect(html).toContain('低压电器基础');
+    expect(html).toContain('id="kb-kb-intro"');
+    expect(html).toContain('media/kb/lv-02.webp');
+    // The demo clip is not in the repo yet: the video block still renders with a poster.
+    expect(html).toContain('media/kb/clip-01.mp4');
+    expect(html).toContain('data-media-note');
+  });
+
+  it('renders the directory tree and gallery', () => {
+    const { model } = parseUi(real);
+    const html = renderBlocks(model!.pages['knowledge.list'], envFor(model!));
+    expect(html).toContain('data-nav="knowledge.article"');
+    expect(html).toContain('data-anchor="kb-kb-tools"');
+    expect(html).toContain('media/kb/lv-01.webp');
   });
 });
 

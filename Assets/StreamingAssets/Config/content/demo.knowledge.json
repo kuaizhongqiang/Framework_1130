@@ -11,9 +11,31 @@
       "key": "kb.tools",
       "title": "常用工具",
       "body": "万用表用于测量电压、电流与电阻；绝缘电阻表用于测量绝缘电阻，测量前必须断电并放电。"
+    },
+    {
+      "key": "kb.safety",
+      "title": "安全须知",
+      "body": "作业前确认断电挂牌；测量绝缘电阻后必须对被试设备放电，避免残余电荷伤人。"
     }
   ],
-  "images": [],
+  "images": [
+    {
+      "id": "kb.img1",
+      "src": "media/kb/lv-01.webp",
+      "captionKey": "kb.caption.exhibit"
+    },
+    {
+      "id": "kb.img2",
+      "src": "media/kb/lv-02.webp",
+      "captionKey": "kb.caption.tool"
+    }
+  ],
   "quizzes": [],
-  "videos": []
+  "videos": [
+    {
+      "id": "kb.vid1",
+      "src": "media/kb/clip-01.mp4",
+      "posterImageId": "kb.img1"
+    }
+  ]
 }

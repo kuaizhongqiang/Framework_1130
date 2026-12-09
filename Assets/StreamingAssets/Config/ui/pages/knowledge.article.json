@@ -10,13 +10,24 @@
       "type": "page-header",
       "props": {
         "titleKey": "page.knowledge.article.title",
-        "back": "knowledge.list"
+        "back": "knowledge.list",
+        "backLabelKey": "action.backToToc"
       }
     },
     {
       "id": "blk.art",
       "type": "article",
-      "props": { "clipId": "demo.knowledge", "textKeys": ["kb.intro", "kb.tools"] }
+      "props": { "clipId": "demo.knowledge", "textKeys": ["kb.intro", "kb.tools", "kb.safety"] }
+    },
+    {
+      "id": "blk.fig",
+      "type": "media-figure",
+      "props": { "clipId": "demo.knowledge", "imageId": "kb.img2", "captionKey": "kb.caption.tool" }
+    },
+    {
+      "id": "blk.vid",
+      "type": "video",
+      "props": { "clipId": "demo.knowledge", "videoId": "kb.vid1", "posterImageId": "kb.img1" }
     }
   ]
 }

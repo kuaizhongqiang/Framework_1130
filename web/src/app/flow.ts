@@ -24,6 +24,8 @@ const LAYOUTS: Record<ViewId, PageLayout> = {
   menu: 'doc',
   info: 'stage',
   training: 'stage',
+  'knowledge.list': 'doc',
+  'knowledge.article': 'doc',
   boot: 'center',
   home: 'doc',
   unit: 'doc',
@@ -105,8 +107,6 @@ export function nextOf(id: ViewId): ViewId | null {
 const PAGE_TO_VIEW: Record<string, ViewId> = {
   'info.models': 'info',
   'training.crane': 'training',
-  'knowledge.list': 'knowledge',
-  'knowledge.article': 'knowledge',
 };
 
 export function viewOfPage(pageId: string): ViewId {

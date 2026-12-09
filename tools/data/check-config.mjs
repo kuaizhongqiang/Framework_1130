@@ -198,16 +198,46 @@ export function validateModels(models) {
         if (row.valueKey !== undefined) needKey(file, `${at}/props/rows/${rowIndex}/valueKey`, row.valueKey);
       }
 
-      if (block.type === 'article') {
+      // P5 reading blocks: text / image / video ids all resolve inside one content table.
+      const CONTENT_BLOCKS = ['article', 'tree', 'gallery', 'media-figure', 'video'];
+      if (CONTENT_BLOCKS.includes(block.type)) {
         const clipId = block.props?.clipId;
         const content = contents.get(clipId);
         if (content === undefined) {
           issues.push(issue('fatal', file, `${at}/props/clipId`, `unknown clip: ${String(clipId)}`));
         } else {
-          const known = new Set((content.texts ?? []).map((text) => text.key));
-          for (const [keyIndex, key] of (block.props?.textKeys ?? []).entries()) {
-            if (!known.has(key)) {
-              issues.push(issue('fatal', file, `${at}/props/textKeys/${keyIndex}`, `unknown content text key: ${key}`));
+          const textKeys = new Set((content.texts ?? []).map((text) => text.key));
+          const imageIds = new Set((content.images ?? []).map((image) => image.id));
+          const videoIds = new Set((content.videos ?? []).map((video) => video.id));
+
+          const checkAll = (values, known, pointer, label) => {
+            for (const [index, value] of (Array.isArray(values) ? values : []).entries()) {
+              if (!known.has(value)) {
+                issues.push(issue('fatal', file, `${at}/props/${pointer}/${index}`, `unknown ${label}: ${value}`));
+              }
+            }
+          };
+
+          if (block.type === 'article' || block.type === 'tree') {
+            checkAll(block.props?.textKeys ?? block.props?.itemKeys, textKeys, block.type === 'tree' ? 'itemKeys' : 'textKeys', 'content text key');
+          }
+          if (block.type === 'gallery') {
+            checkAll(block.props?.imageIds, imageIds, 'imageIds', 'image id');
+          }
+          if (block.type === 'media-figure') {
+            const imageId = block.props?.imageId;
+            if (!imageIds.has(imageId)) {
+              issues.push(issue('fatal', file, `${at}/props/imageId`, `unknown image id: ${String(imageId)}`));
+            }
+          }
+          if (block.type === 'video') {
+            const videoId = block.props?.videoId;
+            if (!videoIds.has(videoId)) {
+              issues.push(issue('fatal', file, `${at}/props/videoId`, `unknown video id: ${String(videoId)}`));
+            }
+            const posterId = block.props?.posterImageId;
+            if (posterId !== undefined && !imageIds.has(posterId)) {
+              issues.push(issue('fatal', file, `${at}/props/posterImageId`, `unknown image id: ${String(posterId)}`));
             }
           }
         }

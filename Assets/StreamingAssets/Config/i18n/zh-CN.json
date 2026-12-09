@@ -45,5 +45,19 @@
   "stat.knowledge": "知识段落",
   "action.stage.fit": "取景",
   "action.stage.wire": "线框",
-  "action.stage.reset": "复位"
+  "action.stage.reset": "复位",
+  "action.backToToc": "返回目录",
+  "kb.toc.title": "目录",
+  "kb.toc.empty": "内容表暂无条目",
+  "kb.read": "阅读",
+  "kb.article.empty": "正文为空",
+  "kb.article.missing": "内容表缺该条目：",
+  "kb.media.title": "图集",
+  "kb.media.missing": "图片缺省",
+  "kb.video.title": "视频",
+  "kb.video.missing": "视频缺省",
+  "kb.video.caption": "演示片段 · 无音轨",
+  "kb.video.unavailable": "暂不可播放",
+  "kb.caption.exhibit": "馆藏实拍（示意）",
+  "kb.caption.tool": "常用工具（示意）"
 }

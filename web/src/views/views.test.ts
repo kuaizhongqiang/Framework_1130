@@ -65,7 +65,8 @@ describe('view registry', () => {
       ['session', '字幕'],
       ['quiz', '题干由内容表提供'],
       ['table', '暂无结果'],
-      ['knowledge', 'knowledge/index.json 尚未生成'],
+      // knowledge 现在是数据驱动页：没有数据时给「尚未就位」而不是旧的写死文案
+      ['knowledge', '页面数据尚未就位'],
       ['doc', '本模块暂无页面'],
       ['records', '还没有记录'],
     ];

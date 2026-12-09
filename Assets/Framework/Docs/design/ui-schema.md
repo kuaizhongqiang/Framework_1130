@@ -122,11 +122,13 @@ Assets/StreamingAssets/Config/
 | `step-panel` | 无私有 props（`hud.panel.show` 驱动） | P4 |
 | `quiz-panel` | 无私有 props（`quiz.show` 驱动） | P4 |
 | `subtitle` | 无私有 props（`step.enter` 驱动） | P4 |
-| `tree` | `rootIds: string[]` | P5 |
+| `tree` | `{clipId, itemKeys?: string[]}`；`itemKeys` 指向该内容表 `texts[].key`，省略则列出全部 | P5 |
 | `article` | `{clipId, textKeys: string[]}`；`textKeys` 指向**内容表** `texts[].key`，不是 i18n key | P5 |
-| `media-figure` | `imageId` | P5 |
-| `gallery` | `imageIds: string[]` | P5 |
-| `video` | `videoId` | P5 |
+| `media-figure` | `{clipId, imageId, captionKey?}`；`imageId` 指向 `images[].id` | P5 |
+| `gallery` | `{clipId, imageIds: string[]}`；`imageIds` 指向 `images[].id` | P5 |
+| `video` | `{clipId, videoId, posterImageId?}`；`videoId` 指向 `videos[].id`（`posterImageId` 指向 `images[].id`） | P5 |
+
+> P5 的五个 type 都从**内容表**取正文与媒体（`content/<clipId>.json` 的 `texts[]` / `images[]` / `videos[]`），`clipId` 必须与该内容表的 `clipId` 字段相等。媒体文件缺失（404）不是 Fatal：渲染占位并给文案，见 §7 降级行。
 
 `valueFrom` 是**受限枚举**（不开放表达式）：`"build.stamp"` / `"app.titleEn"` / `"catalog.clips"` / `"clip.<clipId>.totalSteps"` / `"content.<clipId>.texts"` / `"sidecar.<assetId>.triangles"` / `"sidecar.<assetId>.bounds"` / `"sidecar.<assetId>.materials"`。不在枚举内为 Fatal。
 

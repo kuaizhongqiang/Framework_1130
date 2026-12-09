@@ -10,9 +10,11 @@ export type ViewId =
   | 'start'
   | 'menu'
   | 'loading'
-  // task pages (P3 / P4; registered when their views land)
+  // task pages (P3 / P4 / P5)
   | 'info'
   | 'training'
+  | 'knowledge.list'
+  | 'knowledge.article'
   // legacy pages kept until the flow replaces them
   | 'boot'
   | 'home'

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "6937815eb10353a6",
+  "dataVersion": "bac854cacd5b0532",
   "files": [
     {
       "path": "catalog.json",
@@ -29,8 +29,8 @@
     },
     {
       "path": "content/demo.knowledge.json",
-      "bytes": 539,
-      "sha256": "b3d58d7a8e9a5d9caa0ee6986f7371b707b3a7d17a96fe7c8892a5ab9a19e14c"
+      "bytes": 1067,
+      "sha256": "979b6d9a6c0add1c7ef3207a78fba9cdfe0c14b5a6738334a5e02b92a01f2b46"
     },
     {
       "path": "content/info.json",
@@ -39,8 +39,8 @@
     },
     {
       "path": "i18n/zh-CN.json",
-      "bytes": 2215,
-      "sha256": "860a646b4e51f31519dd99cecab195aa27e9fbbff540fb46f3008cf7ac1db419"
+      "bytes": 2770,
+      "sha256": "dfbdc0fef18f04fca34ec82d2e2a1eb60e3478e7ad86aba5f603e2b06a883c33"
     },
     {
       "path": "task-types.json",
@@ -59,13 +59,13 @@
     },
     {
       "path": "ui/pages/knowledge.article.json",
-      "bytes": 480,
-      "sha256": "2fecaab04d0d24a803a5ba1a7ec4b535ef64faf658e317ccf97ba5f3fd0edc52"
+      "bytes": 859,
+      "sha256": "23b66bf37064c33d2c4d0c25096b2f723d9784b60fc2eb28239bddcd065d40cf"
     },
     {
       "path": "ui/pages/knowledge.list.json",
-      "bytes": 499,
-      "sha256": "0ea0862becb24d58e17693235523517a3dd2e5f798384e8b81652c41ab6f0c14"
+      "bytes": 699,
+      "sha256": "53efd206ad3151f4cd834366a274eb504e80c3bf2145194199b439262f8f41f0"
     },
     {
       "path": "ui/pages/loading.json",
