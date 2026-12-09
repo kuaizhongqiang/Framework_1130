@@ -211,56 +211,6 @@
   font-size: var(--fs-12);
 }
 
-/* ── menu: task cards ──────────────────────────────────────────────────── */
-.fw-menu {
-  display: grid;
-  gap: var(--sp-20);
-}
-
-.fw-menu__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--sp-16);
-}
-
-.fw-menu__card {
-  display: grid;
-  gap: var(--sp-8);
-  padding: var(--sp-20);
-  border: var(--bw-1) solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--bg-raised);
-  color: var(--fg);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--dur) var(--ease),
-    background-color var(--dur) var(--ease);
-}
-
-.fw-menu__card:hover,
-.fw-menu__card:focus-visible {
-  border-color: var(--line-strong);
-  background: var(--bg-hover);
-}
-
-.fw-menu__card b {
-  font-size: var(--fs-16);
-}
-
-.fw-menu__card span {
-  color: var(--fg-3);
-  font-size: var(--fs-12);
-  line-height: var(--lh-body);
-}
-
-.fw-menu__card em {
-  color: var(--brand);
-  font-family: var(--font-num);
-  font-size: var(--fs-11);
-  font-style: normal;
-  letter-spacing: var(--ls-wide);
-}
 
 /* ── loading: overlay used when entering heavy pages ───────────────────── */
 .fw-loading {
@@ -305,6 +255,7 @@
 .fw-poster__detail[hidden] { display: none; }
 
 .fw-notice { display: grid; gap: var(--sp-8); margin-top: var(--sp-16); padding: var(--sp-16); border: var(--bw-1) solid var(--line-strong); border-radius: var(--r-md); background: var(--bg-raised); }
+.fw-notice__poster { margin: var(--sp-12) 0; max-width: 420px; }
 .fw-notice p { margin: var(--zero); color: var(--fg-2); font-size: var(--fs-13); }
 
 .k-pad { padding: var(--sp-20); }

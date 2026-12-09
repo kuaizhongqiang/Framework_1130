@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "455e017c7daff985",
+  "dataVersion": "285c1e11f0bb85d7",
   "files": [
     {
       "path": "catalog.json",
@@ -29,8 +29,8 @@
     },
     {
       "path": "content/demo.info.json",
-      "bytes": 980,
-      "sha256": "e5e4c15e66ed32e18c341bc276dfb099b1c5d87b7a8eac764ae6af01aa14d1a9"
+      "bytes": 1160,
+      "sha256": "07640f4ec34531fa5e138d12daa4d3cc4b2318af9f5ea2987df09c3a14157581"
     },
     {
       "path": "content/demo.knowledge.json",
@@ -39,8 +39,8 @@
     },
     {
       "path": "i18n/zh-CN.json",
-      "bytes": 2946,
-      "sha256": "53bed2bb507607eaef6cad58d29cda86035883d213d6717ef8b48fb93c0d6329"
+      "bytes": 2958,
+      "sha256": "67c23aa9c2df46f375a71b7e84bfa30a9b6d67ee564dfe09e3ca6196e4847d7c"
     },
     {
       "path": "task-types.json",

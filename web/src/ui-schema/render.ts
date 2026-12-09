@@ -18,9 +18,17 @@ export interface TrainingSnapshot {
   currentDisplayId: string;
   /** 'todo' | 'run' | 'done' | 'fail', one entry per step (index 1..total). */
   marks: string[];
-  /** Current step text, resolved from the content table by the page. */
+  /** Current step text, resolved from the content table by the page (keyed by displayId). */
   currentTitle?: string;
-  panel?: { panelId: string; title: string; body: string } | null;
+  currentBody?: string;
+  panel?: {
+    panelId: string;
+    title: string;
+    body: string;
+    /** `hud.panel.show.imageId`, kept so the panel can show a figure or a placeholder. */
+    imageId?: string;
+    image?: { src: string; caption: string };
+  } | null;
   quiz?: {
     questionId: string;
     stem: string;
@@ -429,8 +437,10 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
       // `k-sd` panel + `data-node` + `aria-current`, per plan §4.4 (issue #79).
       const ids = asStringList(block.props.assetIds);
       const active = env.activeAssetId ?? str(block.props, 'activeId') ?? ids[0] ?? '';
+      // Title comes from props (issue #86): the renderer must not hardcode one page's copy.
+      const titleKey = str(block.props, 'titleKey');
       return `<section class="k-panel k-sd k-us-list" data-block="${escapeHtml(block.id)}">
-        <div class="k-ph2">${escapeHtml(t('page.info.tree'))}</div>
+        <div class="k-ph2">${escapeHtml(titleKey === null ? t('page.info.tree') : t(titleKey))}</div>
         ${ids
           .map(
             (id, index) => `<button type="button" class="k-us" data-node="${escapeHtml(id)}" data-stage-asset="${escapeHtml(
@@ -490,13 +500,29 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
         return `<section class="k-panel k-sd k-pad" data-block="${escapeHtml(block.id)}">
           <span class="k-kick">STEP</span>
           <b>${escapeHtml(env.training?.currentTitle ?? '等待内容卡')}</b>
-          <p>${escapeHtml(env.training?.currentDisplayId || '尚未收到 step.enter')}</p>
+          <p>${escapeHtml(env.training?.currentBody ?? env.training?.currentDisplayId ?? '尚未收到 step.enter')}</p>
         </section>`;
       }
+      // `hud.panel.show` may carry an imageId; a missing image degrades to a placeholder
+      // with the id as caption instead of silently dropping the field (issue #85).
+      const media =
+        panel.image !== undefined
+          ? `<figure class="k-dfig">
+              <img data-media-guard src="${escapeHtml(panel.image.src)}" alt="${escapeHtml(panel.image.caption)}" />
+              <div class="k-ph" data-media-fallback hidden>${escapeHtml(t('kb.media.missing'))}</div>
+              <figcaption>${escapeHtml(panel.image.caption)}</figcaption>
+            </figure>`
+          : panel.imageId !== undefined
+            ? `<figure class="k-dfig">
+                <div class="k-ph">${escapeHtml(t('kb.media.missing'))}</div>
+                <figcaption>${escapeHtml(panel.imageId)}</figcaption>
+              </figure>`
+            : '';
       return `<section class="k-panel k-sd k-pad" data-block="${escapeHtml(block.id)}">
         <span class="k-kick">PANEL</span>
         <b>${escapeHtml(panel.title)}</b>
         <p>${escapeHtml(panel.body)}</p>
+        ${media}
         <div class="k-btns"><button type="button" class="btn btn--primary btn--sm" data-panel-confirm="${escapeHtml(
           panel.panelId,
         )}">确认</button></div>
@@ -537,8 +563,10 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
 
     case 'subtitle': {
       const training = env.training;
-      return `<div class="k-panel k-sub" data-block="${escapeHtml(block.id)}" style="padding:0 var(--sp-24)">
-        <span>${escapeHtml(training?.currentDisplayId || '尚未收到 step.enter')}</span>
+      const line = training?.currentTitle ?? training?.currentDisplayId ?? '尚未收到 step.enter';
+      return `<div class="k-panel k-sub k-pad-x" data-block="${escapeHtml(block.id)}">
+        <span>${escapeHtml(line)}</span>
+        ${training?.currentTitle === undefined ? '' : `<em class="k-kv2">${escapeHtml(training.currentDisplayId)}</em>`}
       </div>`;
     }
 

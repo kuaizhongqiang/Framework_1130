@@ -7,7 +7,7 @@ import './styles/views.css';
 import './styles/app.css';
 import './styles/assistant.css';
 import { mountAssistant } from './assistant';
-import { decideInitial, layoutOf, needsUnity, stageVisibleOf } from './app/flow';
+import { decideInitial, layoutOf, needsUnity, shouldApplyEntry, stageVisibleOf } from './app/flow';
 import { createShell } from './app/shell';
 import { createDataLoader, DataError } from './data';
 import { createSessionStore, type SessionState } from './stores/state';
@@ -177,11 +177,21 @@ async function loadUi(): Promise<void> {
       void fetch(new URL(model.app.stage.environmentUrl, new URL('.', document.baseURI)).href).catch(() => undefined);
     }
 
-    // `app.flow.entry` is data, not a constant: a plain `/` must land where the data says.
+    // `app.flow.entry` is data, but it only decides where a *cold* visit starts: if the user
+    // already navigated while the files were loading, leave them where they are (issue #83).
+    const entry = model.app.flow.entry as ViewId;
     const explicitView = new URLSearchParams(window.location.search).get('view') !== null;
-    if (!explicitView && initial.forced === undefined) {
-      const entry = model.app.flow.entry as ViewId;
-      if (entry in REGISTRY && shell.viewRoot.dataset.viewId !== entry) go(entry);
+    if (
+      entry in REGISTRY &&
+      shouldApplyEntry({
+        currentView: shell.viewRoot.dataset.viewId ?? '',
+        bootView,
+        entry,
+        explicitView,
+        forced: initial.forced !== undefined,
+      })
+    ) {
+      go(entry);
     }
   } catch (error) {
     window.clearTimeout(timer);
@@ -217,6 +227,8 @@ if (initial.forced === 'failed') {
 
 void cliProxy.attach();
 
+/** The view mounted at boot: `flow.entry` may only redirect while the user is still here. */
+const bootView: ViewId = initial.view;
 go(initial.view);
 
 const assistant = mountAssistant({

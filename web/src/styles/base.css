@@ -40,9 +40,21 @@ canvas {
   max-width: 100%;
 }
 
+/**
+ * Button baseline: design-system classes like `.k-cd` / `.k-us` / `.k-rail__item` are used
+ * without `.btn` / `.panel`, so they must not inherit the UA button chrome (issue #86).
+ */
 button {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
   font: inherit;
   color: inherit;
+  text-align: inherit;
+  cursor: pointer;
 }
 
 ul,

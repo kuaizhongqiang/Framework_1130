@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Validate the UI/data layer against design/ui-schema.md §7.
+// Validate the UI/data layer against design/ui-schema.md §7 + data-schema.md §4.7/§6.
 //
-// Scope of this script (P1):
+// Scope:
 //   - schemaVersion / id / enum / blocks / references inside ui/*
 //   - manifest set equality and per-file sha256
 //   - i18n key resolution for every `*Key` value
-// Out of scope on purpose (later batches):
-//   - clips[].datas[].assetsPath and content.models[].src must exist on disk (P3)
-//   - content images/videos files (P5)
+//   - content tables: file name == clipId, models[].src|sidecar exist under web/public,
+//     quizzes[].answers ⊆ options[].key, videos[].posterImageId resolves
+//   - media files (images/src, videos/src) missing → Degrade, not Fatal
+//
+// `--self-test` covers the negative cases for all of the above (issue #87).
 //
 // Usage:
 //   node tools/data/check-config.mjs [--config <dir>] [--self-test]
@@ -19,6 +21,7 @@ import {
   fileEntry,
   MANIFEST_NAME,
   readJson,
+  REPO_ROOT,
   walkJson,
 } from './lib.mjs';
 
@@ -260,6 +263,67 @@ export function validateModels(models) {
     }
   }
 
+  // ── content tables (data-schema §4.7 / §6) ───────────────────────────────
+  // Declared Fatal there, so the gate must actually turn red (issue #87).
+  const publicRoot = models.publicRoot ?? join(REPO_ROOT, 'web', 'public');
+  const contentFiles = models.contentFiles ?? new Map();
+
+  for (const [fileName, content] of contentFiles) {
+    const file = `content/${fileName}.json`;
+    const clipId = content?.clipId;
+    if (typeof clipId !== 'string') {
+      issues.push(issue('fatal', file, '/clipId', 'missing clipId'));
+      continue;
+    }
+    if (clipId !== fileName) {
+      issues.push(issue('fatal', file, '/clipId', `file name must equal clipId: ${fileName} != ${clipId}`));
+    }
+
+    const images = new Map((content.images ?? []).map((image) => [image.id, image]));
+    const videos = content.videos ?? [];
+    const quizzes = content.quizzes ?? [];
+
+    for (const [index, image] of (content.images ?? []).entries()) {
+      if (typeof image?.src !== 'string') {
+        issues.push(issue('fatal', file, `/images/${index}/src`, 'missing src'));
+      } else if (!existsSync(join(publicRoot, image.src))) {
+        issues.push(issue('degrade', file, `/images/${index}/src`, `media file missing: ${image.src}`));
+      }
+    }
+
+    for (const [index, video] of videos.entries()) {
+      if (typeof video?.src !== 'string') {
+        issues.push(issue('fatal', file, `/videos/${index}/src`, 'missing src'));
+      } else if (!existsSync(join(publicRoot, video.src))) {
+        // Documented as non-blocking: the page shows a poster plus a badge.
+        issues.push(issue('degrade', file, `/videos/${index}/src`, `media file missing: ${video.src}`));
+      }
+      if (video?.posterImageId !== undefined && !images.has(video.posterImageId)) {
+        issues.push(issue('fatal', file, `/videos/${index}/posterImageId`, `unknown image: ${video.posterImageId}`));
+      }
+    }
+
+    for (const [index, quiz] of quizzes.entries()) {
+      const optionKeys = new Set((quiz?.options ?? []).map((option) => option.key));
+      for (const [answerIndex, answer] of (quiz?.answers ?? []).entries()) {
+        if (!optionKeys.has(answer)) {
+          issues.push(issue('fatal', file, `/quizzes/${index}/answers/${answerIndex}`, `answer not in options: ${answer}`));
+        }
+      }
+    }
+
+    for (const [index, model] of (content.models ?? []).entries()) {
+      for (const field of ['src', 'sidecar']) {
+        const value = model?.[field];
+        if (typeof value !== 'string') {
+          issues.push(issue('fatal', file, `/models/${index}/${field}`, `missing ${field}`));
+        } else if (!existsSync(join(publicRoot, value))) {
+          issues.push(issue('fatal', file, `/models/${index}/${field}`, `file not found under web/public: ${value}`));
+        }
+      }
+    }
+  }
+
   return issues;
 }
 
@@ -274,16 +338,19 @@ function loadModels(configDir) {
     Object.keys(readJson(join(configDir, 'i18n/zh-CN.json'))).filter((key) => key !== 'schemaVersion'),
   );
   const contents = new Map();
+  const contentFiles = new Map();
   for (const rel of walkJson(join(configDir, 'content'))) {
     const content = readJson(join(configDir, 'content', rel));
     contents.set(content.clipId, content);
+    contentFiles.set(rel.replace(/\.json$/, ''), content);
   }
   const catalog = new Set(readJson(join(configDir, 'catalog.json')).clips.map((clip) => clip.id));
+  void catalog;
   const pageIds = new Set([...pages.keys(), ...readJson(join(configDir, 'ui/app.json')).flow ? [] : []]);
   for (const value of Object.values(app.flow ?? {})) pageIds.add(value);
   for (const item of app.nav ?? []) pageIds.add(item.pageId);
 
-  return { app, pages, i18n, contents, catalog, pageIds };
+  return { app, pages, i18n, contents, contentFiles, catalog, pageIds };
 }
 
 function checkManifest(configDir) {
@@ -345,13 +412,25 @@ function selfTest() {
     titleKey: 'app.title',
     blocks: [{ id: 'blk.a', type: 'brand-card', props: { kickerKey: 'welcome.kicker' } }],
   };
+  const content = () => ({
+    schemaVersion: 1,
+    clipId: 'demo.info',
+    texts: [],
+    images: [{ id: 'img1', src: 'web/public/media/start-hero.webp' }],
+    quizzes: [],
+    videos: [],
+    models: [{ id: 'model.fuzi', src: 'web/public/models/fuzi.glb', sidecar: 'web/public/models/fuzi.json' }],
+  });
+
   const base = () => ({
     app: JSON.parse(JSON.stringify(app)),
     pages: new Map([['welcome', JSON.parse(JSON.stringify(page))]]),
     i18n: new Set(['app.title', 'nav.info', 'welcome.kicker']),
-    contents: new Map(),
+    contents: new Map([['demo.info', content()]]),
+    contentFiles: new Map([['demo.info', content()]]),
     catalog: new Set(),
     pageIds: new Set(['welcome', 'start', 'menu', 'info.models']),
+    publicRoot: REPO_ROOT,
   });
 
   const cases = [
@@ -363,6 +442,17 @@ function selfTest() {
     ['provider', (m) => (m.app.stage.providers = ['three']), 'none'],
     ['nav dangling', (m) => (m.app.nav[0].pageId = 'ghost'), 'fatal'],
     ['i18n key', (m) => (m.pages.get('welcome').blocks[0].props.kickerKey = 'ghost.key'), 'fatal'],
+    // content table cases (issue #87)
+    ['content file != clipId', (m) => {
+      m.contentFiles = new Map([['info', m.contentFiles.get('demo.info')]]);
+    }, 'fatal'],
+    ['models src missing', (m) => (m.contentFiles.get('demo.info').models[0].src = 'models/ghost.glb'), 'fatal'],
+    ['answers not in options', (m) => {
+      m.contentFiles.get('demo.info').quizzes = [{ id: 'q1', stem: 's', options: [{ key: 'a', text: 'A' }], answers: ['b'] }];
+    }, 'fatal'],
+    ['video poster dangling', (m) => {
+      m.contentFiles.get('demo.info').videos = [{ id: 'v1', src: 'web/public/media/gone.mp4', posterImageId: 'ghost' }];
+    }, 'fatal'],
   ];
 
   let failures = 0;

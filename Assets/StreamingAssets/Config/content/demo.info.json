@@ -18,12 +18,29 @@
       "id": "start.hero",
       "src": "media/start-hero.webp",
       "captionKey": "welcome.kicker"
+    },
+    {
+      "id": "info.poster",
+      "src": "media/kb/lv-02.webp",
+      "captionKey": "kb.caption.tool"
     }
   ],
   "quizzes": [],
   "models": [
-    { "id": "model.fuzi", "src": "models/fuzi.glb", "sidecar": "models/fuzi.json" },
-    { "id": "model.liandao", "src": "models/liandao.glb", "sidecar": "models/liandao.json" },
-    { "id": "model.shizhinongju", "src": "models/shizhinongju.glb", "sidecar": "models/shizhinongju.json" }
+    {
+      "id": "model.fuzi",
+      "src": "models/fuzi.glb",
+      "sidecar": "models/fuzi.json"
+    },
+    {
+      "id": "model.liandao",
+      "src": "models/liandao.glb",
+      "sidecar": "models/liandao.json"
+    },
+    {
+      "id": "model.shizhinongju",
+      "src": "models/shizhinongju.glb",
+      "sidecar": "models/shizhinongju.json"
+    }
   ]
 }
