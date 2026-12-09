@@ -45,6 +45,9 @@ function mount(id: ViewId, options: { ui?: UiState; state?: SessionState } = {})
   let state = options.state ?? READY;
   let ui = options.ui ?? READY_UI;
 
+  const stageHost = document.createElement('div');
+  stageHost.className = 'fw-stage';
+
   const ctx: ViewContext = {
     get state() {
       return state;
@@ -54,6 +57,8 @@ function mount(id: ViewId, options: { ui?: UiState; state?: SessionState } = {})
     },
     data: FILES,
     buildStamp: '20261209.1',
+    stageHost,
+    showStage: () => undefined,
     navigate: (next) => visited.push(next),
     subscribe: (listener) => {
       stateListeners.add(listener);
@@ -158,8 +163,10 @@ describe('flow pages (data driven)', () => {
     expect(card('knowledge.list')).not.toBeNull();
     expect(card('knowledge.list')?.disabled).toBe(false);
 
+    // P3 enabled `info`; only `training` (P4) is still gated.
     const disabled = [...shell.viewRoot.querySelectorAll('.fw-menu__card[disabled]')];
-    expect(disabled.length).toBe(2);
+    expect(disabled.length).toBe(1);
+    expect(card('info.models')?.disabled).toBe(false);
   });
 
   it('only makes clickable links to views that are actually registered', () => {

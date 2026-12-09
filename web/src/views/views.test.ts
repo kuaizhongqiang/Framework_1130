@@ -31,6 +31,8 @@ function makeContext(state: SessionState = READY) {
     ui: { status: 'idle', model: null, progress: 0 },
     data: {},
     buildStamp: 'test',
+    stageHost: {} as HTMLElement,
+    showStage: () => undefined,
     subscribe(listener) {
       listeners.add(listener);
       return () => {

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "model.shizhinongju",
+  "slug": "shizhinongju",
+  "source": {
+    "originalName": "shizhinongju",
+    "fbx": "Assets/Art/Models/src/shizhinongju.fbx",
+    "blend": "shizhinongju.blend"
+  },
+  "glb": "models/shizhinongju.glb",
+  "materials": [
+    {
+      "name": "ZZLS_YS_SZNJ",
+      "baseColor": "models/Textures/shizhinongju_baseColor.png",
+      "normal": "models/Textures/shizhinongju_normal.png",
+      "orm": "models/Textures/shizhinongju_orm.png",
+      "emissive": null,
+      "factors": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 1,
+        "roughnessFactor": 0.858579
+      },
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "maskSource": "maskmap",
+      "dropped": [
+        "detailMask"
+      ]
+    }
+  ],
+  "bounds": {
+    "min": [
+      -0.033788,
+      -0.003859,
+      -0.078191
+    ],
+    "max": [
+      0.033788,
+      0.014058,
+      0.078191
+    ]
+  },
+  "triangles": 196,
+  "scale": 1,
+  "yawOffsetDeg": 0,
+  "warnings": [
+    "blender still holds image datablocks (not exported due to export_image_format=NONE): 贴图 #1, 贴图 #2, 贴图 #3"
+  ]
+}

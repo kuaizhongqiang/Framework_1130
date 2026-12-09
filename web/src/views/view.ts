@@ -34,6 +34,10 @@ export interface ViewContext {
   readonly data: Record<string, unknown>;
   /** Build stamp shown on the start poster. */
   readonly buildStamp: string;
+  /** App-level stage host (the permanent 3D layer); a page may append its own child. */
+  readonly stageHost: HTMLElement;
+  /** Toggle stage visibility without removing the Unity canvas (plan §4.6). */
+  showStage(visible: boolean): void;
   /** Switch the mounted view. */
   navigate(id: ViewId): void;
   /** Re-render on state changes; returns the unsubscribe function. */

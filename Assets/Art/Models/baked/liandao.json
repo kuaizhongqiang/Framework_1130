@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "model.liandao",
+  "slug": "liandao",
+  "source": {
+    "originalName": "liandao",
+    "fbx": "Assets/Art/Models/src/liandao.fbx",
+    "blend": "liandao.blend"
+  },
+  "glb": "models/liandao.glb",
+  "materials": [
+    {
+      "name": "ZZLS_XSZ_LD",
+      "baseColor": "models/Textures/liandao_baseColor.png",
+      "normal": "models/Textures/liandao_normal.png",
+      "orm": "models/Textures/liandao_orm.png",
+      "emissive": null,
+      "factors": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 1,
+        "roughnessFactor": 0.858579
+      },
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "maskSource": "maskmap",
+      "dropped": [
+        "detailMask"
+      ]
+    }
+  ],
+  "bounds": {
+    "min": [
+      -0.022575,
+      0,
+      -0.085011
+    ],
+    "max": [
+      0.022355,
+      0.006137,
+      0.072171
+    ]
+  },
+  "triangles": 224,
+  "scale": 1,
+  "yawOffsetDeg": 0,
+  "warnings": [
+    "blender still holds image datablocks (not exported due to export_image_format=NONE): 贴图 #1, 贴图 #2, 贴图 #3"
+  ]
+}

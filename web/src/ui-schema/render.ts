@@ -3,6 +3,13 @@
 import { translate } from './loader';
 import type { BlockModel, PageModel, UiModel } from './types';
 
+export interface AssetStats {
+  readonly triangles?: number;
+  readonly materials?: number;
+  /** Longest bounding-box extent, in metres (sidecar bounds). */
+  readonly bounds?: number;
+}
+
 export interface RenderEnv {
   model: UiModel;
   /** Session status, used by `when.status` and the error panel. */
@@ -16,6 +23,8 @@ export interface RenderEnv {
   failureMessage?: string;
   /** UI data progress 0..1, shown by progress-steps. */
   progress: number;
+  /** Sidecar-derived stats per asset id; filled by the page that loaded the model. */
+  assets?: Record<string, AssetStats>;
 }
 
 function escapeHtml(value: string): string {
@@ -50,6 +59,13 @@ export function resolveValueFrom(valueFrom: string, env: RenderEnv): string {
   if (content !== null) {
     const texts = env.contents[content[1]]?.texts;
     return Array.isArray(texts) ? String(texts.length) : '—';
+  }
+  const sidecar = /^sidecar\.([a-z][a-z0-9_.]*)\.(triangles|materials|bounds)$/.exec(valueFrom);
+  if (sidecar !== null) {
+    const stats = env.assets?.[sidecar[1]];
+    const value = stats?.[sidecar[2] as keyof AssetStats];
+    if (typeof value !== 'number') return '—';
+    return sidecar[2] === 'bounds' ? `${value.toFixed(2)} m` : String(value);
   }
   return '—';
 }
@@ -218,6 +234,36 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
           const value = valueFrom !== null ? resolveValueFrom(valueFrom, env) : '—';
           return `<div class="k-stat"><b>${escapeHtml(value)}</b><small>${escapeHtml(t(str(row, 'labelKey')))}</small></div>`;
         })
+        .join('')}</div>`;
+    }
+
+    case 'model-tree': {
+      const ids = Array.isArray(block.props.assetIds)
+        ? block.props.assetIds.filter((id): id is string => typeof id === 'string')
+        : [];
+      const active = typeof block.props.activeId === 'string' ? block.props.activeId : ids[0];
+      return `<div class="k-rail" data-block="${escapeHtml(block.id)}">${ids
+        .map((id, index) => {
+          const short = id.replace(/^model\./, '');
+          const state = id === active ? 'run' : 'todo';
+          return `<button type="button" class="k-rail__item" data-stage-asset="${escapeHtml(id)}" data-s="${state}">
+            <b>${String(index + 1).padStart(2, '0')}</b><span>${escapeHtml(short)}</span><span class="tag tag--plain">GLB</span>
+          </button>`;
+        })
+        .join('')}</div>`;
+    }
+
+    case 'model-toolbar': {
+      const actions = Array.isArray(block.props.actions)
+        ? block.props.actions.filter((action): action is string => typeof action === 'string')
+        : ['fit', 'wire', 'reset'];
+      return `<div class="k-panel k-bar" data-block="${escapeHtml(block.id)}" style="gap:var(--sp-8);padding:0 var(--sp-16)">${actions
+        .map(
+          (action) =>
+            `<button type="button" class="btn btn--ghost btn--sm" data-stage-action="${escapeHtml(action)}">${escapeHtml(
+              t(`action.stage.${action}`) === `[action.stage.${action}]` ? action : t(`action.stage.${action}`),
+            )}</button>`,
+        )
         .join('')}</div>`;
     }
 
