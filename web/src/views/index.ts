@@ -4,14 +4,25 @@ import { bootView } from './boot';
 import { docView } from './doc';
 import { homeView } from './home';
 import { knowledgeView } from './knowledge';
+import { loadingView } from './loading';
+import { menuView } from './menu';
 import { quizView } from './quiz';
 import { recordsView } from './records';
 import { sessionView } from './session';
+import { startView } from './start';
 import { tableView } from './table';
 import { unitView } from './unit';
+import { welcomeView } from './welcome';
+import { bindNav } from '../ui/dom';
 import type { ViewContext, ViewId, ViewModule } from './view';
 
 export const REGISTRY: Partial<Record<ViewId, ViewModule>> = {
+  // P0 flow
+  welcome: welcomeView,
+  start: startView,
+  menu: menuView,
+  loading: loadingView,
+  // legacy pages
   boot: bootView,
   home: homeView,
   unit: unitView,
@@ -26,11 +37,18 @@ export const REGISTRY: Partial<Record<ViewId, ViewModule>> = {
 /** Safety net: a view id that is not registered renders a readable notice, never a blank page. */
 function missingView(id: ViewId): ViewModule {
   return {
-    mount(root) {
-      root.innerHTML = `<section class="k-emp2" data-view="${id}">视图尚未实现：${id}</section>`;
-      return () => {
-        /* nothing to release */
-      };
+    mount(root, ctx) {
+      root.innerHTML = `
+        <section class="k-emp2" data-view="${id}">
+          <span class="tag tag--warn">未实现</span>
+          <p>视图尚未实现：${id}（按计划在 P3 / P4 落地）</p>
+          <div class="k-btns">
+            <button type="button" class="btn btn--ghost btn--sm" data-nav="menu">返回任务</button>
+          </div>
+        </section>
+      `;
+      const offNav = bindNav(root, ctx);
+      return () => offNav();
     },
   };
 }

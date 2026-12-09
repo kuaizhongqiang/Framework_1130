@@ -10,10 +10,16 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export function pageHeader(title: string, sub = '', chips: string[] = []): string {
+export function pageHeader(
+  title: string,
+  sub = '',
+  chips: string[] = [],
+  back: 'home' | 'menu' | 'welcome' = 'home',
+  backLabel = '返回主菜单',
+): string {
   return `
     <header class="k-hdr">
-      <button type="button" class="btn btn--ghost btn--sm" data-nav="home">返回主菜单</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-nav="${back}">${escapeHtml(backLabel)}</button>
       <div><strong>${escapeHtml(title)}</strong>${sub ? `<span class="k-kv2">${escapeHtml(sub)}</span>` : ''}</div>
       <div>${chips.map((chip) => `<span class="tag tag--plain">${escapeHtml(chip)}</span>`).join('')}</div>
     </header>

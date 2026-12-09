@@ -137,11 +137,15 @@ export async function loadUnity(options: LoadOptions): Promise<LoadedUnity> {
   return { instance, buildStamp: info.buildStamp, info };
 }
 
-export function disposeUnity(instance: UnityInstance | null, canvas?: HTMLCanvasElement): void {
+/**
+ * Stop the Unity instance. The canvas element is owned by the shell and must stay in the
+ * document (plan §4.6): removing it would leave `shell.canvas` detached and Unity could
+ * never attach again. Element removal happens only on app teardown, outside this function.
+ */
+export function disposeUnity(instance: UnityInstance | null, _canvas?: HTMLCanvasElement): void {
   try {
     instance?.Quit?.();
   } catch {
     /* Quit on a dead instance is not actionable */
   }
-  canvas?.remove();
 }

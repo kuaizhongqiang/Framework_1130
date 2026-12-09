@@ -1,10 +1,13 @@
-// Assembly order matters (CSS last wins, shell before views). Plan §3.2.
+// Assembly order matters (CSS last wins, shell before views). Plan §4.2.
 import '@ds/tokens.css';
+import './styles/base.css';
 import '@ds/components.css';
-import '@ds/_shell.css';
+import './styles/layout.css';
+import './styles/views.css';
 import './styles/app.css';
 import './styles/assistant.css';
 import { mountAssistant } from './assistant';
+import { decideInitial, layoutOf, stageVisibleOf } from './app/flow';
 import { createShell } from './app/shell';
 import { createSessionStore, type SessionState } from './stores/state';
 import { createCliProxy } from './unity/cliProxy';
@@ -20,7 +23,6 @@ const shell = createShell(root);
 const store = createSessionStore();
 const session = createUnitySession({ canvas: shell.canvas, store });
 const cliProxy = createCliProxy(session.bridge);
-const params = new URLSearchParams(window.location.search);
 
 registerDiagnostics(() => ({
   channel: 'jslib(up) + SendMessage(down)',
@@ -29,23 +31,32 @@ registerDiagnostics(() => ({
   stats: session.bridge.stats(),
 }));
 
+/** Single navigation entry: layout is owned by the shell, never by a view. */
+function go(id: ViewId): void {
+  shell.setLayout(layoutOf(id));
+  shell.showStage(stageVisibleOf(id));
+  mountView(shell.viewRoot, id, ctx);
+}
+
 const ctx: ViewContext = {
   get state() {
     return store.get();
   },
-  navigate: (id: ViewId) => mountView(shell.viewRoot, id, ctx),
+  navigate: (id: ViewId) => go(id),
   subscribe: (listener) => store.subscribe(listener),
 };
 
-// Review hook: ?state=failed renders the failure screen without a Unity build.
-const forcedState = params.get('state');
-const allowedStatus: SessionState['status'][] = ['boot', 'loading', 'ready', 'failed'];
-if (forcedState && (allowedStatus as string[]).includes(forcedState)) {
-  const status = forcedState as SessionState['status'];
+// Priority: ?state= (acceptance hook) > ?view= > entry view. Plan §5.0.1.
+const initial = decideInitial(window.location.search, Object.keys(REGISTRY));
+if (initial.forced !== undefined) {
   store.set(
-    status === 'failed'
-      ? { status, reason: 'missing', message: '数据尚未就位：Config/manifest.json 取不到（G2 阶段产出）' }
-      : { status },
+    initial.forced === 'failed'
+      ? {
+          status: 'failed',
+          reason: 'missing',
+          message: '数据尚未就位：Config/manifest.json 取不到（G2 阶段产出）',
+        }
+      : { status: initial.forced as SessionState['status'] },
   );
 } else {
   void session.start();
@@ -53,16 +64,14 @@ if (forcedState && (allowedStatus as string[]).includes(forcedState)) {
 
 void cliProxy.attach();
 
-const requested = params.get('view') as ViewId | null;
-const initial: ViewId = requested && requested in REGISTRY ? requested : 'boot';
-mountView(shell.viewRoot, initial, ctx);
+go(initial.view);
 
 const assistant = mountAssistant({
   canvas: shell.canvas,
   viewRoot: shell.viewRoot,
   views: Object.keys(REGISTRY),
   navigate: (view) => {
-    if (view in REGISTRY) mountView(shell.viewRoot, view as ViewId, ctx);
+    if (view in REGISTRY) go(view as ViewId);
   },
   state: () => store.get(),
   bridge: () => session.bridge.hostMounted,
@@ -82,7 +91,8 @@ session.bridge.on('state.snapshot', (envelope) => {
 
 (window as unknown as Record<string, unknown>).__frameworkViews = {
   current: () => shell.viewRoot.dataset.viewId ?? '',
-  navigate: (id: ViewId) => mountView(shell.viewRoot, id, ctx),
+  layout: () => shell.viewRoot.dataset.layout ?? '',
+  navigate: (id: ViewId) => go(id),
   diagnostics: () => ({ buildStamp: session.buildStamp, stats: session.bridge.stats() }),
   command: (type: string, payload: Record<string, unknown> = {}) => session.sendCommand(type, payload),
   query: () => session.send('state.query', {}),

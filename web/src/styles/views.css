@@ -1,0 +1,294 @@
+/* View-specific blocks for the P0 flow pages (welcome / start / menu / loading).
+   Tokens only; no literal colors. The stage/posters here mirror ui-mockups/kit.js
+   but use the layout grid instead of inline coordinates. */
+
+/* ── welcome: centred card ─────────────────────────────────────────────── */
+.fw-card {
+  display: grid;
+  gap: var(--sp-20);
+  width: min(var(--w-card), 100%);
+  padding: var(--sp-40);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--bg-raised);
+  box-shadow: var(--sh-2);
+}
+
+.fw-card__list {
+  display: grid;
+  gap: var(--sp-12);
+}
+
+.fw-card__list li {
+  display: grid;
+  grid-template-columns: 2.5em minmax(0, 1fr);
+  gap: var(--sp-12);
+  align-items: baseline;
+  color: var(--fg-2);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+}
+
+.fw-card__list b {
+  color: var(--brand);
+  font-family: var(--font-num);
+  font-size: var(--fs-12);
+}
+
+/* ── start: four-layer hero + poster, after the reference start-hero ───── */
+.fw-start {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg-sunken);
+}
+
+.fw-hero {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.fw-hero__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  transform: scale(1.045);
+  filter: blur(var(--hero-blur, 3px));
+  transition: filter var(--dur-slow) var(--ease);
+}
+
+.fw-hero__wash {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-sunken);
+  opacity: var(--hero-wash, 0.34);
+  transition: opacity var(--dur-slow) var(--ease);
+}
+
+.fw-hero__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(56% 34% at 50% 82%, var(--bg-raised) 0%, transparent 82%),
+    linear-gradient(90deg, var(--bg) 0%, transparent 74%),
+    linear-gradient(180deg, transparent 32%, var(--bg) 100%);
+  opacity: 0.9;
+}
+
+.fw-start[data-status='loading'] {
+  --hero-blur: 3px;
+  --hero-wash: 0.34;
+}
+
+.fw-start[data-status='ready'] {
+  --hero-blur: 1px;
+  --hero-wash: 0.18;
+}
+
+.fw-start[data-status='failed'] {
+  --hero-blur: 3px;
+  --hero-wash: 0.5;
+}
+
+.fw-poster {
+  position: relative;
+  z-index: var(--z-hud);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--sp-24);
+  min-height: 100vh;
+  padding: clamp(20px, 4vw, 56px);
+}
+
+.fw-poster__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  color: var(--fg-3);
+  font-family: var(--font-num);
+  font-size: var(--fs-11);
+  letter-spacing: var(--ls-wide);
+}
+
+.fw-poster__main {
+  display: grid;
+  align-content: center;
+  gap: var(--sp-16);
+  max-width: 44ch;
+}
+
+.fw-poster__main h1 em {
+  display: block;
+  color: var(--fg-2);
+  font-style: normal;
+}
+
+.fw-poster__foot {
+  display: grid;
+  gap: var(--sp-16);
+  max-width: 62ch;
+}
+
+.fw-poster__tasks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-12);
+}
+
+.fw-poster__tasks li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  padding: var(--sp-10) var(--sp-12);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-glass);
+  color: var(--fg-2);
+  font-size: var(--fs-12);
+}
+
+.fw-poster__tasks b {
+  color: var(--brand);
+  font-family: var(--font-num);
+}
+
+.fw-progress {
+  position: relative;
+  height: var(--h-progress);
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--line);
+}
+
+.fw-progress__bar {
+  display: block;
+  height: 100%;
+  width: var(--progress, 0%);
+  background: var(--brand);
+  transition: width var(--dur) var(--ease);
+}
+
+/* No real progress source: show an indeterminate stripe instead of an invented percent. */
+.fw-progress[data-indeterminate='true'] .fw-progress__bar {
+  width: 40%;
+  animation: fw-indeterminate 1.2s var(--ease) infinite;
+}
+
+@keyframes fw-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-progress[data-indeterminate='true'] .fw-progress__bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.35;
+  }
+}
+
+.fw-poster__tasks small {
+  display: block;
+  margin-top: var(--sp-2);
+  color: var(--fg-3);
+  font-size: var(--fs-11);
+  line-height: var(--lh-snug);
+}
+
+.fw-poster__status {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  color: var(--fg-3);
+  font-family: var(--font-num);
+  font-size: var(--fs-12);
+}
+
+/* ── menu: task cards ──────────────────────────────────────────────────── */
+.fw-menu {
+  display: grid;
+  gap: var(--sp-20);
+}
+
+.fw-menu__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sp-16);
+}
+
+.fw-menu__card {
+  display: grid;
+  gap: var(--sp-8);
+  padding: var(--sp-20);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-raised);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.fw-menu__card:hover,
+.fw-menu__card:focus-visible {
+  border-color: var(--line-strong);
+  background: var(--bg-hover);
+}
+
+.fw-menu__card b {
+  font-size: var(--fs-16);
+}
+
+.fw-menu__card span {
+  color: var(--fg-3);
+  font-size: var(--fs-12);
+  line-height: var(--lh-body);
+}
+
+.fw-menu__card em {
+  color: var(--brand);
+  font-family: var(--font-num);
+  font-size: var(--fs-11);
+  font-style: normal;
+  letter-spacing: var(--ls-wide);
+}
+
+/* ── loading: overlay used when entering heavy pages ───────────────────── */
+.fw-loading {
+  display: grid;
+  gap: var(--sp-16);
+  width: min(520px, 100%);
+}
+
+.fw-loading__row {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr) auto;
+  gap: var(--sp-12);
+  align-items: center;
+  color: var(--fg-2);
+  font-size: var(--fs-12);
+}
+
+.fw-loading__row code {
+  color: var(--fg-3);
+  font-family: var(--font-num);
+}
+
+@media (max-width: 720px) {
+  .fw-poster__tasks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fw-card {
+    padding: var(--sp-24);
+  }
+}

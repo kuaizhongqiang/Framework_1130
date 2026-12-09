@@ -1,0 +1,88 @@
+// Entry routing for the P0 flow: welcome -> start -> menu -> task pages.
+// Pure functions only, so the decision table is testable without a DOM.
+import type { SessionState } from '../stores/state';
+import type { ViewId } from '../views/view';
+import type { PageLayout } from './shell';
+
+export const ENTRY_VIEW: ViewId = 'welcome';
+export const HOME_VIEW: ViewId = 'menu';
+
+/**
+ * First-run pages own the whole viewport, so the 3D stage stays hidden behind them.
+ * Legacy pages keep the stage visible: their HUD used to sit on top of the Unity canvas.
+ */
+const FLOW_PAGES: ReadonlySet<ViewId> = new Set<ViewId>(['welcome', 'start', 'menu', 'loading']);
+
+/**
+ * `Record<ViewId, …>` on purpose: adding a ViewId without a layout becomes a type error,
+ * so this table cannot silently drift from the view union.
+ */
+const LAYOUTS: Record<ViewId, PageLayout> = {
+  welcome: 'center',
+  start: 'center',
+  loading: 'center',
+  menu: 'doc',
+  info: 'stage',
+  training: 'stage',
+  boot: 'center',
+  home: 'doc',
+  unit: 'doc',
+  session: 'doc',
+  quiz: 'doc',
+  table: 'doc',
+  knowledge: 'doc',
+  doc: 'doc',
+  records: 'doc',
+};
+
+export const ALL_VIEWS = Object.keys(LAYOUTS) as ViewId[];
+
+export function layoutOf(id: ViewId): PageLayout {
+  return LAYOUTS[id];
+}
+
+/** Hide the stage only for the first-run pages; legacy and task pages need it visible. */
+export function stageVisibleOf(id: ViewId): boolean {
+  return !FLOW_PAGES.has(id);
+}
+
+export interface InitialDecision {
+  view: ViewId;
+  /** When set, the page must render this status instead of starting the normal flow. */
+  forced?: SessionState['status'];
+}
+
+const STATUSES: readonly SessionState['status'][] = ['boot', 'loading', 'ready', 'failed'];
+/** The page that knows how to render every session status (title, code line, retry). */
+const STATUS_PAGE: ViewId = 'boot';
+
+/**
+ * Priority: `?state=` > `?view=` > entry view.
+ * - `?state=` without `?view=` lands on the status page so the hook stays observable.
+ * - a known ViewId that is not registered yet still renders its "not implemented" card
+ *   instead of silently falling back (plan §2.4 A.2).
+ */
+export function decideInitial(search: string, registered: readonly string[]): InitialDecision {
+  const params = new URLSearchParams(search);
+  const state = params.get('state');
+  const forced =
+    state !== null && (STATUSES as readonly string[]).includes(state)
+      ? (state as SessionState['status'])
+      : undefined;
+
+  const requested = params.get('view');
+  const isViewId = requested !== null && (ALL_VIEWS as readonly string[]).includes(requested);
+  const view = isViewId ? (requested as ViewId) : ENTRY_VIEW;
+
+  if (forced === undefined) {
+    return { view: registered.includes(view) || isViewId ? view : ENTRY_VIEW };
+  }
+  return { view: isViewId ? view : STATUS_PAGE, forced };
+}
+
+/** Next step of the first-run flow. Unknown ids are returned unchanged. */
+export function nextOf(id: ViewId): ViewId | null {
+  if (id === 'welcome') return 'start';
+  if (id === 'start') return 'menu';
+  return null;
+}

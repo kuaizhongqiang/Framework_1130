@@ -1,0 +1,152 @@
+/* Document/layout layer: the app skeleton, the permanent stage host and the page grid.
+   Layout model (plan §4.3): regions come from named grid areas, never inline coordinates. */
+
+:root {
+  --w-page: 1280px;
+  --w-page-wide: 1440px;
+  --w-card: 760px;
+}
+
+/* One app shell owns the viewport. */
+.fw-app {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Stage host: app-level and permanent (plan §4.6). The canvas element is never removed,
+   so the WebGL context survives navigation; views only toggle its visibility. */
+.fw-stage {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-stage);
+  overflow: hidden;
+  background: var(--stage-sky-bottom, var(--bg-sunken));
+}
+
+#unity-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Three.js host: page-owned, created and disposed with the info page. */
+.fw-three-host {
+  position: absolute;
+  inset: 0;
+}
+
+.fw-three-host > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Page layer sits above the stage. `stage` pages pass pointer events through to the canvas
+   except where a region opts in; `doc` / `center` pages are normal flow. */
+.fw-page {
+  position: relative;
+  z-index: var(--z-hud);
+  height: 100%;
+  color: var(--fg);
+}
+
+.fw-page[data-layout='doc'] {
+  overflow: auto;
+  padding: var(--sp-40) var(--sp-32) var(--sp-80);
+}
+
+.fw-page[data-layout='doc'] > * {
+  width: 100%;
+  max-width: var(--w-page);
+  margin-inline: auto;
+}
+
+.fw-page[data-layout='center'] {
+  display: grid;
+  place-items: center;
+  padding: var(--sp-32);
+  overflow: auto;
+}
+
+/* 1920x1080 design base; one template decides every anchor (plan §4.3). */
+.fw-page[data-layout='stage'] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 364px 96px;
+  grid-template-rows: 112px minmax(0, 1fr) 120px;
+  grid-template-areas:
+    'top    top    top   top'
+    'left   center right .'
+    'dock   dock   dock  dock';
+  gap: var(--sp-16);
+  padding: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fw-page[data-layout='stage'] > .fw-region {
+  pointer-events: auto;
+}
+
+.fw-region {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+.fw-region[data-region='top'] {
+  grid-area: top;
+}
+.fw-region[data-region='left'] {
+  grid-area: left;
+  overflow: auto;
+}
+.fw-region[data-region='right'] {
+  grid-area: right;
+  overflow: auto;
+}
+.fw-region[data-region='center'] {
+  grid-area: center;
+  overflow: auto;
+}
+.fw-region[data-region='bottom'],
+.fw-region[data-region='dock'] {
+  grid-area: dock;
+}
+
+/* Narrow viewports: shrink the side columns before dropping anything. */
+@media (max-width: 1440px) {
+  .fw-page[data-layout='stage'] {
+    grid-template-columns: 48px minmax(0, 1fr) 300px 48px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .fw-page[data-layout='stage'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 96px minmax(0, 1fr) auto auto 104px;
+    grid-template-areas:
+      'top'
+      'center'
+      'left'
+      'right'
+      'dock';
+    overflow: auto;
+  }
+
+  /* Stack instead of hiding: a hidden region would silently drop content (plan §4.3). */
+  .fw-page[data-layout='stage'] .fw-region {
+    max-height: 40vh;
+  }
+
+  .fw-page[data-layout='doc'] {
+    padding: var(--sp-24) var(--sp-16) var(--sp-64);
+  }
+}

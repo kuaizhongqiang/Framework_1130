@@ -4,6 +4,15 @@
 import type { SessionState } from '../stores/state';
 
 export type ViewId =
+  // P0 flow pages
+  | 'welcome'
+  | 'start'
+  | 'menu'
+  | 'loading'
+  // task pages (P3 / P4; registered when their views land)
+  | 'info'
+  | 'training'
+  // legacy pages kept until the flow replaces them
   | 'boot'
   | 'home'
   | 'unit'
