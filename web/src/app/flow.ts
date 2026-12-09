@@ -74,6 +74,17 @@ const STATUS_PAGE: ViewId = 'boot';
  * - a known ViewId that is not registered yet still renders its "not implemented" card
  *   instead of silently falling back (plan §2.4 A.2).
  */
+/**
+ * Accept both view ids (`menu`) and page ids (`info.models`, `knowledge.article`) so a deep
+ * link can use whichever the caller has at hand. Unknown values yield null (→ entry view).
+ */
+function resolveRequestedView(requested: string | null): ViewId | null {
+  if (requested === null) return null;
+  if ((ALL_VIEWS as readonly string[]).includes(requested)) return requested as ViewId;
+  const mapped = viewOfPage(requested);
+  return (ALL_VIEWS as readonly string[]).includes(mapped) ? mapped : null;
+}
+
 export function decideInitial(search: string, registered: readonly string[]): InitialDecision {
   const params = new URLSearchParams(search);
   const state = params.get('state');
@@ -82,14 +93,13 @@ export function decideInitial(search: string, registered: readonly string[]): In
       ? (state as SessionState['status'])
       : undefined;
 
-  const requested = params.get('view');
-  const isViewId = requested !== null && (ALL_VIEWS as readonly string[]).includes(requested);
-  const view = isViewId ? (requested as ViewId) : ENTRY_VIEW;
+  const requested = resolveRequestedView(params.get('view'));
+  const view = requested ?? ENTRY_VIEW;
 
   if (forced === undefined) {
-    return { view: registered.includes(view) || isViewId ? view : ENTRY_VIEW };
+    return { view: registered.includes(view) || requested !== null ? view : ENTRY_VIEW };
   }
-  return { view: isViewId ? view : STATUS_PAGE, forced };
+  return { view: requested !== null ? view : STATUS_PAGE, forced };
 }
 
 /** Next step of the first-run flow. Unknown ids are returned unchanged. */

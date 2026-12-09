@@ -34,6 +34,13 @@ describe('decideInitial', () => {
     expect(decideInitial('?view=nope', REGISTERED).view).toBe(ENTRY_VIEW);
   });
 
+  it('accepts page ids as deep links (data-driven links carry page ids)', () => {
+    expect(decideInitial('?view=info.models', REGISTERED).view).toBe('info');
+    expect(decideInitial('?view=training.crane', REGISTERED).view).toBe('training');
+    expect(decideInitial('?view=knowledge.list', REGISTERED).view).toBe('knowledge.list');
+    expect(decideInitial('?view=knowledge.article', REGISTERED).view).toBe('knowledge.article');
+  });
+
   it('lands on the status page when ?state= has no ?view=', () => {
     const decision = decideInitial('?state=failed', REGISTERED);
     expect(decision.view).toBe('boot');

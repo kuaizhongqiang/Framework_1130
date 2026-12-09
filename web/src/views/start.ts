@@ -13,20 +13,26 @@ export const startView: ViewModule = {
   mount(root: HTMLElement, ctx: ViewContext) {
     const heroUrl = resolveUrl(siteBase(), HERO_PATH);
 
+    // Build the four layers once: progress ticks update the poster only, so the hero image
+    // is never re-requested (a per-tick innerHTML rebuild would flash it on every file).
+    root.innerHTML = `
+      <div class="fw-start" data-status="loading">
+        <div class="fw-hero">
+          <img class="fw-hero__img" src="${escapeHtml(heroUrl)}" alt="" />
+          <div class="fw-hero__wash"></div>
+          <div class="fw-hero__scrim"></div>
+        </div>
+        <section class="fw-poster" aria-label="启动"></section>
+      </div>
+    `;
+
+    const shellNode = root.querySelector<HTMLElement>('.fw-start');
+    const poster = root.querySelector<HTMLElement>('.fw-poster');
+
     const draw = () => {
       const status = ctx.ui.status === 'failed' ? 'failed' : ctx.ui.status === 'ready' ? 'ready' : 'loading';
-      root.innerHTML = `
-        <div class="fw-start" data-status="${status}">
-          <div class="fw-hero">
-            <img class="fw-hero__img" src="${escapeHtml(heroUrl)}" alt="" />
-            <div class="fw-hero__wash"></div>
-            <div class="fw-hero__scrim"></div>
-          </div>
-          <section class="fw-poster" aria-label="启动">
-            ${renderDataPage(ctx, 'start')}
-          </section>
-        </div>
-      `;
+      if (shellNode !== null) shellNode.dataset.status = status;
+      if (poster !== null) poster.innerHTML = renderDataPage(ctx, 'start');
     };
 
     draw();
