@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>步骤演示 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  .t-stage { position: absolute; inset: var(--zero); background: radial-gradient(48% 40% at 46% 50%, rgba(31, 72, 110, .45), transparent 72%), var(--bg-sunken); }
+  .t-model { position: absolute; left: 460px; top: 220px; width: 900px; height: 660px; display: grid; place-items: center; border: var(--bw-1) dashed var(--line-strong); border-radius: var(--r-xl); color: var(--fg-3); font: var(--fs-12) var(--font-num); }
+  .t-panel { padding: 28px 32px; gap: var(--sp-12); }
+  .t-panel b { color: var(--fg); font-size: var(--fs-16); }
+  .t-panel p { margin: 0; color: var(--fg-2); font-size: var(--fs-13); line-height: var(--lh-body); }
+  .t-opt { display: grid; grid-template-columns: 24px 1fr; gap: var(--sp-8); align-items: center; padding: var(--sp-8) var(--sp-12); border: var(--bw-1) solid var(--line); border-radius: var(--r-sm); color: var(--fg-2); font-size: var(--fs-13); }
+  .t-opt[data-r="ok"] { border-color: var(--ok); background: var(--ok-soft); }
+  .t-opt[data-r="bad"] { border-color: var(--danger); background: var(--danger-soft); }
+</style>
+</head>
+<body class="review">
+
+<div class="browser">
+  <div class="browser__chrome">
+    <div class="browser__tabs">
+      <div class="browser__lights"><i></i><i></i><i></i></div>
+      <div class="browser__tab">Framework_1130 · 步骤演示</div>
+      <div class="browser__tab-add">+</div>
+    </div>
+    <div class="browser__toolbar">
+      <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+      <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:5183</b> / training.crane</div>
+      <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+    </div>
+  </div>
+
+  <div class="browser__viewport"><div class="screen k-screen">
+    <div class="t-stage"></div>
+    <div class="t-model">Unity 三维底画布 · 步骤在预制体</div>
+
+    <div class="hud">
+      <div class="k-panel k-hdr" style="left:96px;top:24px;right:96px;height:72px">
+        <button type="button" class="btn btn--ghost btn--sm">返回任务</button>
+        <div><b>步骤演示</b><span class="k-kv2" style="margin-left:12px">三进程十五步</span></div>
+        <span class="k-sp"></span>
+        <span class="tag tag--brand">第 2 步 / 15</span>
+      </div>
+
+      <div class="k-panel k-rail" style="left:96px;top:128px;width:320px;height:740px">
+        <div class="k-ph2">进程 1 · 准备</div>
+        <div class="k-rail__item" data-s="done"><b>01</b><span>确认设备外观</span><span class="tag tag--plain">done</span></div>
+        <div class="k-rail__item" data-s="done"><b>02</b><span>泄压</span><span class="tag tag--plain">done</span></div>
+        <div class="k-rail__item" data-s="run"><b>03</b><span>开阀</span><span class="tag tag--brand">run</span></div>
+        <div class="k-rail__item" data-s="todo"><b>04</b><span>观察流量</span><span class="tag tag--plain">todo</span></div>
+        <div class="k-rail__item" data-s="todo"><b>05</b><span>记录读数</span><span class="tag tag--plain">todo</span></div>
+        <div class="k-ph2">进程 2 / 3 · 共 15 步</div>
+      </div>
+
+      <div class="k-panel k-qm t-panel" style="left:1450px;top:128px;width:374px;height:740px">
+        <span class="k-kick">STEP 03</span>
+        <b>开启阀门前应先做什么？</b>
+        <p>题面来自 <code style="font-family:var(--font-num)">content/crane.json</code> 的 quizzes，选项回发 <code style="font-family:var(--font-num)">quiz.submit</code>。</p>
+        <div class="t-opt" data-r="ok"><span>a</span><span>泄压</span></div>
+        <div class="t-opt"><span>b</span><span>直接拧手轮</span></div>
+        <div class="t-opt"><span>c</span><span>先加热阀体</span></div>
+        <div class="k-btns">
+          <button type="button" class="btn btn--primary btn--sm">提交</button>
+          <button type="button" class="btn btn--ghost btn--sm">跳过</button>
+        </div>
+      </div>
+
+      <div class="k-panel k-sub" style="left:460px;top:900px;width:900px;height:88px">
+        <span>当前步：开阀（displayId = crane.p1.s3）</span>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<details class="rv"><summary>评审信息</summary><div class="rv__b panel"><dl>
+  <dt>面层</dt><dd>整页 · 步骤演示</dd>
+  <dt>数据</dt><dd><code>ui/pages/training.crane.json</code> · <code>content/crane.json</code></dd>
+  <dt>桥消息</dt><dd><code>task.start</code> <code>task.entered</code> <code>chain.started</code> <code>process.enter</code> <code>step.enter</code> <code>hud.panel.show</code> <code>quiz.show</code> <code>quiz.submit</code> <code>quiz.result</code> <code>state.snapshot</code></dd>
+  <dt>降级</dt><dd>无 Unity：轨显示「等待 Unity」，可用 CLI 推进，不伪造进度</dd>
+</dl></div></details>
+
+<div class="review-dock">
+  <a href="./index.html">索引</a>
+  <a href="./page-menu.html">任务</a>
+  <a href="./page-knowledge-read.html">知识阅读 &#8250;</a>
+  <span class="review-dock__name">page-training.html</span>
+</div>
+
+</body>
+</html>

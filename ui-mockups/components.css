@@ -1353,3 +1353,147 @@ body:has(.k-wrap) { height: auto; min-height: 100vh; overflow: auto; align-items
 .k-mx span { grid-column: 1; font-size: 16px; line-height: 1.5; color: var(--fg-3); }
 .k-mx .tag { grid-column: 2; grid-row: 1 / span 2; }
 .k-foot { padding: 0 4px; font: 15px var(--font-num); color: var(--fg-3); background: none; border-radius: 0; overflow: visible; justify-content: center; }
+
+/* ============================================================================
+   自足化（P2）：评审稿里这些变体靠 `.k-f` 提供 display / 方向，产品端没有 `.k-f`，
+   因此在类自身补齐。对评审稿是**等值声明**（`.k-f` 已给同值，或变体已声明同方向），
+   不改变样张的 computed style；尺寸与坐标仍由使用方决定（产品走栅格区域）。
+   ============================================================================ */
+.k-hdr,
+.k-bar,
+.k-pager,
+.k-stats {
+  display: flex;
+  flex-direction: row;
+  min-width: 0;
+  min-height: 0;
+}
+
+.k-bp,
+.k-qm,
+.k-art,
+.k-dp,
+.k-sd,
+.k-lp,
+.k-dpn,
+.k-dfig,
+.k-sub {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 目录是长列表：保持块级流（评审稿里它不带 .k-f，改了会动间距） */
+.k-toc {
+  display: block;
+  min-width: 0;
+}
+
+.k-cd {
+  min-width: 0;
+}
+
+/* ── k-panel：无定位的产品面板（`.k-f` 去掉 absolute 与内联坐标） ───────── */
+.k-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-raised);
+}
+
+.k-panel--flush {
+  border: 0;
+  background: none;
+}
+
+/* ── k-rail：步骤轨（step-rail，P4 落地） ────────────────────────────────── */
+.k-rail {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--sp-8);
+  padding: var(--sp-16);
+  overflow: auto;
+}
+
+.k-rail__item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: var(--sp-12);
+  align-items: center;
+  padding: var(--sp-8) var(--sp-12);
+  border: var(--bw-1) solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--fg-3);
+  font-size: var(--fs-12);
+}
+
+.k-rail__item b {
+  color: inherit;
+  font-family: var(--font-num);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-600);
+}
+
+.k-rail__item[data-s='done'] {
+  color: var(--fg-2);
+}
+
+.k-rail__item[data-s='run'] {
+  border-color: var(--brand-soft);
+  background: var(--brand-soft);
+  color: var(--fg);
+}
+
+.k-rail__item[data-s='fail'] {
+  color: var(--danger);
+}
+
+/* ── k-gal / k-vid / k-vctr：图集与视频（P5 落地） ──────────────────────── */
+.k-gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--sp-12);
+}
+
+.k-gal figure {
+  display: grid;
+  gap: var(--sp-6);
+  margin: 0;
+}
+
+.k-gal img {
+  width: var(--full);
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+}
+
+.k-gal figcaption {
+  color: var(--fg-3);
+  font-size: var(--fs-11);
+}
+
+.k-vid {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.k-vid video {
+  width: var(--full);
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+}
+
+.k-vctr {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  color: var(--fg-3);
+  font-size: var(--fs-11);
+}

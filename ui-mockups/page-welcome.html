@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>封面 · Framework_1130</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<link rel="stylesheet" href="./_shell.css">
+<style>
+  /* 封面：单卡居中，不占满屏。舞台只留两团冷光。 */
+  .w-stage {
+    position: absolute;
+    inset: var(--zero);
+    background:
+      radial-gradient(58% 48% at 50% 30%, rgba(47, 216, 184, .18), transparent 70%),
+      radial-gradient(70% 60% at 50% 120%, rgba(31, 72, 110, .34), transparent 72%),
+      var(--bg-sunken);
+  }
+  .w-card { padding: 48px 56px; }
+  .w-list { display: grid; gap: var(--sp-12); padding: var(--zero); }
+</style>
+</head>
+<body class="review">
+
+<div class="browser">
+  <div class="browser__chrome">
+    <div class="browser__tabs">
+      <div class="browser__lights"><i></i><i></i><i></i></div>
+      <div class="browser__tab">Framework_1130 · 封面</div>
+      <div class="browser__tab-add">+</div>
+    </div>
+    <div class="browser__toolbar">
+      <div class="browser__navbtns"><i>&#8249;</i><i>&#8250;</i><i>&#8635;</i></div>
+      <div class="browser__url"><span class="lock"></span> <b>127.0.0.1:5183</b> / welcome</div>
+      <div class="browser__icons"><span>&#9734;</span><span>&#8942;</span></div>
+    </div>
+  </div>
+
+  <div class="browser__viewport"><div class="screen k-screen">
+    <div class="w-stage"></div>
+
+    <div class="hud">
+      <div class="k-panel k-bp w-card" style="left:440px;top:140px;width:1040px;height:800px">
+        <span class="k-kick">FRAMEWORK 1130</span>
+        <h1 class="k-h1">实训框架</h1>
+        <p class="k-lead">页面只呈现，不判对错；判定在 Unity，数据只有一份。</p>
+
+        <div class="k-rail w-list">
+          <div class="k-rail__item" data-s="done"><b>01</b><span>模型展示 · three.js 渲染白模 + 后挂贴图</span><span class="tag tag--plain">three</span></div>
+          <div class="k-rail__item" data-s="done"><b>02</b><span>步骤演示 · Unity 出三维底图，web 出步骤与题库</span><span class="tag tag--plain">unity</span></div>
+          <div class="k-rail__item" data-s="done"><b>03</b><span>知识阅读 · 图文与视频，纯前端读取</span><span class="tag tag--plain">none</span></div>
+        </div>
+
+        <div class="k-btns">
+          <button type="button" class="btn btn--primary">进入</button>
+          <span class="tag tag--plain">v1 · 数据驱动</span>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<details class="rv"><summary>评审信息</summary><div class="rv__b panel"><dl>
+  <dt>面层</dt><dd>整页 · 封面</dd>
+  <dt>数据</dt><dd>ui/pages/welcome.json</dd>
+  <dt>桥消息</dt><dd>无（纯 web，不启动 Unity）</dd>
+  <dt>四态</dt><dd><a href="./page-states.html#r-0">四态与降级 &#8250;</a></dd>
+</dl></div></details>
+
+<div class="review-dock">
+  <a href="./index.html">索引</a>
+  <a href="./page-home.html">主菜单</a>
+  <a href="./page-start.html">启动 &#8250;</a>
+  <span class="review-dock__name">page-welcome.html</span>
+</div>
+
+</body>
+</html>
