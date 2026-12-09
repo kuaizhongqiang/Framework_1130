@@ -1,86 +1,38 @@
 #!/usr/bin/env node
 // Import the three demo models + IBL from the read-only reference project.
 //
-// What it does (plan §5.0.4):
-//   1. copy <slug>.glb + sidecar + Textures/*.png into Assets/Art/Models/baked/
-//   2. rewrite the sidecar: id -> model.<slug>, drop `hall`, flatten every path to models/
-//   3. dispatch the same bytes to web/public/models/ (the web-side copy)
-//   4. copy the IBL into Assets/Art/Models/env/ and web/public/env/
-//   5. write baked/manifest.json (path + bytes + sha256) for check-sync
+// Two sides, two formats (plan §3.7):
+//   Assets/Art/Models/src/<slug>.fbx      Unity 侧：FBX 源（Unity 自己导入）
+//   web/public/models/<slug>.glb          网页侧：白模 GLB（three 直接加载）
+//   web/public/models/<slug>.json         sidecar（只服务 web：材质名 / 贴图 / 包围盒）
+//   web/public/models/Textures/<slug>_*.png
+//   web/public/env/<hdr>                  IBL（只服务 web）
+//
+// The two sides are NOT copies of each other: Assets holds the editable source, web holds
+// the shipped白模 + 贴图. That is why there is no sha256 reconciliation between them.
 //
 // Usage:
 //   node tools/model/import-demo.mjs --from <reference-project>
 //   (or set DEMO_SRC; the script never hardcodes a drive letter)
-import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
 const SLUGS = ['fuzi', 'liandao', 'shizhinongju'];
 const HDR = 'studio-white-umbrella.hdr';
 const ROLES = ['baseColor', 'normal', 'orm', 'emissive'];
 
-const BAKED = 'Assets/Art/Models/baked';
-const WEB_ROOT = 'web/public';
-const WEB_MODELS = join(WEB_ROOT, 'models');
-const ART_ENV = 'Assets/Art/Models/env';
-const WEB_ENV = join(WEB_ROOT, 'env');
-
-function sha256(buffer) {
-  return createHash('sha256').update(buffer).digest('hex');
-}
+const SRC_FBX = 'Assets/Art/Models/src';
+const WEB_MODELS = 'web/public/models';
+const WEB_ENV = 'web/public/env';
 
 function parseArgs(argv) {
-  if (argv.includes('--manifest-only')) return { manifestOnly: true, from: '' };
   const at = argv.indexOf('--from');
   const from = at !== -1 ? argv[at + 1] : process.env.DEMO_SRC;
   if (!from) {
     console.error('[FAIL] 需要 --from <参考工程根>（或环境变量 DEMO_SRC）');
     process.exit(2);
   }
-  return { manifestOnly: false, from: resolve(from) };
-}
-
-/**
- * Recompute bytes/sha256 for the existing artifacts without copying anything.
- * Needed after `textures.py` rewrites the PNGs in place on both sides.
- */
-function refreshManifest() {
-  const manifestPath = join(BAKED, 'manifest.json');
-  if (!existsSync(manifestPath)) {
-    console.error(`[FAIL] 缺少 ${manifestPath}，先跑一次完整导入`);
-    process.exit(2);
-  }
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  for (const file of manifest.files ?? []) {
-    const buffer = readFileSync(join(BAKED, file.baked));
-    file.bytes = buffer.length;
-    file.sha256 = sha256(buffer);
-  }
-  for (const entry of manifest.env ?? []) {
-    const buffer = readFileSync(join('Assets/Art/Models', entry.path));
-    entry.bytes = buffer.length;
-    entry.sha256 = sha256(buffer);
-  }
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-  console.log(`[OK] 清单已按现有产物重算：${(manifest.files ?? []).length} 个产物`);
-}
-
-function ensureDir(dir) {
-  mkdirSync(dir, { recursive: true });
-}
-
-/**
- * Copy one file to both sides.
- * `relBaked` is relative to Assets/Art/Models/baked; `relWeb` is relative to web/public
- * (so a model reads `models/<slug>.glb` in the manifest, exactly as sidecar paths do).
- */
-function copyArtifact(sourcePath, relBaked, relWeb, files) {
-  const buffer = readFileSync(sourcePath);
-  ensureDir(join(BAKED, relBaked, '..'));
-  ensureDir(join(WEB_ROOT, relWeb, '..'));
-  copyFileSync(sourcePath, join(BAKED, relBaked));
-  copyFileSync(sourcePath, join(WEB_ROOT, relWeb));
-  files.push({ path: relWeb, baked: relBaked, bytes: buffer.length, sha256: sha256(buffer) });
+  return resolve(from);
 }
 
 function rewriteSidecar(raw, slug) {
@@ -90,7 +42,7 @@ function rewriteSidecar(raw, slug) {
   sidecar.glb = `models/${slug}.glb`;
   sidecar.source = {
     originalName: sidecar.source?.originalName ?? slug,
-    fbx: `Assets/Art/Models/src/${slug}.fbx`,
+    fbx: `${SRC_FBX}/${slug}.fbx`,
     blend: `${slug}.blend`,
   };
   for (const material of sidecar.materials ?? []) {
@@ -105,13 +57,9 @@ function rewriteSidecar(raw, slug) {
 }
 
 function main() {
-  const options = parseArgs(process.argv.slice(2));
-  if (options.manifestOnly) {
-    refreshManifest();
-    return;
-  }
-  const from = options.from;
+  const from = parseArgs(process.argv.slice(2));
   const srcModels = join(from, 'web/public/models/room1');
+  const srcWork = join(from, 'assets-work/room1');
   const srcEnv = join(from, 'web/public/env');
 
   if (!existsSync(srcModels)) {
@@ -119,12 +67,13 @@ function main() {
     process.exit(2);
   }
 
-  ensureDir(BAKED);
-  ensureDir(WEB_MODELS);
-  ensureDir(ART_ENV);
-  ensureDir(WEB_ENV);
+  mkdirSync(SRC_FBX, { recursive: true });
+  mkdirSync(WEB_MODELS, { recursive: true });
+  mkdirSync(WEB_ENV, { recursive: true });
 
-  const files = [];
+  let webBytes = 0;
+  let webFiles = 0;
+  let fbxFiles = 0;
 
   for (const slug of SLUGS) {
     const glbSource = join(srcModels, `${slug}.glb`);
@@ -134,22 +83,25 @@ function main() {
       process.exit(1);
     }
 
+    // Assets 侧：FBX 源（Unity 自己导入），缺失只告警不阻断——网页侧仍可交付
+    const fbxSource = join(srcWork, slug, `${slug}.fbx`);
+    if (existsSync(fbxSource)) {
+      copyFileSync(fbxSource, join(SRC_FBX, `${slug}.fbx`));
+      fbxFiles += 1;
+    } else {
+      console.warn(`[WARN] 缺少 FBX 源，Unity 侧暂无：${fbxSource}`);
+    }
+
+    // 网页侧：白模 GLB
+    copyFileSync(glbSource, join(WEB_MODELS, `${slug}.glb`));
+
+    // 网页侧：sidecar（路径压平到 models/）
     const sidecar = rewriteSidecar(JSON.parse(readFileSync(jsonSource, 'utf8')), slug);
-
-    copyArtifact(glbSource, `${slug}.glb`, `models/${slug}.glb`, files);
-
     const sidecarText = `${JSON.stringify(sidecar, null, 2)}\n`;
-    ensureDir(BAKED);
-    ensureDir(WEB_MODELS);
-    writeFileSync(join(BAKED, `${slug}.json`), sidecarText, 'utf8');
     writeFileSync(join(WEB_MODELS, `${slug}.json`), sidecarText, 'utf8');
-    files.push({
-      path: `models/${slug}.json`,
-      baked: `${slug}.json`,
-      bytes: Buffer.byteLength(sidecarText),
-      sha256: sha256(Buffer.from(sidecarText, 'utf8')),
-    });
 
+    // 网页侧：贴图
+    mkdirSync(join(WEB_MODELS, 'Textures'), { recursive: true });
     for (const material of sidecar.materials ?? []) {
       for (const role of ROLES) {
         const value = material[role];
@@ -160,7 +112,9 @@ function main() {
           console.error(`[FAIL] sidecar 引用了不存在的贴图：${name}`);
           process.exit(1);
         }
-        copyArtifact(textureSource, `Textures/${name}`, `models/Textures/${name}`, files);
+        copyFileSync(textureSource, join(WEB_MODELS, 'Textures', name));
+        webBytes += readFileSync(textureSource).length;
+        webFiles += 1;
       }
     }
   }
@@ -170,22 +124,14 @@ function main() {
     console.error(`[FAIL] 缺少环境图：${hdrSource}`);
     process.exit(1);
   }
-  const hdrBuffer = readFileSync(hdrSource);
-  copyFileSync(hdrSource, join(ART_ENV, HDR));
   copyFileSync(hdrSource, join(WEB_ENV, HDR));
-  const env = [{ path: `env/${HDR}`, bytes: hdrBuffer.length, sha256: sha256(hdrBuffer) }];
 
-  const manifest = {
-    version: 1,
-    generatedBy: 'tools/model/import-demo.mjs',
-    files,
-    env,
-  };
-  writeFileSync(join(BAKED, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-
-  const total = files.reduce((sum, file) => sum + file.bytes, 0) + hdrBuffer.length;
-  console.log(`[OK] 导入 ${SLUGS.length} 件模型 + 1 张环境图：${files.length} 个产物，${(total / 1024).toFixed(0)} KB`);
-  for (const file of files) console.log(`  - ${file.path} (${(file.bytes / 1024).toFixed(1)} KB)`);
+  console.log(
+    `[OK] Assets 侧 FBX ${fbxFiles} 件；web 侧 ${webFiles} 张贴图 + GLB/sidecar + 1 张环境图（${(
+      webBytes / 1024
+    ).toFixed(0)} KB）`,
+  );
+  console.log('[HINT] 贴图归一化：python tools/model/textures.py --dir web/public/models/Textures --max 512');
 }
 
 main();

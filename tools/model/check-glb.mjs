@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// Build-time gate for the white-model pipeline (plan §5.1.1 / §5.1.7).
+// Build-time gate for the white-model files that ship to the browser (plan §5.1.1 / §5.1.7).
 //
 // White-model red lines (any hit => exit 1):
 //   1. GLB carries no `images` / `textures` / `samplers`
 //   2. no `materials[].*Texture` field is set
 //   3. at least one mesh and one material
 //   4. every GLB material name exists in the sidecar, and vice versa
-//   5. every texture path the sidecar references exists under --root
+//   5. every texture path the sidecar references exists under the models dir
+//
+// Assets side holds FBX and is not checked here (Unity imports it itself).
 //
 // Usage:
-//   node tools/model/check-glb.mjs [--root web/public] [--baked Assets/Art/Models/baked]
+//   node tools/model/check-glb.mjs [--models web/public/models]
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -18,10 +20,10 @@ const CHUNK_JSON = 0x4e4f534a;
 const ROLES = ['baseColor', 'normal', 'orm', 'emissive'];
 
 function parseArgs(argv) {
-  const options = { root: 'web/public', baked: 'Assets/Art/Models/baked' };
+  const options = { models: 'web/public/models', root: 'web/public' };
   for (let index = 0; index < argv.length; index += 1) {
-    if (argv[index] === '--root') options.root = argv[index + 1];
-    else if (argv[index] === '--baked') options.baked = argv[index + 1];
+    if (argv[index] === '--models') options.models = argv[index + 1];
+    else if (argv[index] === '--root') options.root = argv[index + 1];
   }
   return options;
 }
@@ -53,8 +55,8 @@ function textureFields(material) {
 }
 
 function checkOne(slug, options, problems) {
-  const glbPath = join(options.baked, `${slug}.glb`);
-  const sidecarPath = join(options.baked, `${slug}.json`);
+  const glbPath = join(options.models, `${slug}.glb`);
+  const sidecarPath = join(options.models, `${slug}.json`);
   if (!existsSync(glbPath) || !existsSync(sidecarPath)) {
     problems.push(`${slug}: 缺少 glb 或 sidecar`);
     return;
@@ -96,29 +98,33 @@ function checkOne(slug, options, problems) {
     if (!sidecarNames.has(name)) problems.push(`${slug}: GLB 材质名在 sidecar 中不存在「${name}」`);
   }
 
+  const declared = sidecar.glb;
+  if (typeof declared === 'string' && declared !== `models/${slug}.glb`) {
+    problems.push(`${slug}: sidecar.glb 应为 models/${slug}.glb，实际 ${declared}`);
+  }
+
   for (const material of sidecar.materials ?? []) {
     for (const role of ROLES) {
       const value = material[role];
       if (typeof value !== 'string' || value.length === 0) continue;
-      const texturePath = resolve(options.root, value);
-      if (!existsSync(texturePath)) problems.push(`${slug}: §6.6.textures-exist 缺贴图 ${value}`);
+      if (!existsSync(resolve(options.root, value))) problems.push(`${slug}: §6.6.textures-exist 缺贴图 ${value}`);
     }
   }
 }
 
 function main() {
   const options = parseArgs(process.argv.slice(2));
-  if (!existsSync(options.baked)) {
-    console.error(`[FAIL] 目录不存在：${options.baked}`);
+  if (!existsSync(options.models)) {
+    console.error(`[FAIL] 目录不存在：${options.models}`);
     process.exit(2);
   }
-  const slugs = readdirSync(options.baked)
-    .filter((name) => name.endsWith('.json') && name !== 'manifest.json')
+  const slugs = readdirSync(options.models)
+    .filter((name) => name.endsWith('.json'))
     .map((name) => name.slice(0, -'.json'.length))
     .sort();
 
   if (slugs.length === 0) {
-    console.error(`[FAIL] ${options.baked} 下没有 sidecar，不得假绿`);
+    console.error(`[FAIL] ${options.models} 下没有 sidecar，不得假绿`);
     process.exit(2);
   }
 
