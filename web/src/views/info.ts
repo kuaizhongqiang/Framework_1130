@@ -80,14 +80,45 @@ export const infoView: ViewModule = {
       return requestedId.length > 0 && entries[requestedId] !== undefined ? requestedId : (Object.keys(entries)[0] ?? '');
     };
 
+    /** Poster for the degradation panel (plan §2.4 A.3: poster + 文案 + 重试). */
+    const posterNow = (): { src: string; caption: string } | null => {
+      const content = ctx.data['content/demo.info.json'] as { images?: unknown } | undefined;
+      const images = Array.isArray(content?.images) ? content.images : [];
+      for (const item of images) {
+        if (typeof item !== 'object' || item === null) continue;
+        const image = item as { id?: unknown; src?: unknown; captionKey?: unknown };
+        if (image.id === 'info.poster' && typeof image.src === 'string') {
+          return { src: image.src, caption: typeof image.captionKey === 'string' ? image.captionKey : 'poster' };
+        }
+      }
+      return null;
+    };
+
+    const noticeHtml = (): string => {
+      if (notice === undefined) return '';
+      const poster = posterNow();
+      return `<section class="fw-notice" data-notice>
+        <span class="tag tag--warn">降级</span>
+        <p>${notice}</p>
+        ${
+          poster === null
+            ? ''
+            : `<figure class="k-dfig fw-notice__poster">
+                <img data-media-guard src="${poster.src}" alt="${poster.caption}" />
+                <div class="k-ph" data-media-fallback hidden>图片缺省</div>
+                <figcaption>${poster.caption}</figcaption>
+              </figure>`
+        }
+        <div class="k-btns"><button type="button" class="btn btn--ghost btn--sm" data-stage-retry>重试加载</button></div>
+      </section>`;
+    };
+
     const draw = () => {
       const active = pickId();
       root.innerHTML = `${renderDataPage(ctx, 'info.models', {
         assets: active.length > 0 && stats[active] !== undefined ? { active: stats[active] } : {},
         activeAssetId: active,
-      })}${
-        notice === undefined ? '' : `<section class="fw-notice"><span class="tag tag--warn">降级</span><p>${notice}</p></section>`
-      }`;
+      })}${noticeHtml()}`;
     };
 
     const load = async (assetId: string): Promise<void> => {

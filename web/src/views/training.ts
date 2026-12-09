@@ -21,15 +21,22 @@ interface QuizDef {
   answers: string[];
 }
 
+interface ContentImage {
+  id: string;
+  src: string;
+  captionKey?: string;
+}
+
 interface ClipContent {
   texts: ContentText[];
   quizById: Map<string, QuizDef>;
   textByKey: Map<string, ContentText>;
+  imageById: Map<string, ContentImage>;
 }
 
 function readContent(data: Record<string, unknown>, clipId: string): ClipContent {
   const raw = data[`content/${clipId}.json`] as
-    | { texts?: unknown; quizzes?: unknown }
+    | { texts?: unknown; quizzes?: unknown; images?: unknown }
     | undefined;
 
   const texts: ContentText[] = Array.isArray(raw?.texts)
@@ -50,10 +57,18 @@ function readContent(data: Record<string, unknown>, clipId: string): ClipContent
       )
     : [];
 
+  const images: ContentImage[] = Array.isArray(raw?.images)
+    ? raw.images.filter(
+        (item): item is ContentImage =>
+          typeof item === 'object' && item !== null && typeof (item as ContentImage).id === 'string' && typeof (item as ContentImage).src === 'string',
+      )
+    : [];
+
   return {
     texts,
     quizById: new Map(quizzes.map((quiz) => [quiz.id, quiz])),
     textByKey: new Map(texts.map((text) => [text.key, text])),
+    imageById: new Map(images.map((image) => [image.id, image])),
   };
 }
 
@@ -112,9 +127,13 @@ export const trainingView: ViewModule = {
       const content = readContent(ctx.data, clipId);
       const panel = state.panel;
       const text = panel === null ? undefined : content.textByKey.get(panel.contentId);
+      // `step.enter` only carries `displayId`, whose format is `<clipId>.pNN.sMM` (step-demo §4.2),
+      // so the step's own text is looked up by displayId (issue #85 — these keys had no consumer).
+      const stepText = content.textByKey.get(state.currentDisplayId);
+      const panelImage = panel?.imageId === undefined ? undefined : content.imageById.get(panel.imageId);
       const quiz = state.quiz;
       const quizDef = quiz === null ? undefined : content.quizById.get(quiz.questionId);
-      const disconnat = ctx.unityStatus() === 'failed';
+      const disconnected = ctx.unityStatus() === 'failed';
 
       return {
         ready: state.ready,
@@ -122,13 +141,16 @@ export const trainingView: ViewModule = {
         currentIndex: state.currentIndex,
         currentDisplayId: state.currentDisplayId,
         marks: state.marks.slice(1),
+        ...(stepText === undefined ? {} : { currentTitle: stepText.title, currentBody: stepText.body }),
         ...(state.completed ? { completed: true } : { completed: false }),
         ...(panel !== null
           ? {
               panel: {
                 panelId: panel.panelId,
-                title: text?.title ?? panel.contentId,
-                body: text?.body ?? '（内容表未登记该 contentId）',
+                title: text?.title ?? stepText?.title ?? panel.contentId,
+                body: text?.body ?? stepText?.body ?? '（内容表未登记该 contentId）',
+                ...(panel.imageId === undefined ? {} : { imageId: panel.imageId }),
+                ...(panelImage === undefined ? {} : { image: { src: panelImage.src, caption: panelImage.id } }),
               },
             }
           : {}),
@@ -146,7 +168,7 @@ export const trainingView: ViewModule = {
           : {}),
         ...(state.notice !== undefined
           ? { notice: state.notice }
-          : disconnat
+          : disconnected
             ? { notice: 'Unity 未就绪：轨道只显示序号，可用 CLI 推进' }
             : {}),
       };

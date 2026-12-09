@@ -57,11 +57,32 @@ export function isFlowPage(id: ViewId): boolean {
 /**
  * Pages that need the Unity runtime. Everything else (welcome → menu, info, knowledge)
  * must not pay for the ~ tens of MB of WebGL data (plan §5.1.9 / P4).
+ *
+ * `session` / `quiz` / `unit` are retired: they were HUD-over-canvas pages, and their layouts
+ * are `doc`, so the canvas would stay hidden anyway. Loading 31 MB of wasm to show nothing is
+ * exactly what issue #84 reported, so they no longer start Unity.
  */
-const UNITY_PAGES: ReadonlySet<ViewId> = new Set<ViewId>(['training', 'session', 'quiz', 'unit']);
+const UNITY_PAGES: ReadonlySet<ViewId> = new Set<ViewId>(['training']);
 
 export function needsUnity(id: ViewId): boolean {
   return UNITY_PAGES.has(id);
+}
+
+/**
+ * `app.flow.entry` only decides where a *cold* visit starts. If the user already navigated
+ * while the 18 data files were still loading, aligning to the data would yank them back
+ * (issue #83). Pure so the condition is testable.
+ */
+export function shouldApplyEntry(params: {
+  currentView: string;
+  bootView: ViewId;
+  entry: ViewId;
+  explicitView: boolean;
+  forced: boolean;
+}): boolean {
+  if (params.explicitView || params.forced) return false;
+  if (params.entry === params.bootView) return false;
+  return params.currentView === params.bootView;
 }
 
 export interface InitialDecision {

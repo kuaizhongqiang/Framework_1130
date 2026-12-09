@@ -1150,8 +1150,12 @@ body:has(.k-wrap) { height: auto; min-height: 100vh; overflow: auto; align-items
 .k-stat b i { font-style: normal; font-size: 22px; color: var(--fg-3); margin-left: 3px; }
 .k-stat small { font-size: 16px; color: var(--fg-3); }
 .k-chip { flex-direction: row; align-items: center; gap: 4px; padding: 10px 18px; border-radius: 999px; font-size: 17px; color: var(--fg-2); }
-.k-cds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; background: none; border-radius: 0; overflow: visible; }
-.k-cd { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; padding: 20px; border-radius: 16px; cursor: pointer; }
+.k-cds { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; background: none; border-radius: 0; overflow: visible; }
+/* Card face lives on `.k-cd` itself: the product renders it without `.panel` / `.k-f`
+   (issue #86). Values match the menu mockup card (glass fill + 1px border + hover). */
+.k-cd { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; padding: 20px; border-radius: 16px; cursor: pointer; background: var(--bg-raised); border: 1px solid var(--line); text-align: left; transition: border-color .2s, background-color .2s; }
+.k-cd:hover,
+.k-cd:focus-visible { border-color: var(--line-strong); background: var(--bg-hover, var(--bg-raised)); }
 .k-cd.is-off { opacity: .58; }
 .k-cv { width: 96px; height: 96px; border-radius: 12px; background: linear-gradient(135deg, hsl(var(--hue) 40% 34%), hsl(var(--hue) 45% 16%)); box-shadow: inset 0 0 0 1px #ffffff1a; }
 .k-cv--t { display: grid; place-items: center; background: none; border: 1px dashed var(--line-strong); font: 600 34px var(--font-body); color: var(--fg-3); box-shadow: none; }
@@ -1197,7 +1201,7 @@ body:has(.k-wrap) { height: auto; min-height: 100vh; overflow: auto; align-items
 .k-c2 small { color: var(--fg-3); font-size: 15px; line-height: 1.6; }
 .k-sd, .k-lp { padding: 0; }
 .k-ph2 { padding: 22px 28px 14px; font: 600 16px var(--font-num); letter-spacing: .12em; color: var(--fg-3); text-transform: uppercase; }
-.k-us { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; min-height: 64px; margin: 0 14px 6px; padding: 0 14px; border-radius: 12px; font-size: 20px; color: var(--fg-2); cursor: pointer; }
+.k-us { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; min-height: 64px; margin: 0 14px 6px; padding: 0 14px; border-radius: 12px; background: none; font-size: 20px; color: var(--fg-2); cursor: pointer; }
 .k-us span { font: 600 16px var(--font-num); color: var(--fg-3); }
 .k-us em { font: normal 16px var(--font-num); color: var(--fg-3); }
 .k-us[data-s="on"] { background: var(--brand-soft); color: var(--fg); box-shadow: inset 3px 0 0 var(--brand); }
@@ -1430,6 +1434,8 @@ body:has(.k-wrap) { height: auto; min-height: 100vh; overflow: auto; align-items
   padding: var(--sp-8) var(--sp-12);
   border: var(--bw-1) solid transparent;
   border-radius: var(--r-sm);
+  background: none;
+  text-align: left;
   color: var(--fg-3);
   font-size: var(--fs-12);
 }
@@ -1490,6 +1496,8 @@ body:has(.k-wrap) { height: auto; min-height: 100vh; overflow: auto; align-items
   background: var(--bg-sunken);
 }
 
+.k-pad { padding: var(--sp-20); }
+.k-pad-x { padding: 0 var(--sp-24); }
 .k-vctr {
   display: flex;
   align-items: center;

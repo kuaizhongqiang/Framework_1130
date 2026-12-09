@@ -61,9 +61,10 @@ describe('view registry', () => {
     const markers: Array<[ViewId, string]> = [
       ['boot', '准备就绪'],
       ['home', '课程单元'],
-      ['unit', '本单元暂无项目'],
-      ['session', '字幕'],
-      ['quiz', '题干由内容表提供'],
+      // Retired pages: a readable notice instead of an empty HUD over a hidden canvas (#84).
+      ['unit', '已停用'],
+      ['session', '已停用'],
+      ['quiz', '已停用'],
       ['table', '暂无结果'],
       // knowledge 现在是数据驱动页：没有数据时给「尚未就位」而不是旧的写死文案
       ['knowledge', '页面数据尚未就位'],
@@ -71,12 +72,16 @@ describe('view registry', () => {
       ['records', '还没有记录'],
     ];
 
+    // Retired pages are static notices: no subscription by design (they no longer wait for
+    // a Unity status they will never get).
+    const retired = new Set<ViewId>(['unit', 'session', 'quiz']);
+
     for (const [id, marker] of markers) {
       const root = new FakeRoot();
       const { ctx, listeners } = makeContext();
       mountView(root as unknown as HTMLElement, id, ctx);
       expect(root.html, id).toContain(marker);
-      expect(listeners.size, id).toBe(1);
+      expect(listeners.size, id).toBe(retired.has(id) ? 0 : 1);
       unmountView();
       expect(listeners.size, id).toBe(0);
     }
@@ -103,7 +108,8 @@ describe('view registry', () => {
       dataProgress: 0,
       unityProgress: 0,
     });
-    mountView(root as unknown as HTMLElement, 'unit', ctx);
+    // `boot` is the page that renders every session status (unit/session/quiz are retired).
+    mountView(root as unknown as HTMLElement, 'boot', ctx);
     expect(root.html).toContain('E_DATA_MISSING');
     expect(root.html).toContain('manifest.json');
   });

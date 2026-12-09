@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_VIEWS, decideInitial, ENTRY_VIEW, layoutOf, nextOf, stageVisibleOf } from './flow';
+import { ALL_VIEWS, decideInitial, ENTRY_VIEW, layoutOf, needsUnity, nextOf, shouldApplyEntry, stageVisibleOf } from './flow';
 
 const REGISTERED = [
   'welcome',
@@ -91,6 +91,40 @@ describe('stageVisibleOf', () => {
     for (const id of ['knowledge.list', 'knowledge.article', 'menu', 'boot', 'session', 'doc'] as const) {
       expect(stageVisibleOf(id), id).toBe(false);
     }
+  });
+});
+
+describe('needsUnity', () => {
+  it('only starts Unity for pages that render a canvas', () => {
+    expect(needsUnity('training')).toBe(true);
+    // Retired HUD-over-canvas pages must not download 31 MB to show nothing (issue #84).
+    expect(needsUnity('session')).toBe(false);
+    expect(needsUnity('quiz')).toBe(false);
+    expect(needsUnity('unit')).toBe(false);
+    expect(needsUnity('info')).toBe(false);
+    expect(needsUnity('menu')).toBe(false);
+  });
+});
+
+describe('shouldApplyEntry', () => {
+  const base = { currentView: 'welcome', bootView: 'welcome' as const, entry: 'welcome' as const, explicitView: false, forced: false };
+
+  it('does nothing when the user is still on the boot page and entry equals it', () => {
+    expect(shouldApplyEntry(base)).toBe(false);
+  });
+
+  it('moves a cold visitor when the data entry differs from the boot page', () => {
+    expect(shouldApplyEntry({ ...base, entry: 'start' })).toBe(true);
+  });
+
+  it('never overrides navigation the user already made (issue #83)', () => {
+    expect(shouldApplyEntry({ ...base, entry: 'start', currentView: 'menu' })).toBe(false);
+    expect(shouldApplyEntry({ ...base, entry: 'start', currentView: 'start' })).toBe(false);
+  });
+
+  it('never applies for deep links or forced states', () => {
+    expect(shouldApplyEntry({ ...base, entry: 'start', explicitView: true })).toBe(false);
+    expect(shouldApplyEntry({ ...base, entry: 'start', forced: true })).toBe(false);
   });
 });
 

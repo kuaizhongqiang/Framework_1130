@@ -141,6 +141,18 @@ describe('training page', () => {
     expect(commands.at(-1)).toEqual({ type: 'quiz.submit', payload: { questionId: 'q1', selected: ['a'] } });
   });
 
+  it('shows the step text by displayId and keeps a missing panel image as a placeholder', () => {
+    const { root, emit } = mountTraining(FAILED);
+    emit('chain.started', { clipId: 'crane', processCount: 3, totalSteps: 15 });
+    emit('step.enter', { stepId: 's2', displayId: 'crane.p01.s02', processIndex: 0, stepIndex: 1, index: 2, total: 15 });
+    // `displayId` is `<clipId>.pNN.sMM`, the same shape as the content keys (issue #85).
+    expect(root.textContent).toContain('第 2 步 · 泄压');
+
+    emit('hud.panel.show', { panelId: 'structure', contentId: 'crane.p02.structure', imageId: 'valve_structure' });
+    expect(root.textContent).toContain('阀门结构');
+    expect(root.querySelector('.k-dfig figcaption')?.textContent).toBe('valve_structure');
+  });
+
   it('resolves the panel text when data arrives after mount (issue #73)', () => {
     const { root, emit, setData } = mountTraining(FAILED, {});
     emit('hud.panel.show', { displayId: 'd', panelId: 'p1', contentId: 'crane.p01.intro' });

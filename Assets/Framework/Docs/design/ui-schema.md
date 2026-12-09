@@ -119,7 +119,8 @@ Assets/StreamingAssets/Config/
 | `model-tree` | `assetIds: string[]`；容器 `k-sd`，项 `k-us` + `data-node`；选中项由页面传 `activeAssetId`，渲染 `aria-current="true"` | P3 |
 | `model-toolbar` | `actions: string[]`（枚举 `fit` / `wire` / `reset`） | P3 |
 | `step-rail` | `clipId` | P4 |
-| `step-panel` | 无私有 props（`hud.panel.show` 驱动） | P4 |
+| `step-panel` | 无私有 props（`hud.panel.show` 驱动）；`imageId` 由消息携带，缺图渲染 `k-dfig` 占位 + 图注（issue #85） | P4 |
+| `subtitle` | 无私有 props；优先显示 `texts[]` 中与 `displayId` 同名 key 的标题，缺省回退 `displayId` | P4 |
 | `quiz-panel` | 无私有 props（`quiz.show` 驱动） | P4 |
 | `subtitle` | 无私有 props（`step.enter` 驱动） | P4 |
 | `tree` | `{clipId, itemKeys?: string[]}`；`itemKeys` 指向该内容表 `texts[].key`，省略则列出全部 | P5 |
@@ -193,3 +194,4 @@ Assets/StreamingAssets/Config/
 | `app.flow.entrySecond` / `home` / `afterLoading` | **声明性字段**：实际跳转由页面 JSON 的 `nav` 决定；`flow.entry` 已生效（首屏落点读数据） | 若要由数据统一控制跳转，需把这些键接入 `page.ts` 的 `data-nav` 解析 |
 | `app.loading.preload` | 已生效：`three-chunk` 动态 `import`、`env` 预取环境图；**不预载 glb** | 已关闭（默认 `[]`，按需开启） |
 | Unity 侧 `Validate` / EditMode 断言 | 本轮只做构建期 + web 运行期两层 | 延后到 Unity 消费 `models[]` / `videos[]` 的批次（见 `D-20261209-01`） |
+| 遗留页 `session` / `unit` / `quiz` | **已停用**：渲染「已停用」说明并指向 training / menu，且不再触发 Unity 下载（`flow.needsUnity` 只剩 training；issue #84） | 若将来恢复，需同时决定 layout 与 canvas 可见性，二者必须一致 |

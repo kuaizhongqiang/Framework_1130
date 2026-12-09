@@ -14,9 +14,10 @@
 //   node tools/model/check-glb.mjs [--models web/public/models]
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+// Single implementation lives in glb.mjs (issue #78); this file must not fork it.
+import { parseGlb } from './glb.mjs';
 
-const GLB_MAGIC = 0x46546c67;
-const CHUNK_JSON = 0x4e4f534a;
+/** Material texture slots that must stay empty in a white model. */
 const ROLES = ['baseColor', 'normal', 'orm', 'emissive'];
 
 function parseArgs(argv) {
@@ -26,28 +27,6 @@ function parseArgs(argv) {
     else if (argv[index] === '--root') options.root = argv[index + 1];
   }
   return options;
-}
-
-/** Minimal GLB reader: header + JSON chunk. Enough for gate checks, no three.js needed. */
-export function parseGlb(buffer) {
-  if (buffer.length < 20) throw new Error('too short');
-  if (buffer.readUInt32LE(0) !== GLB_MAGIC) throw new Error('bad magic');
-  const version = buffer.readUInt32LE(4);
-  const total = buffer.readUInt32LE(8);
-  if (version !== 2) throw new Error(`unsupported version ${version}`);
-  if (total !== buffer.length) throw new Error(`length mismatch ${total} != ${buffer.length}`);
-
-  let offset = 12;
-  while (offset + 8 <= buffer.length) {
-    const length = buffer.readUInt32LE(offset);
-    const type = buffer.readUInt32LE(offset + 4);
-    const start = offset + 8;
-    if (type === CHUNK_JSON) {
-      return { version, json: JSON.parse(buffer.subarray(start, start + length).toString('utf8')), bytes: buffer.length };
-    }
-    offset = start + length;
-  }
-  throw new Error('no JSON chunk');
 }
 
 function textureFields(material) {
