@@ -59,6 +59,11 @@ function mount(id: ViewId, options: { ui?: UiState; state?: SessionState } = {})
     buildStamp: '20261209.1',
     stageHost,
     showStage: () => undefined,
+    ensureUnity: () => Promise.resolve(),
+    unityStatus: () => state.status,
+    onBridge: () => () => undefined,
+    sendBridge: () => undefined,
+    sendCommand: () => Promise.resolve({ ok: true, code: '', message: '' }),
     navigate: (next) => visited.push(next),
     subscribe: (listener) => {
       stateListeners.add(listener);
@@ -163,10 +168,11 @@ describe('flow pages (data driven)', () => {
     expect(card('knowledge.list')).not.toBeNull();
     expect(card('knowledge.list')?.disabled).toBe(false);
 
-    // P3 enabled `info`; only `training` (P4) is still gated.
+    // P3/P4 enabled every task; nothing should be gated any more.
     const disabled = [...shell.viewRoot.querySelectorAll('.fw-menu__card[disabled]')];
-    expect(disabled.length).toBe(1);
+    expect(disabled.length).toBe(0);
     expect(card('info.models')?.disabled).toBe(false);
+    expect(card('training.crane')?.disabled).toBe(false);
   });
 
   it('only makes clickable links to views that are actually registered', () => {

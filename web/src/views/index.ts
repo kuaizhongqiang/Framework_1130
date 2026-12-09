@@ -12,6 +12,7 @@ import { recordsView } from './records';
 import { sessionView } from './session';
 import { startView } from './start';
 import { tableView } from './table';
+import { trainingView } from './training';
 import { unitView } from './unit';
 import { welcomeView } from './welcome';
 import { bindNav } from '../ui/dom';
@@ -23,8 +24,9 @@ export const REGISTRY: Partial<Record<ViewId, ViewModule>> = {
   start: startView,
   menu: menuView,
   loading: loadingView,
-  // P3 task page
+  // P3 / P4 task pages
   info: infoView,
+  training: trainingView,
   // legacy pages
   boot: bootView,
   home: homeView,

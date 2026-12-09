@@ -38,6 +38,20 @@ export interface ViewContext {
   readonly stageHost: HTMLElement;
   /** Toggle stage visibility without removing the Unity canvas (plan §4.6). */
   showStage(visible: boolean): void;
+  /** Start the Unity runtime if it is not running yet (idempotent; plan §5.1.9). */
+  ensureUnity(): Promise<void>;
+  /** Current Unity readiness, as reported by the session store. */
+  unityStatus(): SessionState['status'];
+  /** Subscribe to one upstream bridge message. */
+  onBridge(type: string, handler: (payload: Record<string, unknown>) => void): () => void;
+  /** Fire-and-forget downstream message (throttled/deduped by the bridge). */
+  sendBridge(type: string, payload: Record<string, unknown>): void;
+  /** Downstream command resolved by `command.result`; never throws. */
+  sendCommand(
+    type: string,
+    payload: Record<string, unknown>,
+    timeoutMs?: number,
+  ): Promise<{ ok: boolean; code: string; message: string }>;
   /** Switch the mounted view. */
   navigate(id: ViewId): void;
   /** Re-render on state changes; returns the unsubscribe function. */

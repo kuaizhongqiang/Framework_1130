@@ -1,0 +1,287 @@
+// Step demo page: Unity owns the 3D stage, the web owns the rail / panel / quiz / subtitle.
+// Handshake (plan §5.2): mount → task.start{clipId} → task.entered → chain.started ⇒ ready.
+// Without Unity the page stays honest: rail shows "等待 Unity", no invented progress.
+import { failureCodeOf } from '../stores/state';
+import { bindAction, bindNav } from '../ui/dom';
+import type { TrainingSnapshot } from '../ui-schema/render';
+import { renderDataPage } from './page';
+import { createTrainingState, reduce, type TrainingEvent } from './training-state';
+import type { ViewContext, ViewModule } from './view';
+
+interface ContentText {
+  key: string;
+  title: string;
+  body: string;
+}
+
+interface QuizDef {
+  id: string;
+  stem: string;
+  options: { key: string; text: string }[];
+  answers: string[];
+}
+
+interface ClipContent {
+  texts: ContentText[];
+  quizById: Map<string, QuizDef>;
+  textByKey: Map<string, ContentText>;
+}
+
+function readContent(data: Record<string, unknown>, clipId: string): ClipContent {
+  const raw = data[`content/${clipId}.json`] as
+    | { texts?: unknown; quizzes?: unknown }
+    | undefined;
+
+  const texts: ContentText[] = Array.isArray(raw?.texts)
+    ? raw.texts.filter(
+        (item): item is ContentText =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as ContentText).key === 'string' &&
+          typeof (item as ContentText).title === 'string' &&
+          typeof (item as ContentText).body === 'string',
+      )
+    : [];
+
+  const quizzes: QuizDef[] = Array.isArray(raw?.quizzes)
+    ? raw.quizzes.filter(
+        (item): item is QuizDef =>
+          typeof item === 'object' && item !== null && typeof (item as QuizDef).id === 'string',
+      )
+    : [];
+
+  return {
+    texts,
+    quizById: new Map(quizzes.map((quiz) => [quiz.id, quiz])),
+    textByKey: new Map(texts.map((text) => [text.key, text])),
+  };
+}
+
+/** Clip metadata: enables the rail total before chain.started arrives (snapshot seed). */
+function readClipMeta(data: Record<string, unknown>, clipId: string): { processCount: number; totalSteps: number } {
+  const raw = data[`clips/${clipId}.json`] as { tasks?: unknown } | undefined;
+  const tasks = Array.isArray(raw?.tasks) ? raw.tasks : [];
+  for (const task of tasks) {
+    if (typeof task !== 'object' || task === null) continue;
+    const payload = (task as { data?: unknown }).data;
+    if (typeof payload !== 'object' || payload === null) continue;
+    const value = payload as { processCount?: unknown; totalSteps?: unknown };
+    if (typeof value.totalSteps === 'number') {
+      return {
+        processCount: typeof value.processCount === 'number' ? value.processCount : 1,
+        totalSteps: value.totalSteps,
+      };
+    }
+  }
+  return { processCount: 1, totalSteps: 0 };
+}
+
+function waitReady(ctx: ViewContext, timeoutMs: number): Promise<boolean> {
+  if (ctx.unityStatus() === 'ready') return Promise.resolve(true);
+  if (ctx.unityStatus() === 'failed') return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      off();
+      resolve(false);
+    }, timeoutMs);
+    const off = ctx.subscribe((next) => {
+      if (next.status === 'ready') {
+        clearTimeout(timer);
+        off();
+        resolve(true);
+      } else if (next.status === 'failed') {
+        clearTimeout(timer);
+        off();
+        resolve(false);
+      }
+    });
+  });
+}
+
+export const trainingView: ViewModule = {
+  mount(root: HTMLElement, ctx: ViewContext) {
+    const page = ctx.ui.model?.pages['training.crane'];
+    const clipId = page?.stage?.clipId ?? 'crane';
+    const content = readContent(ctx.data, clipId);
+    const meta = readClipMeta(ctx.data, clipId);
+
+    let state = createTrainingState();
+
+    const snapshot = (): TrainingSnapshot => {
+      const panel = state.panel;
+      const text = panel === null ? undefined : content.textByKey.get(panel.contentId);
+      const quiz = state.quiz;
+      const quizDef = quiz === null ? undefined : content.quizById.get(quiz.questionId);
+      const disconnat = ctx.unityStatus() === 'failed';
+
+      return {
+        ready: state.ready,
+        totalSteps: state.totalSteps,
+        currentIndex: state.currentIndex,
+        currentDisplayId: state.currentDisplayId,
+        marks: state.marks.slice(1),
+        ...(state.completed ? { completed: true } : { completed: false }),
+        ...(panel !== null
+          ? {
+              panel: {
+                panelId: panel.panelId,
+                title: text?.title ?? panel.contentId,
+                body: text?.body ?? '（内容表未登记该 contentId）',
+              },
+            }
+          : {}),
+        ...(quiz !== null
+          ? {
+              quiz: {
+                questionId: quiz.questionId,
+                stem: quizDef?.stem ?? quiz.questionId,
+                options: quizDef?.options ?? [],
+                selected: quiz.selected,
+                answers: quiz.answers,
+                ...(quiz.result !== undefined ? { result: quiz.result } : {}),
+              },
+            }
+          : {}),
+        ...(state.notice !== undefined
+          ? { notice: state.notice }
+          : disconnat
+            ? { notice: 'Unity 未就绪：轨道只显示序号，可用 CLI 推进' }
+            : {}),
+      };
+    };
+
+    const draw = () => {
+      root.innerHTML = renderDataPage(ctx, 'training.crane', { training: snapshot() });
+    };
+
+    const commit = (event: TrainingEvent) => {
+      state = reduce(state, event);
+      draw();
+    };
+
+    /** Map a 1-based global index to the (process, step) pair `step.jump` expects. */
+    const jumpPayload = (index: number): { process: number; step: number } | null => {
+      const total = state.totalSteps || meta.totalSteps;
+      const processCount = state.processCount || meta.processCount;
+      if (index < 1 || total < 1 || processCount < 1) return null;
+      const perProcess = Math.max(1, Math.ceil(total / processCount));
+      const process = Math.min(processCount - 1, Math.floor((index - 1) / perProcess));
+      return { process, step: (index - 1) % perProcess };
+    };
+
+    const str = (payload: Record<string, unknown>, key: string): string =>
+      typeof payload[key] === 'string' ? (payload[key] as string) : '';
+    const num = (payload: Record<string, unknown>, key: string): number =>
+      typeof payload[key] === 'number' ? (payload[key] as number) : 0;
+
+    const offs: Array<() => void> = [
+      ctx.onBridge('chain.started', (payload) =>
+        commit({ type: 'chain.started', processCount: num(payload, 'processCount'), totalSteps: num(payload, 'totalSteps') }),
+      ),
+      ctx.onBridge('chain.completed', (payload) =>
+        commit({ type: 'chain.completed', totalSteps: num(payload, 'totalSteps') || undefined }),
+      ),
+      ctx.onBridge('process.enter', (payload) =>
+        commit({ type: 'process.enter', processIndex: num(payload, 'processIndex') }),
+      ),
+      ctx.onBridge('step.enter', (payload) =>
+        commit({
+          type: 'step.enter',
+          index: num(payload, 'index'),
+          total: num(payload, 'total'),
+          processIndex: num(payload, 'processIndex'),
+          displayId: str(payload, 'displayId'),
+        }),
+      ),
+      ctx.onBridge('step.complete', (payload) => commit({ type: 'step.complete', index: num(payload, 'index') })),
+      ctx.onBridge('hud.panel.show', (payload) =>
+        commit({
+          type: 'panel.show',
+          panelId: str(payload, 'panelId'),
+          contentId: str(payload, 'contentId'),
+          ...(typeof payload.imageId === 'string' ? { imageId: payload.imageId } : {}),
+        }),
+      ),
+      ctx.onBridge('quiz.show', (payload) => commit({ type: 'quiz.show', questionId: str(payload, 'questionId') })),
+      ctx.onBridge('quiz.result', (payload) =>
+        commit({
+          type: 'quiz.result',
+          correct: payload.correct === true,
+          answers: Array.isArray(payload.answers)
+            ? payload.answers.filter((key): key is string => typeof key === 'string')
+            : [],
+        }),
+      ),
+      ctx.onBridge('state.snapshot', (payload) => {
+        const taskType = str(payload, 'taskType');
+        const snapshotClip = str(payload, 'clipId');
+        if (taskType !== 'training' && snapshotClip !== clipId) return;
+        commit({
+          type: 'snapshot',
+          ...(typeof payload.stepId === 'string' ? { stepId: payload.stepId } : {}),
+          totalSteps: meta.totalSteps,
+          processCount: meta.processCount,
+        });
+      }),
+    ];
+
+    const offNav = bindNav(root, ctx);
+
+    const offStep = bindAction(root, '[data-step-jump]', (element) => {
+      const index = Number(element.dataset.stepJump);
+      const payload = jumpPayload(index);
+      if (payload === null) return;
+      void ctx.sendCommand('step.jump', payload).then((result) => {
+        if (!result.ok) commit({ type: 'notice', message: `跳转失败：${result.code || result.message}` });
+      });
+    });
+
+    const offPanel = bindAction(root, '[data-panel-confirm]', (element) => {
+      const panelId = element.dataset.panelConfirm;
+      if (panelId === undefined) return;
+      ctx.sendBridge('hud.panel.confirm', { panelId });
+      commit({ type: 'panel.confirm' });
+    });
+
+    const offQuiz = bindAction(root, '[data-quiz-key]', (element) => {
+      const key = element.dataset.quizKey;
+      if (key !== undefined) commit({ type: 'quiz.select', key });
+    });
+
+    const offSubmit = bindAction(root, '[data-quiz-submit]', () => {
+      const quiz = state.quiz;
+      if (quiz === null || quiz.selected.length === 0) return;
+      void ctx.sendCommand('quiz.submit', { questionId: quiz.questionId, selected: quiz.selected }).then((result) => {
+        if (!result.ok) commit({ type: 'notice', message: `提交失败：${result.code || result.message}` });
+      });
+    });
+
+    const offState = ctx.subscribe(draw);
+    draw();
+
+    const handshake = async (): Promise<void> => {
+      await ctx.ensureUnity();
+      const ready = await waitReady(ctx, 8000);
+      if (!ready) {
+        const code = failureCodeOf('unity', ctx.state.reason ?? 'missing');
+        commit({ type: 'notice', message: `Unity 未就绪（${code}）：轨道只显示序号，可用 CLI 推进` });
+        return;
+      }
+      const result = await ctx.sendCommand('task.start', { clipId });
+      if (!result.ok) {
+        commit({ type: 'notice', message: `起任务失败：${result.code || result.message}` });
+      }
+    };
+    void handshake();
+
+    return () => {
+      offNav();
+      offStep();
+      offPanel();
+      offQuiz();
+      offSubmit();
+      offState();
+      for (const off of offs) off();
+    };
+  },
+};

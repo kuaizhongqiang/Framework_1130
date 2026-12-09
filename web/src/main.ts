@@ -7,7 +7,7 @@ import './styles/views.css';
 import './styles/app.css';
 import './styles/assistant.css';
 import { mountAssistant } from './assistant';
-import { decideInitial, layoutOf, stageVisibleOf } from './app/flow';
+import { decideInitial, layoutOf, needsUnity, stageVisibleOf } from './app/flow';
 import { createShell } from './app/shell';
 import { createDataLoader, DataError } from './data';
 import { createSessionStore, type SessionState } from './stores/state';
@@ -46,6 +46,8 @@ function go(id: ViewId): void {
   shell.setLayout(layoutOf(id));
   shell.showStage(stageVisibleOf(id));
   mountView(shell.viewRoot, id, ctx);
+  // Unity is loaded on demand: only pages that actually need it pay for the runtime.
+  if (needsUnity(id)) void session.ensureStarted();
 }
 
 const ctx: ViewContext = {
@@ -65,6 +67,12 @@ const ctx: ViewContext = {
     return shell.stage;
   },
   showStage: (visible: boolean) => shell.showStage(visible),
+  ensureUnity: () => session.ensureStarted(),
+  unityStatus: () => store.get().status,
+  onBridge: (type, handler) =>
+    session.bridge.on(type, (envelope) => handler(envelope.payload as Record<string, unknown>)),
+  sendBridge: (type, payload) => session.send(type, payload),
+  sendCommand: (type, payload, timeoutMs) => session.sendCommand(type, payload, timeoutMs),
   navigate: (id: ViewId) => go(id),
   subscribe: (listener) => store.subscribe(listener),
   subscribeUi: (listener) => uiStore.subscribe(listener),
@@ -112,7 +120,7 @@ if (initial.forced === 'failed') {
   });
 } else {
   if (initial.forced !== undefined) store.set({ status: initial.forced as SessionState['status'] });
-  void session.start();
+  // No eager `session.start()`: `go()` starts Unity only for pages that declare it.
   void loadUi();
 }
 

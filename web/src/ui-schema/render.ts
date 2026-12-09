@@ -10,6 +10,29 @@ export interface AssetStats {
   readonly bounds?: number;
 }
 
+/** Plain view data for the training regions (derived from bridge events by the page). */
+export interface TrainingSnapshot {
+  ready: boolean;
+  totalSteps: number;
+  currentIndex: number;
+  currentDisplayId: string;
+  /** 'todo' | 'run' | 'done' | 'fail', one entry per step (index 1..total). */
+  marks: string[];
+  /** Current step text, resolved from the content table by the page. */
+  currentTitle?: string;
+  panel?: { panelId: string; title: string; body: string } | null;
+  quiz?: {
+    questionId: string;
+    stem: string;
+    options: { key: string; text: string }[];
+    selected: string[];
+    answers?: string[];
+    result?: 'ok' | 'bad';
+  } | null;
+  completed: boolean;
+  notice?: string;
+}
+
 export interface RenderEnv {
   model: UiModel;
   /** Session status, used by `when.status` and the error panel. */
@@ -25,6 +48,8 @@ export interface RenderEnv {
   progress: number;
   /** Sidecar-derived stats per asset id; filled by the page that loaded the model. */
   assets?: Record<string, AssetStats>;
+  /** Training state from the bridge; filled by the training page. */
+  training?: TrainingSnapshot;
 }
 
 function escapeHtml(value: string): string {
@@ -265,6 +290,90 @@ function renderBlock(block: BlockModel, env: RenderEnv): string {
             )}</button>`,
         )
         .join('')}</div>`;
+    }
+
+    case 'step-rail': {
+      const training = env.training;
+      if (training === undefined) {
+        return `<div class="k-rail" data-block="${escapeHtml(block.id)}"><div class="k-ph2">等待 Unity</div></div>`;
+      }
+      const total = Math.max(training.totalSteps, 0);
+      const cells: string[] = [];
+      for (let index = 1; index <= total; index += 1) {
+        // `marks` is 0-based over steps 1..total, so index-1 is the mark of step `index`.
+        const mark = training.marks[index - 1] ?? 'todo';
+        const isCurrent = index === training.currentIndex;
+        cells.push(
+          `<button type="button" class="k-rail__item" data-step-jump="${index}" data-s="${escapeHtml(mark)}">
+            <b>${String(index).padStart(2, '0')}</b>
+            <span>${isCurrent ? escapeHtml(training.currentDisplayId) : '—'}</span>
+            <span class="tag tag--plain">${escapeHtml(mark)}</span>
+          </button>`,
+        );
+      }
+      return `<div class="k-rail" data-block="${escapeHtml(block.id)}">
+        <div class="k-ph2">${training.ready ? `步骤 ${training.currentIndex || '—'} / ${total}` : '等待 Unity'}</div>
+        ${training.notice !== undefined ? `<p class="k-kv2">${escapeHtml(training.notice)}</p>` : ''}
+        ${cells.join('')}
+      </div>`;
+    }
+
+    case 'step-panel': {
+      const panel = env.training?.panel ?? null;
+      if (panel === null) {
+        return `<section class="k-panel k-qm" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-24)">
+          <span class="k-kick">STEP</span>
+          <b>${escapeHtml(env.training?.currentTitle ?? '等待内容卡')}</b>
+          <p>${escapeHtml(env.training?.currentDisplayId || '尚未收到 step.enter')}</p>
+        </section>`;
+      }
+      return `<section class="k-panel k-qm" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-24)">
+        <span class="k-kick">PANEL</span>
+        <b>${escapeHtml(panel.title)}</b>
+        <p>${escapeHtml(panel.body)}</p>
+        <div class="k-btns"><button type="button" class="btn btn--primary btn--sm" data-panel-confirm="${escapeHtml(
+          panel.panelId,
+        )}">确认</button></div>
+      </section>`;
+    }
+
+    case 'quiz-panel': {
+      const quiz = env.training?.quiz ?? null;
+      if (quiz === null) return '';
+      const result = quiz.result;
+      return `<section class="k-panel k-qm" data-block="${escapeHtml(block.id)}" style="padding:var(--sp-24)">
+        <span class="k-kick">QUIZ</span>
+        <b>${escapeHtml(quiz.stem)}</b>
+        ${quiz.options
+          .map((option) => {
+            const selected = quiz.selected.includes(option.key);
+            const answers = new Set(quiz.answers ?? []);
+            const verdict =
+              result === undefined ? '' : answers.has(option.key) ? 'ok' : selected ? 'bad' : '';
+            const mark = verdict === 'ok' ? 'done' : selected ? 'run' : 'todo';
+            return `<button type="button" class="k-rail__item" data-quiz-key="${escapeHtml(option.key)}" data-s="${mark}"${
+              verdict !== '' ? ` data-verdict="${verdict}"` : ''
+            }>
+              <b>${escapeHtml(option.key)}</b><span>${escapeHtml(option.text)}</span>
+            </button>`;
+          })
+          .join('')}
+        ${result === undefined ? `<span class="k-kv2">已选 ${quiz.selected.length} 项</span>` : `<span class="tag tag--${result === 'ok' ? 'ok' : 'danger'}">${result === 'ok' ? '正确' : '再试一次'}</span>`}
+        ${
+          result === undefined
+            ? `<div class="k-btns"><button type="button" class="btn btn--primary btn--sm" data-quiz-submit="${escapeHtml(
+                quiz.questionId,
+              )}"${quiz.selected.length === 0 ? ' disabled' : ''}>提交</button></div>`
+            : ''
+        }
+      </section>`;
+    }
+
+    case 'subtitle': {
+      const training = env.training;
+      return `<div class="k-panel k-sub" data-block="${escapeHtml(block.id)}" style="padding:0 var(--sp-24)">
+        <span>${escapeHtml(training?.currentDisplayId || '尚未收到 step.enter')}</span>
+      </div>`;
     }
 
     default:
