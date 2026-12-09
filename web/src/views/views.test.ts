@@ -41,7 +41,7 @@ function makeContext(state: SessionState = READY) {
 afterEach(() => unmountView());
 
 describe('view registry', () => {
-  it('registers all nine views', () => {
+  it('keeps the legacy nine views registered', () => {
     const ids: ViewId[] = ['boot', 'home', 'unit', 'session', 'quiz', 'table', 'knowledge', 'doc', 'records'];
     for (const id of ids) expect(REGISTRY[id], id).toBeDefined();
   });
