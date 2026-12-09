@@ -1203,6 +1203,7 @@ body:has(.k-wrap) { height: auto; min-height: 100vh; overflow: auto; align-items
 .k-ph2 { padding: 22px 28px 14px; font: 600 16px var(--font-num); letter-spacing: .12em; color: var(--fg-3); text-transform: uppercase; }
 .k-us { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; min-height: 64px; margin: 0 14px 6px; padding: 0 14px; border-radius: 12px; background: none; font-size: 20px; color: var(--fg-2); cursor: pointer; }
 .k-us span { font: 600 16px var(--font-num); color: var(--fg-3); }
+.k-us b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .k-us em { font: normal 16px var(--font-num); color: var(--fg-3); }
 .k-us[data-s="on"] { background: var(--brand-soft); color: var(--fg); box-shadow: inset 3px 0 0 var(--brand); }
 .k-fn { margin: 18px 28px; font-size: 15px; line-height: 1.7; color: var(--fg-3); }
@@ -1412,6 +1413,9 @@ body:has(.k-wrap) { height: auto; min-height: 100vh; overflow: auto; align-items
   background: var(--bg-raised);
 }
 
+/* A toolbar is a row even though it sits in a k-panel (flex-direction from .k-panel
+   would otherwise stack the buttons vertically). */.k-panel.k-bar { flex-direction: row; align-items: center; gap: var(--sp-8); }
+
 .k-panel--flush {
   border: 0;
   background: none;
@@ -1504,4 +1508,9 @@ body:has(.k-wrap) { height: auto; min-height: 100vh; overflow: auto; align-items
   gap: var(--sp-8);
   color: var(--fg-3);
   font-size: var(--fs-11);
+}
+
+/* Narrow stage columns: the badge is decoration, the asset name is information. */
+@media (max-width: 1440px) {
+  .k-us em { display: none; }
 }
