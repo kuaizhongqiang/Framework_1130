@@ -1,0 +1,14 @@
+{
+  "name": "CircuitView2D",
+  "rootNamespace": "CircuitView2D",
+  "references": ["CircuitCore", "WireGeometry", "WireMesh", "Unity.TextMeshPro"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

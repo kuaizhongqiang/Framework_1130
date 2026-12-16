@@ -1,0 +1,26 @@
+{
+  "schema": "circuit.layout.v1",
+  "note": "2D only; positions are world XY, z=0. Waypoints are ordered registration points per line id.",
+  "cellSize": 0.25,
+  "clearance": 1,
+  "boxes": [
+    { "name": "G", "x": -12, "y": 6, "w": 2.4, "h": 2.0 },
+    { "name": "QS", "x": -8, "y": 6, "w": 2.0, "h": 2.0 },
+    { "name": "FU1", "x": -4, "y": 6, "w": 2.0, "h": 2.0 },
+    { "name": "KM1", "x": 0, "y": 6, "w": 2.0, "h": 2.0 },
+    { "name": "FR", "x": 4, "y": 6, "w": 2.0, "h": 2.0 },
+    { "name": "M", "x": 8, "y": 6, "w": 2.4, "h": 3.0 },
+    { "name": "KM2", "x": 8, "y": 2, "w": 2.0, "h": 2.0 },
+    { "name": "KM3", "x": 12, "y": 2, "w": 2.0, "h": 2.0 },
+    { "name": "FU2", "x": -4, "y": -2, "w": 2.0, "h": 2.0 },
+    { "name": "SB1", "x": 0, "y": -2, "w": 1.2, "h": 1.2 },
+    { "name": "SB2", "x": 2, "y": -2, "w": 1.2, "h": 1.2 },
+    { "name": "KT", "x": 6, "y": -2, "w": 1.6, "h": 1.6 }
+  ],
+  "waypoints": {
+    "150": [{ "x": 9, "y": 4, "z": 0 }],
+    "170": [{ "x": 13, "y": 4, "z": 0 }],
+    "210": [{ "x": -3, "y": -1, "z": 0 }],
+    "232": [{ "x": 7, "y": -1, "z": 0 }]
+  }
+}

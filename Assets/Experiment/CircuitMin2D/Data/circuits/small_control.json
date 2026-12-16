@@ -1,0 +1,18 @@
+{
+  "schema": "circuit.netlist.v1",
+  "elements": [
+    { "id": 0, "name": "G1", "type": "VoltageSource1P", "params": { "Amplitude": 380, "PhaseDeg": 0, "Rs": 0.1 } },
+    { "id": 1, "name": "SQ", "type": "LimitSwitch" },
+    { "id": 2, "name": "RG", "type": "PhotoResistor", "params": { "R10": 100, "Gamma": 0.7, "ReferenceLux": 10, "MinR": 5, "MaxR": 10000 } },
+    { "id": 3, "name": "HL", "type": "Lamp", "params": { "R": 500, "OnCurrent": 0.2 } },
+    { "id": 4, "name": "Rser", "type": "Resistor", "params": { "R": 100 } }
+  ],
+  "lines": [
+    { "id": 100, "a": "G1:1", "b": "SQ:1", "wireLabel": "" },
+    { "id": 101, "a": "SQ:2", "b": "RG:1", "wireLabel": "" },
+    { "id": 102, "a": "RG:2", "b": "Rser:1", "wireLabel": "" },
+    { "id": 103, "a": "Rser:2", "b": "HL:1", "wireLabel": "" },
+    { "id": 104, "a": "HL:2", "b": "G1:2", "wireLabel": "" }
+  ],
+  "junctions": []
+}

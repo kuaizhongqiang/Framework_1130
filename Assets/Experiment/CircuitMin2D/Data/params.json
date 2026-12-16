@@ -1,0 +1,101 @@
+{
+  "schema": "circuit.params.v1",
+  "parameterSets": {
+    "VoltageSource3P": {
+      "LineVoltage": { "value": 380, "unit": "V", "source": "placeholder" },
+      "Frequency": { "value": 50, "unit": "Hz", "source": "placeholder" },
+      "Rs": { "value": 0.1, "unit": "ohm", "source": "placeholder" },
+      "RatedCurrent": { "value": 100, "unit": "A", "source": "placeholder" }
+    },
+    "VoltageSource1P": {
+      "Amplitude": { "value": 380, "unit": "V", "source": "placeholder" },
+      "PhaseDeg": { "value": 0, "unit": "deg", "source": "placeholder" },
+      "Rs": { "value": 0.1, "unit": "ohm", "source": "placeholder" },
+      "RatedCurrent": { "value": 100, "unit": "A", "source": "placeholder" }
+    },
+    "KnifeSwitch": {
+      "RatedCurrent": { "value": 63, "unit": "A", "source": "placeholder" }
+    },
+    "Breaker": {
+      "RatedCurrent": { "value": 16, "unit": "A", "source": "placeholder" },
+      "InstantTripMultiple": { "value": 10, "unit": "xIn", "source": "placeholder" }
+    },
+    "Fuse": {
+      "R": { "value": 0.001, "unit": "ohm", "source": "placeholder" },
+      "I2tLimit": { "value": 100000, "unit": "A2s", "source": "placeholder" },
+      "InstantTripCurrent": { "value": 1000, "unit": "A", "source": "placeholder" }
+    },
+    "PushButton": {
+      "RatedCurrent": { "value": 10, "unit": "A", "source": "placeholder" }
+    },
+    "LimitSwitch": {
+      "RatedCurrent": { "value": 10, "unit": "A", "source": "placeholder" }
+    },
+    "Contactor": {
+      "CoilR": { "value": 1000, "unit": "ohm", "source": "placeholder" },
+      "CoilX": { "value": 0, "unit": "ohm", "source": "placeholder" },
+      "Un": { "value": 380, "unit": "V", "source": "placeholder" },
+      "PullRatio": { "value": 0.85, "unit": "xUn", "source": "placeholder" },
+      "DropRatio": { "value": 0.2, "unit": "xUn", "source": "placeholder" },
+      "PullTimeMs": { "value": 20, "unit": "ms", "source": "placeholder" },
+      "ReleaseTimeMs": { "value": 20, "unit": "ms", "source": "placeholder" },
+      "AuxLeadMs": { "value": 0, "unit": "ms", "source": "placeholder" }
+    },
+    "Relay": {
+      "CoilR": { "value": 1000, "unit": "ohm", "source": "placeholder" },
+      "CoilX": { "value": 0, "unit": "ohm", "source": "placeholder" },
+      "Un": { "value": 380, "unit": "V", "source": "placeholder" },
+      "PullTimeMs": { "value": 20, "unit": "ms", "source": "placeholder" },
+      "ReleaseTimeMs": { "value": 20, "unit": "ms", "source": "placeholder" }
+    },
+    "TimeRelay": {
+      "CoilR": { "value": 1000, "unit": "ohm", "source": "placeholder" },
+      "CoilX": { "value": 0, "unit": "ohm", "source": "placeholder" },
+      "Un": { "value": 380, "unit": "V", "source": "placeholder" },
+      "DelaySec": { "value": 5, "unit": "s", "source": "placeholder" },
+      "ReleaseDelaySec": { "value": 0, "unit": "s", "source": "placeholder" }
+    },
+    "ThermalRelay": {
+      "In": { "value": 10, "unit": "A", "source": "placeholder" },
+      "RatedCurrent": { "value": 10, "unit": "A", "source": "placeholder" },
+      "R": { "value": 0.001, "unit": "ohm", "source": "placeholder" },
+      "ThermalTrip": { "value": 1.0, "unit": "ratio", "source": "placeholder" },
+      "ResetThreshold": { "value": 0.5, "unit": "ratio", "source": "placeholder" },
+      "TauCool": { "value": 30, "unit": "s", "source": "placeholder" },
+      "HeatRate": { "value": 0.05, "unit": "1/s", "source": "placeholder" }
+    },
+    "Lamp": {
+      "R": { "value": 1000, "unit": "ohm", "source": "placeholder" },
+      "OnCurrent": { "value": 0.01, "unit": "A", "source": "placeholder" },
+      "RatedVoltage": { "value": 380, "unit": "V", "source": "placeholder" }
+    },
+    "PhotoResistor": {
+      "R10": { "value": 1000, "unit": "ohm", "source": "placeholder" },
+      "ReferenceLux": { "value": 10, "unit": "lx", "source": "placeholder" },
+      "Gamma": { "value": 0.7, "unit": "1", "source": "placeholder" },
+      "MinR": { "value": 10, "unit": "ohm", "source": "placeholder" },
+      "MaxR": { "value": 10000000, "unit": "ohm", "source": "placeholder" }
+    },
+    "InductionMotor": {
+      "RatedPowerW": { "value": 4000, "unit": "W", "source": "placeholder" },
+      "RatedVoltage": { "value": 380, "unit": "V", "source": "placeholder" },
+      "RatedCurrent": { "value": 9.4, "unit": "A", "source": "placeholder" },
+      "Efficiency": { "value": 0.85, "unit": "1", "source": "placeholder" },
+      "PowerFactor": { "value": 0.82, "unit": "1", "source": "placeholder" },
+      "RatedSpeedRpm": { "value": 1440, "unit": "rpm", "source": "placeholder" },
+      "SyncSpeedRpm": { "value": 1500, "unit": "rpm", "source": "placeholder" },
+      "Kist": { "value": 6.5, "unit": "xIn", "source": "placeholder" },
+      "KTst": { "value": 1.8, "unit": "xTn", "source": "placeholder" },
+      "KTmax": { "value": 2.2, "unit": "xTn", "source": "placeholder" },
+      "InertiaJ": { "value": 0.02, "unit": "kgm2", "source": "placeholder" },
+      "R1": { "value": 1.5, "unit": "ohm", "source": "placeholder" },
+      "X1": { "value": 2.0, "unit": "ohm", "source": "placeholder" },
+      "Xm": { "value": 60, "unit": "ohm", "source": "placeholder" },
+      "R2": { "value": 1.2, "unit": "ohm", "source": "placeholder" },
+      "X2": { "value": 2.0, "unit": "ohm", "source": "placeholder" },
+      "LoadTorque": { "value": 12, "unit": "Nm", "source": "placeholder" },
+      "TL": { "value": 12, "unit": "Nm", "source": "placeholder" },
+      "ThermalTrip": { "value": 1.0, "unit": "ratio", "source": "placeholder" }
+    }
+  }
+}
