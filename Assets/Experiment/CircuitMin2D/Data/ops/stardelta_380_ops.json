@@ -1,0 +1,12 @@
+{
+  "schema": "circuit.ops.v1",
+  "events": [
+    { "time": 0.5, "seq": 1, "kind": "SwitchClose", "element": "QS", "text": "QS close: main up to KM1 energised" },
+    { "time": 1.0, "seq": 2, "kind": "ButtonPress", "element": "SB2", "text": "Start press -> KM1/KM2/KT energised" },
+    { "time": 1.05, "seq": 3, "kind": "ButtonRelease", "element": "SB2", "text": "Release start -> KM1 self-hold holds" },
+    { "time": 6.0, "seq": 4, "kind": "SetExpected", "element": "KT", "key": "ACTED_AT_T_PLUS_DELAY", "value": 5, "text": "KT on-delay elapses (t=1+5)" },
+    { "time": 8.0, "seq": 5, "kind": "SetExpected", "element": "M", "key": "DELTA_STEADY", "value": 1, "text": "Delta steady: KM1+KM3 on, KM2 off, KT off" },
+    { "time": 10.0, "seq": 6, "kind": "ButtonPress", "element": "SB1", "text": "Stop press -> KM1/KM3 release" },
+    { "time": 10.1, "seq": 7, "kind": "ButtonRelease", "element": "SB1", "text": "Stop release" }
+  ]
+}
