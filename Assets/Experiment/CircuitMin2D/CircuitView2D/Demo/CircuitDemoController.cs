@@ -197,7 +197,29 @@ namespace CircuitView2D.Demo
         {
             string data = ResolveDataDir();
             _table = ParamTable.LoadFromFile(Path.Combine(data, "params.json"));
-            _net = NetlistJson.LoadFile(Path.Combine(data, "circuits", "stardelta_380.json"), _table, NetlistFactory.Create);
+            _net = NetlistJson.LoadFile(Path.Combine(data, "circuits", "stardelta_380.json"), _table);
+            // NetlistJson converts the nameplate to a per-phase Y-equivalent circuit referred
+            // to Uph = UN/sqrt(3) and Iph = IN. The star-delta demo motor is a delta-connected
+            // 380 V machine: each delta-wired winding sees UN and carries IN/sqrt(3), so its
+            // winding impedance is 3x the Y-equivalent. Scale by 3 so the delta operating
+            // point matches the nameplate (12 Nm -> ~1473 rpm, ~5.1 A line current), while
+            // the star stage gets 1/3 torque and about 3x slip (~1417 rpm), giving a clear
+            // star-to-delta speed change during the demo.
+            for (int i = 0; i < _net.Elements.Length; i++)
+            {
+                InductionMotor motor = _net.Elements[i] as InductionMotor;
+                if (motor == null) continue;
+                motor.R1 *= 3.0;
+                motor.R2 *= 3.0;
+                motor.X1 *= 3.0;
+                motor.X2 *= 3.0;
+                motor.Xm *= 3.0;
+                motor.Params.SetNumber("R1", motor.R1);
+                motor.Params.SetNumber("R2", motor.R2);
+                motor.Params.SetNumber("X1", motor.X1);
+                motor.Params.SetNumber("X2", motor.X2);
+                motor.Params.SetNumber("Xm", motor.Xm);
+            }
             NetBuilder nb = new NetBuilder(_net);
             _termIndex = nb.BuildTerminalIndex(out _termCount);
             for (int i = 0; i < _net.Elements.Length; i++)
@@ -1015,7 +1037,10 @@ namespace CircuitView2D.Demo
                 case "InductionMotor":
                 {
                     double rpm = st.Speed * 60.0 / (2.0 * Math.PI);
-                    _tipSb.Append("speed=").Append(rpm.ToString("F1")).Append(" rpm  Te=")
+                    InductionMotor mm = e as InductionMotor;
+                    double slipPct = mm != null && mm.SyncSpeed > 0 ? (1.0 - st.Speed / mm.SyncSpeed) * 100.0 : 0.0;
+                    _tipSb.Append("speed=").Append(rpm.ToString("F1")).Append(" rpm  slip=")
+                          .Append(slipPct.ToString("F2")).Append("%  Te=")
                           .Append(st.AuxScratch.ToString("F2")).Append(" Nm\n");
                     break;
                 }
