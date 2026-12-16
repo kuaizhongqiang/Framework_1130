@@ -35,6 +35,10 @@ namespace CircuitView2D.Demo
         // needs ~20 ms of simulated time while SB is still pressed so the aux self-hold
         // contact closes; a fast click or a paused sim would otherwise advance 0 ms.
         private const double MinManualButtonHold = 0.08;
+        // When paused, a manual QS / FR / SB release operation still auto-advances this
+        // much simulated time so transient settle completes: contactor release (20 ms),
+        // aux self-hold drop-out, and motor coast-down to Stopped (~0.28 s from full speed).
+        private const double ManualSettleSec = 0.5;
 
         private const float TopBarHeight = 38f;
         private const float LeftPanelWidth = 222f;
@@ -535,6 +539,14 @@ namespace CircuitView2D.Demo
             _simTime = _session.Time;
             _lastSnapshotTime = -1f;
             RefreshSnapshot();
+            // While paused, manual operations (QS open/close, FR reset, SB release) still
+            // need a short simulated window to resolve contactor release timers and the
+            // motor coast-down; otherwise the circuit looks stuck in Releasing/Running.
+            if (!_playing && _heldButtonId < 0)
+            {
+                AdvanceSessionTo(_session.Time + ManualSettleSec);
+                RefreshSnapshot();
+            }
         }
 
         // Releases the mouse-held SB button. If the simulated press was shorter than the
@@ -1310,8 +1322,8 @@ namespace CircuitView2D.Demo
             if (GUI.Button(new Rect(cx, cy, cw, 26), "FR Reset (thermal relay)", _button)) ApplyManual(OpKind.FrReset, _frId);
             cy += 32f;
 
-            GUI.Label(new Rect(cx, cy, cw, 52),
-                "Hover a box or wire for live node data.\nHold SB1/SB2: sim runs while held\n(>=80 ms sim) so KM self-hold works.", _panelLabel);
+            GUI.Label(new Rect(cx, cy, cw, 64),
+                "Hover a box or wire for live node data.\nHold SB1/SB2: sim runs while held.\nQS/FR ops auto-settle 0.5s when paused\n(contactors release, motor coasts down).", _panelLabel);
         }
 
         private void DrawInfoPanel()
