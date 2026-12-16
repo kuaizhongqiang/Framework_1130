@@ -20,7 +20,7 @@ namespace CircuitMin2D.Editor
             var filter = new Filter { testMode = TestMode.EditMode };
             api.Execute(new ExecutionSettings(filter));
             api.RegisterCallbacks(new ReportCallback());
-            Debug.Log("[CIRCUIT-TEST] EditMode suite requested");
+            UnityEngine.Debug.unityLogger.Log(LogType.Log, "[CIRCUIT-TEST] EditMode suite requested");
         }
 
         private sealed class ReportCallback : ICallbacks
@@ -42,7 +42,7 @@ namespace CircuitMin2D.Editor
                 AppendFailures(result, sb, "");
                 string path = Path.Combine(dir, "editmode-results.txt");
                 File.WriteAllText(path, sb.ToString());
-                Debug.Log("[CIRCUIT-TEST] result=" + result.ResultState +
+                UnityEngine.Debug.unityLogger.Log(LogType.Log, "[CIRCUIT-TEST] result=" + result.ResultState +
                           " passed=" + result.PassCount + " failed=" + result.FailCount +
                           " report=" + path);
             }
