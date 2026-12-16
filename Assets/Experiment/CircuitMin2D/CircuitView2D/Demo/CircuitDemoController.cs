@@ -7,6 +7,7 @@ using CircuitCore.Elements;
 using CircuitCore.Io;
 using CircuitCore.Model;
 using CircuitCore.Solver;
+using CircuitCore.Topology;
 using CircuitView2D.Driver;
 using UnityEngine;
 using WireGeometry;
@@ -51,6 +52,14 @@ namespace CircuitView2D.Demo
             public string LabelText;
         }
 
+        private sealed class WireInfo
+        {
+            public LineElement Line;
+            public string AText;
+            public string BText;
+            public Vec3[] Points;
+        }
+
         private static readonly Color ColIdle = new Color(0.20f, 0.25f, 0.30f, 1f);
         private static readonly Color ColClosed = new Color(0.13f, 0.46f, 0.23f, 1f);
         private static readonly Color ColPending = new Color(0.80f, 0.44f, 0.05f, 1f);
@@ -73,15 +82,23 @@ namespace CircuitView2D.Demo
         private readonly List<LayoutBox> _boxes = new List<LayoutBox>();
         private readonly Dictionary<string, LayoutBox> _boxByName = new Dictionary<string, LayoutBox>();
         private readonly Dictionary<int, Vec3[]> _waypoints = new Dictionary<int, Vec3[]>();
-        private readonly List<Vec3[]> _wirePaths = new List<Vec3[]>();
+        private readonly List<WireInfo> _wires = new List<WireInfo>();
         private readonly List<Vec2> _junctionDots = new List<Vec2>();
         private readonly List<ElementVisual> _visuals = new List<ElementVisual>();
+        private Dictionary<PinRef, int> _termIndex;
+        private int _termCount;
 
         private CircuitSession _session;
         private CircuitSolution _snapshot;
         private int _km2Id = -1, _km3Id = -1, _motorId = -1;
         private int _qsId = -1, _sb1Id = -1, _sb2Id = -1, _frId = -1;
         private int _nextSeq = 1000;
+        private int _heldButtonId = -1;
+        private int _hoverElement = -1;
+        private int _hoverWire = -1;
+        private string _tooltipText = string.Empty;
+        private Vector2 _mouseGui;
+        private readonly StringBuilder _tipSb = new StringBuilder(1024);
 
         private double _simTime;
         private bool _playing = true;
@@ -100,6 +117,8 @@ namespace CircuitView2D.Demo
         private GUIStyle _panelTitle;
         private GUIStyle _topLabel;
         private GUIStyle _button;
+        private GUIStyle _buttonLabel;
+        private GUIStyle _tooltipLabel;
         private float _scale = 1f;
         private float _offX, _offY;
         private Rect _viewRect;
@@ -139,7 +158,7 @@ namespace CircuitView2D.Demo
                 ResetSimulation(true, true);
                 _started = true;
                 CircuitView2D.Log.Sink.Info("CIRCUIT-DEMO", "ready elements=" + _net.Elements.Length +
-                    " lines=" + _net.Lines.Length + " wiresRouted=" + _wirePaths.Count + " ops=" + _presetOps.Count);
+                    " lines=" + _net.Lines.Length + " wiresRouted=" + _wires.Count + " ops=" + _presetOps.Count);
             }
             catch (Exception ex)
             {
@@ -170,6 +189,8 @@ namespace CircuitView2D.Demo
             string data = ResolveDataDir();
             _table = ParamTable.LoadFromFile(Path.Combine(data, "params.json"));
             _net = NetlistJson.LoadFile(Path.Combine(data, "circuits", "stardelta_380.json"), _table, NetlistFactory.Create);
+            NetBuilder nb = new NetBuilder(_net);
+            _termIndex = nb.BuildTerminalIndex(out _termCount);
             for (int i = 0; i < _net.Elements.Length; i++)
             {
                 ElementBase e = _net.Elements[i];
@@ -321,15 +342,20 @@ namespace CircuitView2D.Demo
                 req.SnapRadius = 8;
                 req.GridMarginCells = 4;
                 LinePathResult res = router.Plan(req);
+                WireInfo wi = new WireInfo();
+                wi.Line = line;
+                wi.AText = ea.Name + ":" + ea.Pins[line.A.PinIndex].Name;
+                wi.BText = eb.Name + ":" + eb.Pins[line.B.PinIndex].Name;
                 if (res.Success && res.Path != null && res.Path.Points != null && res.Path.Points.Length >= 2)
                 {
-                    _wirePaths.Add(res.Path.Points);
+                    wi.Points = res.Path.Points;
                     existing.Add(res.Path.Points);
                 }
                 else if (res.Fallback != null && res.Fallback.Length >= 2)
                 {
-                    _wirePaths.Add(res.Fallback);
+                    wi.Points = res.Fallback;
                 }
+                if (wi.Points != null && wi.Points.Length >= 2) _wires.Add(wi);
             }
 
             for (int j = 0; j < _net.Junctions.Length; j++)
@@ -502,6 +528,14 @@ namespace CircuitView2D.Demo
         {
             if (!_started || _session == null) return;
             if (Time.frameCount <= 1) return; // skip the first frame's large editor delta
+            // Safety net: if the mouse button is released outside the Game view, OnGUI may
+            // never see MouseUp; release the held push button so it cannot stick pressed.
+            if (_heldButtonId >= 0 && !Input.GetMouseButton(0))
+            {
+                int releasedId = _heldButtonId;
+                _heldButtonId = -1;
+                ApplyManual(OpKind.ButtonRelease, releasedId);
+            }
             if (_autoDemo && _playing && _simTime >= AutoLoopTime)
             {
                 ResetSimulation(true, true);
@@ -781,6 +815,18 @@ namespace CircuitView2D.Demo
 
             _button = new GUIStyle(GUI.skin.button);
             _button.fontSize = 12;
+
+            _buttonLabel = new GUIStyle(GUI.skin.label);
+            _buttonLabel.alignment = TextAnchor.MiddleCenter;
+            _buttonLabel.fontSize = 12;
+            _buttonLabel.wordWrap = false;
+            _buttonLabel.normal.textColor = Color.white;
+
+            _tooltipLabel = new GUIStyle(GUI.skin.label);
+            _tooltipLabel.fontSize = 12;
+            _tooltipLabel.wordWrap = false;
+            _tooltipLabel.richText = true;
+            _tooltipLabel.normal.textColor = new Color(0.92f, 0.95f, 0.98f, 1f);
         }
 
         private void OnGUI()
@@ -793,12 +839,15 @@ namespace CircuitView2D.Demo
             }
             if (_session == null || _snapshot == null || _white == null) return;
 
+            ComputeViewport();
+            UpdateHover();
             if (Event.current.type == EventType.Repaint)
                 DrawScene();
 
             DrawTopBar();
             DrawControlPanel();
             DrawInfoPanel();
+            DrawTooltip();
         }
 
         private static float GetLeftWidth()
@@ -867,21 +916,266 @@ namespace CircuitView2D.Demo
             GUI.matrix = prevM;
         }
 
+        private Rect BoxRect(ElementVisual v)
+        {
+            Vector2 tl = W2G(v.X - v.W * 0.5f, v.Y + v.H * 0.5f);
+            Vector2 br = W2G(v.X + v.W * 0.5f, v.Y - v.H * 0.5f);
+            return new Rect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+        }
+
+        private void DrawBorder(Rect r, Color c, float thickness)
+        {
+            DrawRect(new Rect(r.x, r.y, r.width, thickness), c);
+            DrawRect(new Rect(r.x, r.yMax - thickness, r.width, thickness), c);
+            DrawRect(new Rect(r.x, r.y, thickness, r.height), c);
+            DrawRect(new Rect(r.xMax - thickness, r.y, thickness, r.height), c);
+        }
+
+        private static float DistancePointSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            float abx = b.x - a.x;
+            float aby = b.y - a.y;
+            float len2 = abx * abx + aby * aby;
+            if (len2 < 1e-6f) return (p - a).magnitude;
+            float t = ((p.x - a.x) * abx + (p.y - a.y) * aby) / len2;
+            if (t < 0f) t = 0f;
+            else if (t > 1f) t = 1f;
+            float qx = a.x + abx * t;
+            float qy = a.y + aby * t;
+            float dx = p.x - qx;
+            float dy = p.y - qy;
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
+        // Live node description of one pin: electrical net index + magnitude/phase of the
+        // solved node voltage (phase referenced to the MNA internal reference).
+        private string NetLabel(PinRef pin)
+        {
+            if (_snapshot == null || _snapshot.Topology == null || _termIndex == null) return "?";
+            int term;
+            if (!_termIndex.TryGetValue(pin, out term)) return "?";
+            int[] t2n = _snapshot.Topology.TermToNet;
+            if (t2n == null || term < 0 || term >= t2n.Length) return "?";
+            int net = t2n[term];
+            if (net < 0) return "no net";
+            Complex v = Complex.Zero;
+            if (_snapshot.NetVoltage != null && net < _snapshot.NetVoltage.Length) v = _snapshot.NetVoltage[net];
+            double deg = v.Phase * 57.29577951308232;
+            return "net " + net + " |V|=" + v.Magnitude.ToString("F1") + "V  ph=" + deg.ToString("F0") + "deg";
+        }
+
+        private string BuildElementTooltip(int elementId)
+        {
+            ElementBase e = _net.Get(elementId);
+            if (e == null || _snapshot == null || _snapshot.States == null || elementId >= _snapshot.States.Length)
+                return string.Empty;
+            SimState st = _snapshot.States[elementId];
+            _tipSb.Length = 0;
+            _tipSb.Append(e.Name).Append("  [").Append(e.TypeKey).Append("]  id=").Append(e.Id).Append('\n');
+            _tipSb.Append("state: ").Append(StateText(e, in st));
+            string poles = PolesText(in st);
+            if (poles.Length > 0) _tipSb.Append("  poles=").Append(poles);
+            _tipSb.Append('\n');
+            string detail = DetailText(e, in st);
+            if (!string.IsNullOrEmpty(detail)) _tipSb.Append("detail: ").Append(detail).Append('\n');
+
+            switch (e.TypeKey)
+            {
+                case "InductionMotor":
+                {
+                    double rpm = st.Speed * 60.0 / (2.0 * Math.PI);
+                    _tipSb.Append("speed=").Append(rpm.ToString("F1")).Append(" rpm  Te=")
+                          .Append(st.AuxScratch.ToString("F2")).Append(" Nm\n");
+                    break;
+                }
+                case "ThermalRelay":
+                    _tipSb.Append("thermal Q=").Append(st.Thermal.ToString("F3")).Append('\n');
+                    break;
+                case "Contactor":
+                case "Relay":
+                {
+                    Contactor c = e as Contactor;
+                    if (c != null)
+                    {
+                        double vc = _session.VoltageBetween(e.Id, c.CoilPinA, c.CoilPinB).Magnitude;
+                        _tipSb.Append("coil |V|=").Append(vc.ToString("F1")).Append(" V  Un=")
+                              .Append(c.Un.ToString("F0")).Append(" V\n");
+                    }
+                    break;
+                }
+                case "TimeRelay":
+                {
+                    double vc = _session.VoltageBetween(e.Id, TimeRelay.PinCoilA1, TimeRelay.PinCoilA2).Magnitude;
+                    _tipSb.Append("coil |V|=").Append(vc.ToString("F1")).Append(" V\n");
+                    break;
+                }
+            }
+
+            _tipSb.Append("nodes (pin -> net, |V|, phase):\n");
+            for (int p = 0; p < e.PinCount; p++)
+            {
+                _tipSb.Append("  ").Append(e.Pins[p].Name).Append("  ")
+                      .Append(NetLabel(new PinRef(e.Id, p))).Append('\n');
+            }
+            return _tipSb.ToString();
+        }
+
+        private string BuildWireTooltip(WireInfo w)
+        {
+            LineElement line = w.Line;
+            _tipSb.Length = 0;
+            _tipSb.Append("WIRE id=").Append(line.Id);
+            if (!string.IsNullOrEmpty(line.WireLabel)) _tipSb.Append("  label=").Append(line.WireLabel);
+            _tipSb.Append('\n');
+            _tipSb.Append(w.AText).Append("  ->  ").Append(w.BText).Append('\n');
+            _tipSb.Append("A node: ").Append(NetLabel(line.A)).Append('\n');
+            _tipSb.Append("B node: ").Append(NetLabel(line.B)).Append('\n');
+            if (line.RemovedByFault) _tipSb.Append("state: removed by fault\n");
+            else _tipSb.Append("state: intact (ideal wire)\n");
+            double len = 0.0;
+            int pts = w.Points == null ? 0 : w.Points.Length;
+            if (w.Points != null)
+            {
+                for (int i = 1; i < w.Points.Length; i++)
+                {
+                    double dx = w.Points[i].X - w.Points[i - 1].X;
+                    double dy = w.Points[i].Y - w.Points[i - 1].Y;
+                    len += Math.Sqrt(dx * dx + dy * dy);
+                }
+            }
+            _tipSb.Append("route: ").Append(pts).Append(" pts, length=").Append(len.ToString("F2")).Append('\n');
+            return _tipSb.ToString();
+        }
+
+        // Hover hit-test in GUI space: element boxes first (they sit on top), then wires.
+        private void UpdateHover()
+        {
+            _mouseGui = Event.current.mousePosition;
+            _hoverElement = -1;
+            _hoverWire = -1;
+            if (!_viewRect.Contains(_mouseGui))
+            {
+                _tooltipText = string.Empty;
+                return;
+            }
+
+            for (int i = 0; i < _visuals.Count; i++)
+            {
+                ElementVisual v = _visuals[i];
+                if (BoxRect(v).Contains(_mouseGui))
+                {
+                    _hoverElement = v.Id;
+                    break;
+                }
+            }
+
+            if (_hoverElement < 0)
+            {
+                float best = 7f;
+                int bestIndex = -1;
+                for (int i = 0; i < _wires.Count; i++)
+                {
+                    Vec3[] pts = _wires[i].Points;
+                    if (pts == null) continue;
+                    for (int j = 1; j < pts.Length; j++)
+                    {
+                        Vector2 a = W2G(pts[j - 1].X, pts[j - 1].Y);
+                        Vector2 b = W2G(pts[j].X, pts[j].Y);
+                        float d = DistancePointSegment(_mouseGui, a, b);
+                        if (d < best)
+                        {
+                            best = d;
+                            bestIndex = i;
+                        }
+                    }
+                }
+                _hoverWire = bestIndex;
+            }
+
+            if (_hoverElement >= 0) _tooltipText = BuildElementTooltip(_hoverElement);
+            else if (_hoverWire >= 0) _tooltipText = BuildWireTooltip(_wires[_hoverWire]);
+            else _tooltipText = string.Empty;
+        }
+
+        private void DrawTooltip()
+        {
+            if (string.IsNullOrEmpty(_tooltipText)) return;
+            float w = 336f;
+            if (w > Screen.width - 16f) w = Screen.width - 16f;
+            int lines = 1;
+            for (int i = 0; i < _tooltipText.Length; i++) if (_tooltipText[i] == '\n') lines++;
+            float h = 14f + lines * 16f;
+            float x = _mouseGui.x + 16f;
+            float y = _mouseGui.y + 16f;
+            if (x + w > Screen.width - 8f) x = _mouseGui.x - w - 14f;
+            if (x < 8f) x = 8f;
+            if (y + h > Screen.height - 8f) y = Screen.height - h - 8f;
+            if (y < 8f) y = 8f;
+            Rect r = new Rect(x, y, w, h);
+            DrawRect(r, new Color(0.03f, 0.05f, 0.08f, 0.97f));
+            DrawBorder(r, new Color(0.60f, 0.76f, 0.92f, 0.9f), 1.5f);
+            _tooltipLabel.fontSize = 12;
+            GUI.Label(new Rect(r.x + 8f, r.y + 6f, r.width - 16f, r.height - 12f), _tooltipText, _tooltipLabel);
+        }
+
+        // Momentary push button driven by mouse down/up (SB1/SB2 press & release).
+        private void DrawHoldButton(Rect r, string label, int elementId)
+        {
+            Event e = Event.current;
+            bool over = r.Contains(e.mousePosition);
+            if (e.type == EventType.MouseDown && e.button == 0 && over && _heldButtonId < 0)
+            {
+                _heldButtonId = elementId;
+                ApplyManual(OpKind.ButtonPress, elementId);
+                e.Use();
+            }
+            else if (e.type == EventType.MouseUp && e.button == 0 && _heldButtonId == elementId)
+            {
+                _heldButtonId = -1;
+                ApplyManual(OpKind.ButtonRelease, elementId);
+                e.Use();
+            }
+
+            bool down = _heldButtonId == elementId;
+            Color bg = down
+                ? new Color(0.16f, 0.52f, 0.90f, 1f)
+                : (over ? new Color(0.24f, 0.30f, 0.38f, 1f) : new Color(0.17f, 0.21f, 0.27f, 1f));
+            DrawRect(r, bg);
+            DrawBorder(r, down ? new Color(0.72f, 0.90f, 1f, 0.95f) : ColBorder, 1.5f);
+            _buttonLabel.fontSize = _button.fontSize;
+            GUI.Label(r, label, _buttonLabel);
+        }
+
         private void DrawScene()
         {
-            ComputeViewport();
             DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0.045f, 0.06f, 0.085f, 1f));
             DrawRect(_viewRect, new Color(0.07f, 0.09f, 0.12f, 1f));
 
             // wires
-            for (int i = 0; i < _wirePaths.Count; i++)
+            for (int i = 0; i < _wires.Count; i++)
             {
-                Vec3[] pts = _wirePaths[i];
+                Vec3[] pts = _wires[i].Points;
+                if (pts == null) continue;
                 for (int j = 1; j < pts.Length; j++)
                 {
                     Vector2 a = W2G(pts[j - 1].X, pts[j - 1].Y);
                     Vector2 b = W2G(pts[j].X, pts[j].Y);
                     DrawLine(a, b, 2f, ColWire);
+                }
+            }
+            // highlight hovered wire on top of the wire layer
+            if (_hoverWire >= 0 && _hoverWire < _wires.Count)
+            {
+                Vec3[] hp = _wires[_hoverWire].Points;
+                if (hp != null)
+                {
+                    Color hl = new Color(1f, 0.86f, 0.28f, 1f);
+                    for (int j = 1; j < hp.Length; j++)
+                        DrawLine(W2G(hp[j - 1].X, hp[j - 1].Y), W2G(hp[j].X, hp[j].Y), 4f, hl);
+                    Vector2 sa = W2G(hp[0].X, hp[0].Y);
+                    Vector2 sb = W2G(hp[hp.Length - 1].X, hp[hp.Length - 1].Y);
+                    DrawRect(new Rect(sa.x - 3f, sa.y - 3f, 6f, 6f), hl);
+                    DrawRect(new Rect(sb.x - 3f, sb.y - 3f, 6f, 6f), hl);
                 }
             }
 
@@ -896,20 +1190,38 @@ namespace CircuitView2D.Demo
             for (int i = 0; i < _visuals.Count; i++)
             {
                 ElementVisual v = _visuals[i];
-                Vector2 tl = W2G(v.X - v.W * 0.5f, v.Y + v.H * 0.5f);
-                Vector2 br = W2G(v.X + v.W * 0.5f, v.Y - v.H * 0.5f);
-                Rect r = new Rect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+                Rect r = BoxRect(v);
                 DrawRect(r, v.BoxColor);
-                DrawRect(new Rect(r.x, r.y, r.width, 1.5f), ColBorder);
-                DrawRect(new Rect(r.x, r.yMax - 1.5f, r.width, 1.5f), ColBorder);
-                DrawRect(new Rect(r.x, r.y, 1.5f, r.height), ColBorder);
-                DrawRect(new Rect(r.xMax - 1.5f, r.y, 1.5f, r.height), ColBorder);
-
+                if (v.Id == _hoverElement)
+                {
+                    DrawBorder(r, new Color(1f, 0.90f, 0.35f, 0.98f), 2.5f);
+                }
+                else
+                {
+                    DrawBorder(r, ColBorder, 1.5f);
+                }
                 if (r.width >= 24f && r.height >= 18f)
                 {
                     int fs = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(r.height / 4.2f, r.width / 6.3f)), 8, 14);
                     _boxLabel.fontSize = fs;
                     GUI.Label(r, v.LabelText, _boxLabel);
+                }
+            }
+
+            // hovered element: show its pin interaction points (nodes)
+            if (_hoverElement >= 0)
+            {
+                ElementBase he = _net.Get(_hoverElement);
+                if (he != null)
+                {
+                    Color pinCol = new Color(1f, 0.90f, 0.35f, 1f);
+                    for (int p = 0; p < he.PinCount; p++)
+                    {
+                        Vec3 pp, nn;
+                        if (!TryPinAnchor(he, p, out pp, out nn)) continue;
+                        Vector2 g = W2G(pp.X, pp.Y);
+                        DrawRect(new Rect(g.x - 3.5f, g.y - 3.5f, 7f, 7f), pinCol);
+                    }
                 }
             }
         }
@@ -966,23 +1278,21 @@ namespace CircuitView2D.Demo
             if (GUI.Button(new Rect(cx + half + 6f, cy, half, 26), "QS Open", _button)) ApplyManual(OpKind.SwitchOpen, _qsId);
             cy += 32f;
 
-            GUI.Label(new Rect(cx, cy, cw, 18), "SB2 = START (NO button)", _panelLabel);
+            GUI.Label(new Rect(cx, cy, cw, 18), "SB2 = START (NO, hold mouse)", _panelLabel);
             cy += 20f;
-            if (GUI.Button(new Rect(cx, cy, half, 26), "SB2 Press", _button)) ApplyManual(OpKind.ButtonPress, _sb2Id);
-            if (GUI.Button(new Rect(cx + half + 6f, cy, half, 26), "SB2 Release", _button)) ApplyManual(OpKind.ButtonRelease, _sb2Id);
-            cy += 32f;
+            DrawHoldButton(new Rect(cx, cy, cw, 30), "SB2  (press & hold)", _sb2Id);
+            cy += 34f;
 
-            GUI.Label(new Rect(cx, cy, cw, 18), "SB1 = STOP (NC button)", _panelLabel);
+            GUI.Label(new Rect(cx, cy, cw, 18), "SB1 = STOP (NC, hold mouse)", _panelLabel);
             cy += 20f;
-            if (GUI.Button(new Rect(cx, cy, half, 26), "SB1 Press", _button)) ApplyManual(OpKind.ButtonPress, _sb1Id);
-            if (GUI.Button(new Rect(cx + half + 6f, cy, half, 26), "SB1 Release", _button)) ApplyManual(OpKind.ButtonRelease, _sb1Id);
-            cy += 32f;
+            DrawHoldButton(new Rect(cx, cy, cw, 30), "SB1  (press & hold)", _sb1Id);
+            cy += 34f;
 
             if (GUI.Button(new Rect(cx, cy, cw, 26), "FR Reset (thermal relay)", _button)) ApplyManual(OpKind.FrReset, _frId);
             cy += 32f;
 
             GUI.Label(new Rect(cx, cy, cw, 36),
-                "Manual ops switch mode to MANUAL\nand cancel the remaining auto script.", _panelLabel);
+                "Hover a box or wire for live node data.\nManual ops switch to MANUAL mode.", _panelLabel);
         }
 
         private void DrawInfoPanel()
