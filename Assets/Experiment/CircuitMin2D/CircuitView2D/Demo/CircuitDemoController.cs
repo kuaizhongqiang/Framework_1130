@@ -31,6 +31,10 @@ namespace CircuitView2D.Demo
         private const int GridClearance = 1;
         // The auto demo replays continuously after this sim time (manual mode never loops).
         private const double AutoLoopTime = 11.5;
+        // Minimum simulated press duration for a mouse-held push button. Contactor pull-in
+        // needs ~20 ms of simulated time while SB is still pressed so the aux self-hold
+        // contact closes; a fast click or a paused sim would otherwise advance 0 ms.
+        private const double MinManualButtonHold = 0.08;
 
         private const float TopBarHeight = 38f;
         private const float LeftPanelWidth = 222f;
@@ -94,6 +98,7 @@ namespace CircuitView2D.Demo
         private int _qsId = -1, _sb1Id = -1, _sb2Id = -1, _frId = -1;
         private int _nextSeq = 1000;
         private int _heldButtonId = -1;
+        private double _holdStartTime = -1;
         private int _hoverElement = -1;
         private int _hoverWire = -1;
         private string _tooltipText = string.Empty;
@@ -476,6 +481,8 @@ namespace CircuitView2D.Demo
 
         private void ResetSimulation(bool autoDemo, bool playing)
         {
+            _heldButtonId = -1;
+            _holdStartTime = -1;
             _session = new CircuitSession();
             _session.Load(_net, _table, _initStates);
             _session.InterlockPairs = new int[][] { new int[] { _km2Id, _km3Id } };
@@ -494,11 +501,10 @@ namespace CircuitView2D.Demo
             _playing = !_playing;
         }
 
-        private void StepSim(double dt)
+        private void AdvanceSessionTo(double target)
         {
             if (_session == null) return;
-            _playing = false;
-            double target = _session.Time + dt;
+            if (target < _session.Time) target = _session.Time;
             if (_autoDemo)
             {
                 while (_autoCursor < _autoOps.Count && _autoOps[_autoCursor].Time <= target + 1e-9)
@@ -509,6 +515,13 @@ namespace CircuitView2D.Demo
             }
             _session.AdvanceTo(target);
             _simTime = _session.Time;
+        }
+
+        private void StepSim(double dt)
+        {
+            if (_session == null) return;
+            _playing = false;
+            AdvanceSessionTo(_session.Time + dt);
             RefreshSnapshot();
         }
 
@@ -524,37 +537,43 @@ namespace CircuitView2D.Demo
             RefreshSnapshot();
         }
 
+        // Releases the mouse-held SB button. If the simulated press was shorter than the
+        // contactor pull-in time (e.g. fast click while paused), advance the sim with the
+        // button still pressed first so the aux self-hold contact closes before release.
+        private void ReleaseHeldButton()
+        {
+            if (_heldButtonId < 0) return;
+            int elementId = _heldButtonId;
+            _heldButtonId = -1;
+            double minTime = _holdStartTime + MinManualButtonHold;
+            if (_session.Time < minTime - 1e-9)
+            {
+                AdvanceSessionTo(minTime);
+                _lastSnapshotTime = -1f;
+            }
+            _holdStartTime = -1;
+            ApplyManual(OpKind.ButtonRelease, elementId);
+        }
+
         private void Update()
         {
             if (!_started || _session == null) return;
             if (Time.frameCount <= 1) return; // skip the first frame's large editor delta
             // Safety net: if the mouse button is released outside the Game view, OnGUI may
             // never see MouseUp; release the held push button so it cannot stick pressed.
-            if (_heldButtonId >= 0 && !Input.GetMouseButton(0))
-            {
-                int releasedId = _heldButtonId;
-                _heldButtonId = -1;
-                ApplyManual(OpKind.ButtonRelease, releasedId);
-            }
+            if (_heldButtonId >= 0 && !Input.GetMouseButton(0)) ReleaseHeldButton();
+
             if (_autoDemo && _playing && _simTime >= AutoLoopTime)
             {
                 ResetSimulation(true, true);
                 return;
             }
             float dtReal = Mathf.Min(Time.deltaTime, 0.1f);
-            if (_playing && dtReal > 0f)
+            // Holding an SB button advances the simulation even while PAUSED so the coil
+            // pull-in / self-hold / release sequence can actually play out.
+            if ((_playing || _heldButtonId >= 0) && dtReal > 0f)
             {
-                double target = _simTime + dtReal * _speed;
-                if (_autoDemo)
-                {
-                    while (_autoCursor < _autoOps.Count && _autoOps[_autoCursor].Time <= target + 1e-9)
-                    {
-                        _session.Apply(_autoOps[_autoCursor]);
-                        _autoCursor++;
-                    }
-                }
-                _session.AdvanceTo(target);
-                _simTime = _session.Time;
+                AdvanceSessionTo(_simTime + dtReal * _speed);
             }
             if (_lastSnapshotTime < 0f || Time.unscaledTime - _lastSnapshotTime >= 0.05f)
                 RefreshSnapshot();
@@ -1126,13 +1145,13 @@ namespace CircuitView2D.Demo
             if (e.type == EventType.MouseDown && e.button == 0 && over && _heldButtonId < 0)
             {
                 _heldButtonId = elementId;
+                _holdStartTime = _session.Time;
                 ApplyManual(OpKind.ButtonPress, elementId);
                 e.Use();
             }
             else if (e.type == EventType.MouseUp && e.button == 0 && _heldButtonId == elementId)
             {
-                _heldButtonId = -1;
-                ApplyManual(OpKind.ButtonRelease, elementId);
+                ReleaseHeldButton();
                 e.Use();
             }
 
@@ -1291,8 +1310,8 @@ namespace CircuitView2D.Demo
             if (GUI.Button(new Rect(cx, cy, cw, 26), "FR Reset (thermal relay)", _button)) ApplyManual(OpKind.FrReset, _frId);
             cy += 32f;
 
-            GUI.Label(new Rect(cx, cy, cw, 36),
-                "Hover a box or wire for live node data.\nManual ops switch to MANUAL mode.", _panelLabel);
+            GUI.Label(new Rect(cx, cy, cw, 52),
+                "Hover a box or wire for live node data.\nHold SB1/SB2: sim runs while held\n(>=80 ms sim) so KM self-hold works.", _panelLabel);
         }
 
         private void DrawInfoPanel()
