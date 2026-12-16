@@ -1,0 +1,1000 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using CircuitCore.Diagnose;
+using CircuitCore.Elements;
+using CircuitCore.Io;
+using CircuitCore.Model;
+using CircuitCore.Solver;
+using CircuitView2D.Driver;
+using UnityEngine;
+using WireGeometry;
+using WireGeometry.Routing;
+
+namespace CircuitView2D.Demo
+{
+    // Interactive 2D demo of the CircuitMin2D minimal experiment: the 12-element,
+    // 47-wire star-delta (Y-delta) 380V circuit from Data/. Loads the preset netlist,
+    // params, layout and operation sequence, drives CircuitSession in real time and
+    // draws the circuit + live element states + HUD + manual controls in the Game view.
+    //
+    // The whole view is immediate-mode IMGUI on purpose: no TMP essentials, materials or
+    // text assets are required, so the demo runs directly on a freshly opened editor.
+    public sealed class CircuitDemoController : MonoBehaviour
+    {
+        private const string DataRel = "Experiment/CircuitMin2D/Data";
+        // Layout declares 0.25; the denser 0.1 grid lets all 47 demo wires route without
+        // lead-out conflicts between neighbouring control-circuit boxes.
+        private const float GridCellSize = 0.1f;
+        private const int GridClearance = 1;
+        // The auto demo replays continuously after this sim time (manual mode never loops).
+        private const double AutoLoopTime = 11.5;
+
+        private const float TopBarHeight = 38f;
+        private const float LeftPanelWidth = 222f;
+        private const float RightPanelWidth = 304f;
+
+        private struct LayoutBox
+        {
+            public string Name;
+            public float X, Y, W, H;
+        }
+
+        private sealed class ElementVisual
+        {
+            public int Id;
+            public string Name;
+            public string TypeKey;
+            public float X, Y, W, H;
+            public Color BoxColor;
+            public string LabelText;
+        }
+
+        private static readonly Color ColIdle = new Color(0.20f, 0.25f, 0.30f, 1f);
+        private static readonly Color ColClosed = new Color(0.13f, 0.46f, 0.23f, 1f);
+        private static readonly Color ColPending = new Color(0.80f, 0.44f, 0.05f, 1f);
+        private static readonly Color ColActive = new Color(0.11f, 0.48f, 0.20f, 1f);
+        private static readonly Color ColAlert = new Color(0.68f, 0.12f, 0.12f, 1f);
+        private static readonly Color ColSource = new Color(0.05f, 0.34f, 0.40f, 1f);
+        private static readonly Color ColPressed = new Color(0.12f, 0.40f, 0.74f, 1f);
+        private static readonly Color ColFuseOk = new Color(0.16f, 0.34f, 0.27f, 1f);
+        private static readonly Color ColWire = new Color(0.56f, 0.67f, 0.78f, 0.95f);
+        private static readonly Color ColPanel = new Color(0.05f, 0.07f, 0.10f, 0.94f);
+        private static readonly Color ColBorder = new Color(0.75f, 0.85f, 0.95f, 0.35f);
+
+        private Netlist _net;
+        private ParamTable _table;
+        private SimState[] _initStates;
+        private List<OperationEvent> _presetOps = new List<OperationEvent>();
+        private List<OperationEvent> _autoOps = new List<OperationEvent>();
+        private int _autoCursor;
+
+        private readonly List<LayoutBox> _boxes = new List<LayoutBox>();
+        private readonly Dictionary<string, LayoutBox> _boxByName = new Dictionary<string, LayoutBox>();
+        private readonly Dictionary<int, Vec3[]> _waypoints = new Dictionary<int, Vec3[]>();
+        private readonly List<Vec3[]> _wirePaths = new List<Vec3[]>();
+        private readonly List<Vec2> _junctionDots = new List<Vec2>();
+        private readonly List<ElementVisual> _visuals = new List<ElementVisual>();
+
+        private CircuitSession _session;
+        private CircuitSolution _snapshot;
+        private int _km2Id = -1, _km3Id = -1, _motorId = -1;
+        private int _qsId = -1, _sb1Id = -1, _sb2Id = -1, _frId = -1;
+        private int _nextSeq = 1000;
+
+        private double _simTime;
+        private bool _playing = true;
+        private float _speed = 1f;
+        private bool _autoDemo = true;
+        private bool _started;
+
+        private float _lastSnapshotTime = -1f;
+        private string _infoText = string.Empty;
+        private string _loadError;
+        private readonly StringBuilder _sb = new StringBuilder(4096);
+
+        private Texture2D _white;
+        private GUIStyle _boxLabel;
+        private GUIStyle _panelLabel;
+        private GUIStyle _panelTitle;
+        private GUIStyle _topLabel;
+        private GUIStyle _button;
+        private float _scale = 1f;
+        private float _offX, _offY;
+        private Rect _viewRect;
+
+        private struct Vec2
+        {
+            public float X, Y;
+            public Vec2(float x, float y) { X = x; Y = y; }
+        }
+
+        private void Awake()
+        {
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                GameObject camGo = new GameObject("CircuitDemoCamera");
+                cam = camGo.AddComponent<Camera>();
+                camGo.tag = "MainCamera";
+            }
+            cam.orthographic = true;
+            cam.orthographicSize = 6f;
+            cam.transform.position = new Vector3(0f, 2.3f, -10f);
+            cam.transform.rotation = Quaternion.identity;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.06f, 0.08f, 0.11f, 1f);
+        }
+
+        private void Start()
+        {
+            try
+            {
+                _white = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+                _white.SetPixel(0, 0, Color.white);
+                _white.Apply();
+                LoadData();
+                BuildVisualState();
+                ResetSimulation(true, true);
+                _started = true;
+                CircuitView2D.Log.Sink.Info("CIRCUIT-DEMO", "ready elements=" + _net.Elements.Length +
+                    " lines=" + _net.Lines.Length + " wiresRouted=" + _wirePaths.Count + " ops=" + _presetOps.Count);
+            }
+            catch (Exception ex)
+            {
+                _loadError = ex.GetType().Name + ": " + ex.Message;
+                CircuitView2D.Log.Sink.Error("CIRCUIT-DEMO", "init failed: " + _loadError);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_white != null) Destroy(_white);
+        }
+
+        // ---- data loading ----
+
+        private string ResolveDataDir()
+        {
+            string p = Path.Combine(Application.dataPath, DataRel);
+            if (Directory.Exists(p)) return p;
+            string root = Directory.GetCurrentDirectory();
+            string alt = Path.Combine(root, "Assets", DataRel);
+            if (Directory.Exists(alt)) return alt;
+            return p;
+        }
+
+        private void LoadData()
+        {
+            string data = ResolveDataDir();
+            _table = ParamTable.LoadFromFile(Path.Combine(data, "params.json"));
+            _net = NetlistJson.LoadFile(Path.Combine(data, "circuits", "stardelta_380.json"), _table, NetlistFactory.Create);
+            for (int i = 0; i < _net.Elements.Length; i++)
+            {
+                ElementBase e = _net.Elements[i];
+                if (e == null) continue;
+                switch (e.Name)
+                {
+                    case "KM2": _km2Id = e.Id; break;
+                    case "KM3": _km3Id = e.Id; break;
+                    case "M": _motorId = e.Id; break;
+                    case "QS": _qsId = e.Id; break;
+                    case "SB1": _sb1Id = e.Id; break;
+                    case "SB2": _sb2Id = e.Id; break;
+                    case "FR": _frId = e.Id; break;
+                }
+            }
+            _presetOps = OpsJson.LoadFile(Path.Combine(data, "ops", "stardelta_380_ops.json"), _net);
+            _presetOps.Sort(CompareOps);
+            ParseLayout(Path.Combine(data, "layouts", "stardelta_380_layout.json"));
+            _initStates = BuildInitialStates(_net);
+        }
+
+        private static int CompareOps(OperationEvent a, OperationEvent b)
+        {
+            int c = a.Time.CompareTo(b.Time);
+            if (c != 0) return c;
+            return a.Sequence.CompareTo(b.Sequence);
+        }
+
+        private void ParseLayout(string path)
+        {
+            JsonValue root = JsonReader.ParseFile(path);
+            JsonValue boxes = root.Require("boxes", "layout");
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                JsonValue b = boxes[i];
+                string p = "boxes[" + i + "]";
+                LayoutBox box = new LayoutBox();
+                box.Name = b.RequireString("name", p);
+                box.X = (float)b.RequireNumber("x", p);
+                box.Y = (float)b.RequireNumber("y", p);
+                box.W = (float)b.RequireNumber("w", p);
+                box.H = (float)b.RequireNumber("h", p);
+                _boxes.Add(box);
+                _boxByName[box.Name] = box;
+            }
+            JsonValue wps = root["waypoints"];
+            if (wps != null && wps.Kind == JsonKind.Object)
+            {
+                IReadOnlyList<string> keys = wps.Keys;
+                for (int k = 0; k < keys.Count; k++)
+                {
+                    int id;
+                    if (!int.TryParse(keys[k], out id)) continue;
+                    JsonValue arr = wps[keys[k]];
+                    List<Vec3> list = new List<Vec3>();
+                    for (int j = 0; j < arr.Count; j++)
+                    {
+                        string pp = "waypoints." + keys[k] + "[" + j + "]";
+                        JsonValue pt = arr[j];
+                        list.Add(new Vec3((float)pt.RequireNumber("x", pp), (float)pt.RequireNumber("y", pp), 0f));
+                    }
+                    _waypoints[id] = list.ToArray();
+                }
+            }
+        }
+
+        private static SimState[] BuildInitialStates(Netlist net)
+        {
+            SimState[] states = new SimState[net.Elements.Length];
+            for (int i = 0; i < states.Length; i++)
+            {
+                ElementBase e = net.Elements[i];
+                if (e == null) { states[i] = SimState.Default(); continue; }
+                switch (e.TypeKey)
+                {
+                    case "KnifeSwitch": states[i] = ((KnifeSwitch)e).InitialState(); break;
+                    case "Breaker": states[i] = ((Breaker)e).InitialState(); break;
+                    case "Fuse": states[i] = ((Fuse)e).InitialState(); break;
+                    case "PushButton": states[i] = ((PushButton)e).InitialState(); break;
+                    case "Contactor":
+                    case "Relay": states[i] = ((Contactor)e).InitialState(); break;
+                    case "TimeRelay": states[i] = ((TimeRelay)e).InitialState(); break;
+                    case "Lamp": states[i] = ((Lamp)e).InitialState(); break;
+                    case "LimitSwitch": states[i] = ((LimitSwitch)e).InitialState(); break;
+                    case "PhotoResistor": states[i] = ((PhotoResistor)e).InitialState(); break;
+                    case "ThermalRelay": states[i] = ThermalRelay.InitialState(); break;
+                    case "InductionMotor": states[i] = InductionMotor.InitialState(); break;
+                    case "PiecewiseLinearElement": states[i] = PiecewiseLinearElement.InitialState(); break;
+                    default: states[i] = SimState.Default(); break;
+                }
+            }
+            return states;
+        }
+
+        // ---- layout geometry: element visuals + routed wires ----
+
+        private void BuildVisualState()
+        {
+            for (int i = 0; i < _net.Elements.Length; i++)
+            {
+                ElementBase e = _net.Elements[i];
+                if (e == null) continue;
+                LayoutBox box;
+                if (!_boxByName.TryGetValue(e.Name, out box)) continue;
+                ElementVisual v = new ElementVisual();
+                v.Id = e.Id;
+                v.Name = e.Name;
+                v.TypeKey = e.TypeKey;
+                v.X = box.X;
+                v.Y = box.Y;
+                v.W = box.W;
+                v.H = box.H;
+                v.BoxColor = ColIdle;
+                v.LabelText = e.Name;
+                _visuals.Add(v);
+            }
+
+            Rect2D[] obstacles = new Rect2D[_boxes.Count];
+            for (int i = 0; i < _boxes.Count; i++)
+            {
+                LayoutBox b = _boxes[i];
+                obstacles[i] = Rect2D.FromCenterSize(b.X, b.Y, b.W, b.H);
+            }
+
+            OrthogonalGridRouter router = new OrthogonalGridRouter();
+            List<Vec3[]> existing = new List<Vec3[]>();
+            for (int i = 0; i < _net.Lines.Length; i++)
+            {
+                LineElement line = _net.Lines[i];
+                if (line == null || line.RemovedByFault) continue;
+                ElementBase ea = _net.Get(line.A.ElementId);
+                ElementBase eb = _net.Get(line.B.ElementId);
+                if (ea == null || eb == null) continue;
+                Vec3 pa, na, pb, nb;
+                if (!TryPinAnchor(ea, line.A.PinIndex, out pa, out na)) continue;
+                if (!TryPinAnchor(eb, line.B.PinIndex, out pb, out nb)) continue;
+                Vec3[] wps;
+                _waypoints.TryGetValue(line.Id, out wps);
+                LinePathRequest req = new LinePathRequest();
+                req.Start = pa;
+                req.End = pb;
+                req.StartNormal = na;
+                req.EndNormal = nb;
+                req.Waypoints = wps ?? new Vec3[0];
+                req.Obstacles = obstacles;
+                req.ExistingPaths = existing.ToArray();
+                req.CellSize = GridCellSize;
+                req.Clearance = GridClearance;
+                req.SnapRadius = 8;
+                req.GridMarginCells = 4;
+                LinePathResult res = router.Plan(req);
+                if (res.Success && res.Path != null && res.Path.Points != null && res.Path.Points.Length >= 2)
+                {
+                    _wirePaths.Add(res.Path.Points);
+                    existing.Add(res.Path.Points);
+                }
+                else if (res.Fallback != null && res.Fallback.Length >= 2)
+                {
+                    _wirePaths.Add(res.Fallback);
+                }
+            }
+
+            for (int j = 0; j < _net.Junctions.Length; j++)
+            {
+                JunctionElement je = _net.Junctions[j];
+                if (je == null || je.Terminals == null || je.Terminals.Length == 0) continue;
+                float sx = 0f, sy = 0f;
+                int n = 0;
+                for (int t = 0; t < je.Terminals.Length; t++)
+                {
+                    PinRef pr = je.Terminals[t];
+                    ElementBase e = _net.Get(pr.ElementId);
+                    Vec3 p, nrm;
+                    if (e != null && TryPinAnchor(e, pr.PinIndex, out p, out nrm))
+                    {
+                        sx += p.X;
+                        sy += p.Y;
+                        n++;
+                    }
+                }
+                if (n > 0) _junctionDots.Add(new Vec2(sx / n, sy / n));
+            }
+        }
+
+        private bool TryPinAnchor(ElementBase e, int pinIndex, out Vec3 pos, out Vec3 normal)
+        {
+            pos = new Vec3(0f, 0f, 0f);
+            normal = new Vec3(1f, 0f, 0f);
+            if (e == null || pinIndex < 0 || pinIndex >= e.PinCount) return false;
+            LayoutBox b;
+            if (!_boxByName.TryGetValue(e.Name, out b)) return false;
+            float hw = b.W * 0.5f;
+            float hh = b.H * 0.5f;
+            string pinName = e.Pins[pinIndex].Name;
+
+            switch (e.TypeKey)
+            {
+                case "VoltageSource3P":
+                    if (pinName == "N*")
+                    {
+                        pos = new Vec3(b.X - hw, b.Y, 0f);
+                        normal = new Vec3(-1f, 0f, 0f);
+                    }
+                    else
+                    {
+                        int k = pinIndex;
+                        pos = new Vec3(b.X + hw, b.Y + (1 - k) * 0.5f, 0f);
+                        normal = new Vec3(1f, 0f, 0f);
+                    }
+                    return true;
+
+                case "InductionMotor":
+                    if (pinName == "U1" || pinName == "V1" || pinName == "W1")
+                    {
+                        pos = new Vec3(b.X - hw, b.Y + (1 - pinIndex) * 0.9f, 0f);
+                        normal = new Vec3(-1f, 0f, 0f);
+                    }
+                    else
+                    {
+                        pos = new Vec3(b.X + (pinIndex - 4) * 0.7f, b.Y - hh, 0f);
+                        normal = new Vec3(0f, -1f, 0f);
+                    }
+                    return true;
+
+                case "TimeRelay":
+                    if (pinName == "A1" || pinName == "A2")
+                    {
+                        pos = new Vec3(b.X - hw, b.Y + (pinName == "A1" ? 0.3f : -0.3f), 0f);
+                        normal = new Vec3(-1f, 0f, 0f);
+                    }
+                    else
+                    {
+                        int k = pinIndex - 2;
+                        pos = new Vec3(b.X + (k - 1.5f) * 0.34f, b.Y + hh, 0f);
+                        normal = new Vec3(0f, 1f, 0f);
+                    }
+                    return true;
+
+                case "KnifeSwitch":
+                case "Fuse":
+                case "Contactor":
+                case "Relay":
+                case "ThermalRelay":
+                {
+                    int num;
+                    if (int.TryParse(pinName, out num) && num >= 1 && num <= 6)
+                    {
+                        int pole = (num - 1) / 2;
+                        bool even = (num % 2) == 0;
+                        bool threePole = e.PinCount >= 6;
+                        float off = threePole ? (1 - pole) * 0.5f : (pole == 0 ? 0.28f : -0.28f);
+                        pos = new Vec3(b.X + (even ? hw : -hw), b.Y + off, 0f);
+                        normal = new Vec3(even ? 1f : -1f, 0f, 0f);
+                        return true;
+                    }
+                    int startIdx = 6;
+                    int count = Math.Max(1, e.PinCount - startIdx);
+                    int k2 = pinIndex - startIdx;
+                    float span = (count - 1) * 0.28f;
+                    pos = new Vec3(b.X - span * 0.5f + k2 * 0.28f, b.Y - hh, 0f);
+                    normal = new Vec3(0f, -1f, 0f);
+                    return true;
+                }
+
+                default:
+                    if (e.PinCount <= 2)
+                    {
+                        pos = new Vec3(b.X + (pinIndex == 0 ? -hw : hw), b.Y, 0f);
+                        normal = new Vec3(pinIndex == 0 ? -1f : 1f, 0f, 0f);
+                        return true;
+                    }
+                    break;
+            }
+            return false;
+        }
+
+        // ---- simulation control ----
+
+        private void ResetSimulation(bool autoDemo, bool playing)
+        {
+            _session = new CircuitSession();
+            _session.Load(_net, _table, _initStates);
+            _session.InterlockPairs = new int[][] { new int[] { _km2Id, _km3Id } };
+            _nextSeq = 1000;
+            _autoDemo = autoDemo;
+            _autoCursor = 0;
+            _autoOps = autoDemo ? new List<OperationEvent>(_presetOps) : new List<OperationEvent>();
+            _playing = playing;
+            _simTime = 0;
+            _lastSnapshotTime = -1f;
+            RefreshSnapshot();
+        }
+
+        private void TogglePlay()
+        {
+            _playing = !_playing;
+        }
+
+        private void StepSim(double dt)
+        {
+            if (_session == null) return;
+            _playing = false;
+            double target = _session.Time + dt;
+            if (_autoDemo)
+            {
+                while (_autoCursor < _autoOps.Count && _autoOps[_autoCursor].Time <= target + 1e-9)
+                {
+                    _session.Apply(_autoOps[_autoCursor]);
+                    _autoCursor++;
+                }
+            }
+            _session.AdvanceTo(target);
+            _simTime = _session.Time;
+            RefreshSnapshot();
+        }
+
+        private void ApplyManual(OpKind kind, int elementId)
+        {
+            if (_session == null || elementId < 0) return;
+            _autoDemo = false;
+            OperationEvent op = OperationEvent.Simple(_session.Time, _nextSeq++, kind, elementId);
+            _session.Apply(op);
+            _session.AdvanceTo(_session.Time);
+            _simTime = _session.Time;
+            _lastSnapshotTime = -1f;
+            RefreshSnapshot();
+        }
+
+        private void Update()
+        {
+            if (!_started || _session == null) return;
+            if (Time.frameCount <= 1) return; // skip the first frame's large editor delta
+            if (_autoDemo && _playing && _simTime >= AutoLoopTime)
+            {
+                ResetSimulation(true, true);
+                return;
+            }
+            float dtReal = Mathf.Min(Time.deltaTime, 0.1f);
+            if (_playing && dtReal > 0f)
+            {
+                double target = _simTime + dtReal * _speed;
+                if (_autoDemo)
+                {
+                    while (_autoCursor < _autoOps.Count && _autoOps[_autoCursor].Time <= target + 1e-9)
+                    {
+                        _session.Apply(_autoOps[_autoCursor]);
+                        _autoCursor++;
+                    }
+                }
+                _session.AdvanceTo(target);
+                _simTime = _session.Time;
+            }
+            if (_lastSnapshotTime < 0f || Time.unscaledTime - _lastSnapshotTime >= 0.05f)
+                RefreshSnapshot();
+        }
+
+        private void RefreshSnapshot()
+        {
+            if (_session == null) return;
+            _snapshot = _session.Snapshot();
+            _lastSnapshotTime = Time.unscaledTime;
+            ApplyVisuals();
+            BuildInfoText();
+        }
+
+        // ---- state -> colors / text ----
+
+        private void ApplyVisuals()
+        {
+            if (_snapshot == null || _snapshot.States == null) return;
+            for (int i = 0; i < _visuals.Count; i++)
+            {
+                ElementVisual v = _visuals[i];
+                ElementBase e = _net.Get(v.Id);
+                if (e == null || v.Id >= _snapshot.States.Length) continue;
+                SimState st = _snapshot.States[v.Id];
+                v.BoxColor = ColorFor(e, in st);
+                string state = StateText(e, in st);
+                string detail = DetailText(e, in st);
+                v.LabelText = "<b>" + v.Name + "</b>\n" + state + (string.IsNullOrEmpty(detail) ? string.Empty : "\n" + detail);
+            }
+        }
+
+        private static string PolesText(in SimState st)
+        {
+            if (st.PoleStates == null || st.PoleStates.Length == 0) return string.Empty;
+            char[] d = new char[st.PoleStates.Length];
+            for (int i = 0; i < d.Length; i++) d[i] = st.PoleStates[i] == 1 ? '1' : '0';
+            return new string(d);
+        }
+
+        private Color ColorFor(ElementBase e, in SimState st)
+        {
+            switch (e.TypeKey)
+            {
+                case "VoltageSource3P":
+                case "VoltageSource1P":
+                    return ColSource;
+                case "KnifeSwitch":
+                case "Breaker":
+                    return st.StateCode == 0 ? ColIdle : ColClosed;
+                case "Fuse":
+                    if (st.StateCode == (int)FuseAggregateState.Intact) return ColFuseOk;
+                    return st.StateCode == (int)FuseAggregateState.PartiallyBlown ? ColPending : ColAlert;
+                case "PushButton":
+                    return st.StateCode == (int)PushButtonState.Pressed ? ColPressed : ColIdle;
+                case "LimitSwitch":
+                    return st.StateCode == (int)LimitSwitchState.Triggered ? ColPressed : ColIdle;
+                case "Lamp":
+                    return st.StateCode == (int)LampState.On ? ColPending : ColIdle;
+                case "Contactor":
+                case "Relay":
+                    return CoilColor(st.StateCode);
+                case "TimeRelay":
+                    return TimeRelayColor(st.StateCode);
+                case "ThermalRelay":
+                    return st.StateCode == ThermalRelay.StateTripped ? ColAlert : ColIdle;
+                case "InductionMotor":
+                    return MotorColor(st.StateCode);
+                default:
+                    return ColIdle;
+            }
+        }
+
+        private static Color CoilColor(int stateCode)
+        {
+            switch (stateCode)
+            {
+                case (int)CoilState.Energized: return ColActive;
+                case (int)CoilState.Pulling: return ColPending;
+                case (int)CoilState.Releasing: return ColPending;
+                default: return ColIdle;
+            }
+        }
+
+        private static Color TimeRelayColor(int stateCode)
+        {
+            switch (stateCode)
+            {
+                case (int)TimeRelayState.Timing: return ColPending;
+                case (int)TimeRelayState.Acted: return ColActive;
+                case (int)TimeRelayState.Reset: return ColPending;
+                default: return ColIdle;
+            }
+        }
+
+        private static Color MotorColor(int stateCode)
+        {
+            switch (stateCode)
+            {
+                case InductionMotor.StateRunning: return ColActive;
+                case InductionMotor.StateStarting: return ColPressed;
+                case InductionMotor.StateJammed: return ColAlert;
+                default: return ColIdle;
+            }
+        }
+
+        private static string MotorStateName(int stateCode)
+        {
+            switch (stateCode)
+            {
+                case InductionMotor.StateStarting: return "Starting";
+                case InductionMotor.StateRunning: return "Running";
+                case InductionMotor.StateJammed: return "Jammed";
+                default: return "Stopped";
+            }
+        }
+
+        private static string StateText(ElementBase e, in SimState st)
+        {
+            switch (e.TypeKey)
+            {
+                case "KnifeSwitch": return ((SwitchMechanismState)st.StateCode).ToString();
+                case "Breaker": return ((BreakerState)st.StateCode).ToString();
+                case "Fuse": return ((FuseAggregateState)st.StateCode).ToString();
+                case "PushButton": return ((PushButtonState)st.StateCode).ToString();
+                case "LimitSwitch": return ((LimitSwitchState)st.StateCode).ToString();
+                case "Lamp": return ((LampState)st.StateCode).ToString();
+                case "Contactor":
+                case "Relay": return ((CoilState)st.StateCode).ToString();
+                case "TimeRelay": return ((TimeRelayState)st.StateCode).ToString();
+                case "ThermalRelay": return st.StateCode == ThermalRelay.StateTripped ? "Tripped" : "Normal";
+                case "InductionMotor": return MotorStateName(st.StateCode);
+                case "VoltageSource3P": return "380V 3P";
+                case "VoltageSource1P": return "AC source";
+                default: return "State" + st.StateCode;
+            }
+        }
+
+        private string DetailText(ElementBase e, in SimState st)
+        {
+            switch (e.TypeKey)
+            {
+                case "Contactor":
+                case "Relay":
+                {
+                    Contactor c = e as Contactor;
+                    if (c != null)
+                    {
+                        double v = _session.VoltageBetween(e.Id, c.CoilPinA, c.CoilPinB).Magnitude;
+                        string poles = PolesText(in st);
+                        return "V=" + v.ToString("F0") + (poles.Length > 0 ? " " + poles : string.Empty);
+                    }
+                    return string.Empty;
+                }
+                case "TimeRelay":
+                {
+                    double v = _session.VoltageBetween(e.Id, TimeRelay.PinCoilA1, TimeRelay.PinCoilA2).Magnitude;
+                    return "V=" + v.ToString("F0");
+                }
+                case "InductionMotor":
+                {
+                    double rpm = st.Speed * 60.0 / (2.0 * Math.PI);
+                    return rpm.ToString("F0") + " rpm";
+                }
+                case "ThermalRelay":
+                    return "Q=" + st.Thermal.ToString("F2");
+                default:
+                    return string.Empty;
+            }
+        }
+
+        // Drops the "[1110]" pole suffix so long timeline rows stay inside the panel.
+        private static string ShortState(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return string.Empty;
+            int bracket = s.IndexOf('[');
+            return bracket > 0 ? s.Substring(0, bracket) : s;
+        }
+
+        private void BuildInfoText()
+        {
+            _sb.Length = 0;
+            if (_snapshot == null) { _infoText = string.Empty; return; }
+            _sb.Append("Mode: ").Append(_autoDemo ? "AUTO DEMO" : "MANUAL").Append("   ");
+            _sb.Append(_playing ? ("RUN " + _speed.ToString("0.#") + "x") : "PAUSED").Append('\n');
+            _sb.Append("t = ").Append(_snapshot.Time.ToString("F3")).Append(" s   solves=").Append(_snapshot.SolveCount).Append('\n');
+            _sb.Append("singular=").Append(_snapshot.Singular ? "yes" : "no")
+               .Append("  converged=").Append(_snapshot.Converged ? "yes" : "no").Append('\n');
+
+            _sb.Append("\nDIAGNOSES\n");
+            if (_snapshot.Diagnoses == null || _snapshot.Diagnoses.Length == 0)
+            {
+                _sb.Append("(none)\n");
+            }
+            else
+            {
+                int max = Math.Min(_snapshot.Diagnoses.Length, 5);
+                for (int i = 0; i < max; i++)
+                {
+                    Diagnosis d = _snapshot.Diagnoses[i];
+                    _sb.Append("L").Append((int)d.Layer).Append(' ').Append(d.Code)
+                       .Append(" (").Append(d.Level).Append(") ").Append(d.MessageKey).Append('\n');
+                }
+            }
+
+            _sb.Append("\nEVENTS (latest)\n");
+            IReadOnlyList<StateEvent> events = _session.Trace.Events;
+            if (events.Count == 0)
+            {
+                _sb.Append("(none yet)\n");
+            }
+            else
+            {
+                int start = Math.Max(0, events.Count - 11);
+                for (int i = start; i < events.Count; i++)
+                {
+                    StateEvent ev = events[i];
+                    ElementBase e = _net.Get(ev.ElementId);
+                    string name = e != null ? e.Name : ("E" + ev.ElementId);
+                    _sb.Append("t=").Append(ev.Time.ToString("F2")).Append(' ').Append(name)
+                       .Append(' ').Append(ShortState(ev.From)).Append(" -> ").Append(ShortState(ev.To)).Append('\n');
+                }
+            }
+
+            _sb.Append("\nLEGEND\n");
+            _sb.Append("green = energized / closed / running\n");
+            _sb.Append("amber = timing (pulling, KT delay)\n");
+            _sb.Append("blue  = pressed / starting\n");
+            _sb.Append("red   = tripped / blown\n");
+            _infoText = _sb.ToString();
+        }
+
+        // ---- IMGUI drawing ----
+
+        private void EnsureStyles()
+        {
+            if (_boxLabel != null) return;
+            _boxLabel = new GUIStyle(GUI.skin.label);
+            _boxLabel.alignment = TextAnchor.MiddleCenter;
+            _boxLabel.richText = true;
+            _boxLabel.wordWrap = false;
+            _boxLabel.normal.textColor = Color.white;
+
+            _panelLabel = new GUIStyle(GUI.skin.label);
+            _panelLabel.fontSize = 12;
+            _panelLabel.wordWrap = false;
+            _panelLabel.normal.textColor = new Color(0.90f, 0.93f, 0.96f, 1f);
+
+            _panelTitle = new GUIStyle(GUI.skin.label);
+            _panelTitle.fontSize = 13;
+            _panelTitle.fontStyle = FontStyle.Bold;
+            _panelTitle.normal.textColor = new Color(0.85f, 0.92f, 1f, 1f);
+
+            _topLabel = new GUIStyle(GUI.skin.label);
+            _topLabel.fontSize = 16;
+            _topLabel.fontStyle = FontStyle.Bold;
+            _topLabel.normal.textColor = Color.white;
+
+            _button = new GUIStyle(GUI.skin.button);
+            _button.fontSize = 12;
+        }
+
+        private void OnGUI()
+        {
+            EnsureStyles();
+            if (_loadError != null)
+            {
+                GUI.Label(new Rect(16, 16, Screen.width - 32, 80), "Circuit demo failed to start:\n" + _loadError, _panelLabel);
+                return;
+            }
+            if (_session == null || _snapshot == null || _white == null) return;
+
+            if (Event.current.type == EventType.Repaint)
+                DrawScene();
+
+            DrawTopBar();
+            DrawControlPanel();
+            DrawInfoPanel();
+        }
+
+        private static float GetLeftWidth()
+        {
+            return Screen.width < 980 ? 186f : LeftPanelWidth;
+        }
+
+        private static float GetRightWidth()
+        {
+            if (Screen.width < 760) return 0f;
+            return Screen.width < 980 ? 246f : RightPanelWidth;
+        }
+
+        private void ComputeViewport()
+        {
+            float x = GetLeftWidth() + 10f;
+            float y = TopBarHeight + 8f;
+            float w = Mathf.Max(120f, Screen.width - GetLeftWidth() - GetRightWidth() - 20f);
+            float h = Mathf.Max(120f, Screen.height - TopBarHeight - 16f);
+            _viewRect = new Rect(x, y, w, h);
+
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < _boxes.Count; i++)
+            {
+                LayoutBox b = _boxes[i];
+                minX = Mathf.Min(minX, b.X - b.W * 0.5f);
+                maxX = Mathf.Max(maxX, b.X + b.W * 0.5f);
+                minY = Mathf.Min(minY, b.Y - b.H * 0.5f);
+                maxY = Mathf.Max(maxY, b.Y + b.H * 0.5f);
+            }
+            minX -= 1.0f; maxX += 1.0f; minY -= 1.0f; maxY += 1.0f;
+            float worldW = Mathf.Max(0.1f, maxX - minX);
+            float worldH = Mathf.Max(0.1f, maxY - minY);
+            _scale = Mathf.Min(_viewRect.width / worldW, _viewRect.height / worldH);
+            float drawW = worldW * _scale;
+            float drawH = worldH * _scale;
+            _offX = _viewRect.x + (_viewRect.width - drawW) * 0.5f - minX * _scale;
+            _offY = _viewRect.y + (_viewRect.height - drawH) * 0.5f + maxY * _scale;
+        }
+
+        private Vector2 W2G(float wx, float wy)
+        {
+            return new Vector2(_offX + wx * _scale, _offY - wy * _scale);
+        }
+
+        private void DrawRect(Rect r, Color c)
+        {
+            Color prev = GUI.color;
+            GUI.color = c;
+            GUI.DrawTexture(r, _white);
+            GUI.color = prev;
+        }
+
+        private void DrawLine(Vector2 a, Vector2 b, float thickness, Color color)
+        {
+            Vector2 d = b - a;
+            float len = d.magnitude;
+            if (len < 0.01f) return;
+            float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            Matrix4x4 prevM = GUI.matrix;
+            Color prevC = GUI.color;
+            GUIUtility.RotateAroundPivot(angle, a);
+            GUI.color = color;
+            GUI.DrawTexture(new Rect(a.x, a.y - thickness * 0.5f, len, thickness), _white);
+            GUI.color = prevC;
+            GUI.matrix = prevM;
+        }
+
+        private void DrawScene()
+        {
+            ComputeViewport();
+            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0.045f, 0.06f, 0.085f, 1f));
+            DrawRect(_viewRect, new Color(0.07f, 0.09f, 0.12f, 1f));
+
+            // wires
+            for (int i = 0; i < _wirePaths.Count; i++)
+            {
+                Vec3[] pts = _wirePaths[i];
+                for (int j = 1; j < pts.Length; j++)
+                {
+                    Vector2 a = W2G(pts[j - 1].X, pts[j - 1].Y);
+                    Vector2 b = W2G(pts[j].X, pts[j].Y);
+                    DrawLine(a, b, 2f, ColWire);
+                }
+            }
+
+            // junction dots
+            for (int i = 0; i < _junctionDots.Count; i++)
+            {
+                Vector2 p = W2G(_junctionDots[i].X, _junctionDots[i].Y);
+                DrawRect(new Rect(p.x - 3f, p.y - 3f, 6f, 6f), new Color(0.85f, 0.9f, 0.95f, 1f));
+            }
+
+            // element boxes + labels
+            for (int i = 0; i < _visuals.Count; i++)
+            {
+                ElementVisual v = _visuals[i];
+                Vector2 tl = W2G(v.X - v.W * 0.5f, v.Y + v.H * 0.5f);
+                Vector2 br = W2G(v.X + v.W * 0.5f, v.Y - v.H * 0.5f);
+                Rect r = new Rect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+                DrawRect(r, v.BoxColor);
+                DrawRect(new Rect(r.x, r.y, r.width, 1.5f), ColBorder);
+                DrawRect(new Rect(r.x, r.yMax - 1.5f, r.width, 1.5f), ColBorder);
+                DrawRect(new Rect(r.x, r.y, 1.5f, r.height), ColBorder);
+                DrawRect(new Rect(r.xMax - 1.5f, r.y, 1.5f, r.height), ColBorder);
+
+                if (r.width >= 24f && r.height >= 18f)
+                {
+                    int fs = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(r.height / 4.2f, r.width / 6.3f)), 8, 14);
+                    _boxLabel.fontSize = fs;
+                    GUI.Label(r, v.LabelText, _boxLabel);
+                }
+            }
+        }
+
+        private void DrawTopBar()
+        {
+            Rect bar = new Rect(0, 0, Screen.width, TopBarHeight);
+            DrawRect(bar, new Color(0.035f, 0.05f, 0.075f, 1f));
+            string state = (_autoDemo ? "AUTO DEMO" : "MANUAL") + "  " +
+                           (_playing ? ("RUNNING " + _speed.ToString("0.#") + "x") : "PAUSED");
+            GUI.Label(new Rect(12, 7, Screen.width - 24, 26),
+                "CircuitMin2D  Star-Delta 380V  t=" + _snapshot.Time.ToString("F3") + "s  [" + state + "]" +
+                (_snapshot.Singular ? "  [SINGULAR]" : string.Empty), _topLabel);
+        }
+
+        private void DrawControlPanel()
+        {
+            float x = 8f;
+            float y = TopBarHeight + 8f;
+            float w = GetLeftWidth();
+            float h = Screen.height - y - 8f;
+            DrawRect(new Rect(x, y, w, h), ColPanel);
+            _button.fontSize = w < 200f ? 11 : 12;
+
+            float cx = x + 10f;
+            float cw = w - 20f;
+            float half = (cw - 6f) * 0.5f;
+            float cy = y + 8f;
+
+            GUI.Label(new Rect(cx, cy, cw, 20), "CONTROLS", _panelTitle);
+            cy += 24f;
+            if (GUI.Button(new Rect(cx, cy, cw, 26), _playing ? "Pause" : "Play", _button)) TogglePlay();
+            cy += 30f;
+
+            if (GUI.Button(new Rect(cx, cy, half, 24), "1x", _button)) _speed = 1f;
+            if (GUI.Button(new Rect(cx + half + 6f, cy, half, 24), "2x", _button)) _speed = 2f;
+            cy += 27f;
+            if (GUI.Button(new Rect(cx, cy, half, 24), "5x", _button)) _speed = 5f;
+            if (GUI.Button(new Rect(cx + half + 6f, cy, half, 24), "10x", _button)) _speed = 10f;
+            cy += 28f;
+
+            if (GUI.Button(new Rect(cx, cy, half, 24), "Step +0.1s", _button)) StepSim(0.1);
+            if (GUI.Button(new Rect(cx + half + 6f, cy, half, 24), "Step +0.5s", _button)) StepSim(0.5);
+            cy += 28f;
+
+            if (GUI.Button(new Rect(cx, cy, cw, 26), "Auto Demo (reset + run)", _button)) ResetSimulation(true, true);
+            cy += 30f;
+            if (GUI.Button(new Rect(cx, cy, cw, 26), "Reset (manual, paused)", _button)) ResetSimulation(false, false);
+            cy += 34f;
+
+            GUI.Label(new Rect(cx, cy, cw, 20), "MANUAL OPERATIONS", _panelTitle);
+            cy += 24f;
+            if (GUI.Button(new Rect(cx, cy, half, 26), "QS Close", _button)) ApplyManual(OpKind.SwitchClose, _qsId);
+            if (GUI.Button(new Rect(cx + half + 6f, cy, half, 26), "QS Open", _button)) ApplyManual(OpKind.SwitchOpen, _qsId);
+            cy += 32f;
+
+            GUI.Label(new Rect(cx, cy, cw, 18), "SB2 = START (NO button)", _panelLabel);
+            cy += 20f;
+            if (GUI.Button(new Rect(cx, cy, half, 26), "SB2 Press", _button)) ApplyManual(OpKind.ButtonPress, _sb2Id);
+            if (GUI.Button(new Rect(cx + half + 6f, cy, half, 26), "SB2 Release", _button)) ApplyManual(OpKind.ButtonRelease, _sb2Id);
+            cy += 32f;
+
+            GUI.Label(new Rect(cx, cy, cw, 18), "SB1 = STOP (NC button)", _panelLabel);
+            cy += 20f;
+            if (GUI.Button(new Rect(cx, cy, half, 26), "SB1 Press", _button)) ApplyManual(OpKind.ButtonPress, _sb1Id);
+            if (GUI.Button(new Rect(cx + half + 6f, cy, half, 26), "SB1 Release", _button)) ApplyManual(OpKind.ButtonRelease, _sb1Id);
+            cy += 32f;
+
+            if (GUI.Button(new Rect(cx, cy, cw, 26), "FR Reset (thermal relay)", _button)) ApplyManual(OpKind.FrReset, _frId);
+            cy += 32f;
+
+            GUI.Label(new Rect(cx, cy, cw, 36),
+                "Manual ops switch mode to MANUAL\nand cancel the remaining auto script.", _panelLabel);
+        }
+
+        private void DrawInfoPanel()
+        {
+            float w = GetRightWidth();
+            if (w <= 0f) return;
+            float x = Screen.width - w - 8f;
+            float y = TopBarHeight + 8f;
+            float h = Screen.height - y - 8f;
+            DrawRect(new Rect(x, y, w, h), ColPanel);
+            _panelLabel.fontSize = w < 280f ? 11 : 12;
+            GUI.Label(new Rect(x + 10f, y + 8f, w - 20f, h - 16f), _infoText, _panelLabel);
+        }
+    }
+}
