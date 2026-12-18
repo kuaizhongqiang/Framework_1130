@@ -137,6 +137,11 @@ namespace CircuitCore.Solver
                 ElementBase e = _net.Elements[id];
                 if (e == null) continue;
 
+                // Use e.Id (not the loop index) for PinRef, matching how every element's
+                // Stamp addresses its terminals via RowOf(new PinRef(Id, pin)). For valid
+                // netlists Id == index, so this is identical; using e.Id keeps the group
+                // and stamp views consistent even on malformed input (no zero rows).
+                int elementId = e.Id;
                 int[][] groups = e.ConductiveGroups();
                 for (int g = 0; g < groups.Length; g++)
                 {
@@ -146,7 +151,7 @@ namespace CircuitCore.Solver
                     {
                         int t;
                         if (pins[k] < 0 || pins[k] >= e.PinCount) continue;
-                        if (!idx.TryGetValue(new PinRef(id, pins[k]), out t)) continue;
+                        if (!idx.TryGetValue(new PinRef(elementId, pins[k]), out t)) continue;
                         int net = topo.TermToNet[t];
                         stamped[net] = true;
                         if (firstNet < 0) firstNet = net;
@@ -158,7 +163,7 @@ namespace CircuitCore.Solver
                 if (refPin >= 0 && refPin < e.PinCount)
                 {
                     int t;
-                    if (idx.TryGetValue(new PinRef(id, refPin), out t))
+                    if (idx.TryGetValue(new PinRef(elementId, refPin), out t))
                     {
                         int net = topo.TermToNet[t];
                         if (stamped[net]) preferredRefNets.Add(net);
