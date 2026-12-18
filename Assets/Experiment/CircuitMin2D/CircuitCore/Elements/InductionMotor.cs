@@ -90,6 +90,8 @@ namespace CircuitCore.Elements
             m.Params.SetNumber("KTst", np.KTst);
             m.Params.SetNumber("KTmax", np.KTmax);
             m.Params.SetNumber("LoadTorque", loadTorque);
+            m.Params.SetNumber("NameplatePowerRelError", c.NameplatePowerRelError);
+            if (c.NameplateInconsistent) m.Params.SetNumber("NameplateInconsistent", 1.0);
             return m;
         }
 
@@ -222,6 +224,15 @@ namespace CircuitCore.Elements
             Complex denom = zm + zr;
             Complex zp = denom.Magnitude > 1e-15 ? (zm * zr) / denom : Complex.Zero;
             return new Complex(r1, x1) + zp;
+        }
+
+        // Three independent windings (U1-U2, V1-V2, W1-W2); no internal joins.
+        public override int[][] ConductiveGroups()
+        {
+            return new int[][]
+            {
+                new int[] { PinU1, PinU2 }, new int[] { PinV1, PinV2 }, new int[] { PinW1, PinW2 }
+            };
         }
 
         public override void Stamp(MnaContext ctx, in SimState[] states)

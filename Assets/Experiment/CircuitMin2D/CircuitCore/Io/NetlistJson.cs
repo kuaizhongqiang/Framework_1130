@@ -282,7 +282,7 @@ namespace CircuitCore.Io
                         throw new JsonSchemaException(path, "endpoint must be '<element>:<pin>', got '" + s + "'");
                     string elemTok = s.Substring(0, colon).Trim();
                     string pinTok = s.Substring(colon + 1).Trim();
-                    return ResolveParts(elemTok, pinTok, path);
+                    return ResolveParts(elemTok, pinTok, path, false);
                 }
                 if (v.Kind == JsonKind.Object)
                 {
@@ -294,17 +294,28 @@ namespace CircuitCore.Io
                     else throw new JsonSchemaException(path, "endpoint object needs 'element' or 'elementId'");
                     string pinTok;
                     JsonValue pv;
-                    if (v.TryGet("pin", out pv)) pinTok = pv.Kind == JsonKind.Number
-                        ? pv.AsInt(JsonValue.Child(path, "pin")).ToString()
-                        : pv.AsString(JsonValue.Child(path, "pin"));
-                    else if (v.TryGet("pinIndex", out pv)) pinTok = pv.AsInt(JsonValue.Child(path, "pinIndex")).ToString();
+                    bool pinIsIndex;
+                    if (v.TryGet("pin", out pv))
+                    {
+                        pinTok = pv.Kind == JsonKind.Number
+                            ? pv.AsInt(JsonValue.Child(path, "pin")).ToString()
+                            : pv.AsString(JsonValue.Child(path, "pin"));
+                        // 'pin' with a number still follows the legacy pin-name-first rule
+                        // (e.g. pin "1" names the first pin). Use 'pinIndex' for a true index.
+                        pinIsIndex = false;
+                    }
+                    else if (v.TryGet("pinIndex", out pv))
+                    {
+                        pinTok = pv.AsInt(JsonValue.Child(path, "pinIndex")).ToString();
+                        pinIsIndex = true; // integer index, never a pin name
+                    }
                     else throw new JsonSchemaException(path, "endpoint object needs 'pin' or 'pinIndex'");
-                    return ResolveParts(elemTok, pinTok, path);
+                    return ResolveParts(elemTok, pinTok, path, pinIsIndex);
                 }
                 throw new JsonSchemaException(path, "endpoint must be string or object, got " + v.Kind);
             }
 
-            private PinRef ResolveParts(string elemTok, string pinTok, string path)
+            private PinRef ResolveParts(string elemTok, string pinTok, string path, bool pinIsIndex)
             {
                 int elemId;
                 ElementBase elem = null;
@@ -327,10 +338,13 @@ namespace CircuitCore.Io
                     if (rawIndex < 0) throw new JsonSchemaException(path, "pin index must be >= 0");
                     return new PinRef(elemId, rawIndex);
                 }
-                // Numeric pin tokens are pin names first (e.g. "1:2" = element 1 pin "2");
-                // an out-of-range number is kept as a raw index so L1 DANGLING_PIN can report it.
-                int named = elem.FindPin(pinTok);
-                if (named >= 0) return new PinRef(elemId, named);
+                // Numeric pin tokens are pin names first (e.g. "1:2" = element 1 pin "2"),
+                // EXCEPT when supplied via 'pinIndex', which is always an integer index.
+                if (!pinIsIndex)
+                {
+                    int named = elem.FindPin(pinTok);
+                    if (named >= 0) return new PinRef(elemId, named);
+                }
                 int pinIndex;
                 if (int.TryParse(pinTok, out pinIndex))
                 {

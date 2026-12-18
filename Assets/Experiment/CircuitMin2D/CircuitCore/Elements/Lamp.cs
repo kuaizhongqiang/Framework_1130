@@ -31,6 +31,8 @@ namespace CircuitCore.Elements
             return s;
         }
 
+        public override int[][] ConductiveGroups() { return new int[][] { new int[] { 0, 1 } }; }
+
         public override void Stamp(MnaContext ctx, in SimState[] states)
         {
             if (R <= 0) return;

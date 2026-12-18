@@ -39,6 +39,8 @@ namespace CircuitCore.Elements
         public double PredictedRatedCurrent;
         public double PredictedCosPhi;
         public string FormulaSource;
+        public bool NameplateInconsistent;    // sqrt(3)*U*I*cosPhi*eta differs from PN
+        public double NameplatePowerRelError;
     }
 
     // Motor nameplate -> equivalent circuit converter (T5).
@@ -83,6 +85,13 @@ namespace CircuitCore.Elements
             double nsRpm = 60.0 * f / p;
             double sN = (nsRpm - np.NN) / nsRpm;
             if (sN <= 0 || sN >= 1) throw new ArgumentException("rated speed must be between 0 and synchronous speed");
+
+            // Nameplate self-consistency: sqrt(3)*U*I*cosPhi*eta should match PN.
+            // A large mismatch (e.g. a 4 kW plate whose electrical input is only 3.58 kW)
+            // is a data error and must be surfaced instead of silently producing a circuit.
+            double pInCalculated = Math.Sqrt(3.0) * np.UN * np.IN * np.CosPhi * np.Eta;
+            double nameplateRelErr = pInCalculated > 0
+                ? Math.Abs(pInCalculated - np.PN) / np.PN : 0;
 
             double uph = np.UN / Math.Sqrt(3.0);
             double i = np.IN;
@@ -187,6 +196,9 @@ namespace CircuitCore.Elements
             c.PredictedRatedCurrent = uph / zinRated.Magnitude;
             c.PredictedCosPhi = zinRated.Re / zinRated.Magnitude;
             c.FormulaSource = FormulaNote;
+            // Non-fatal: the demo circuit carries a ~10% mismatch; surface it as a flag.
+            c.NameplatePowerRelError = nameplateRelErr;
+            c.NameplateInconsistent = nameplateRelErr > 0.05;
             return c;
         }
 

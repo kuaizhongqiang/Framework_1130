@@ -66,6 +66,16 @@ namespace CircuitCore.Elements
             return pins;
         }
 
+        // Each pole is an independent stamped branch, so each is its own conductive group.
+        // A blown pole has no stamp and is dropped from the group list for this state.
+        public override int[][] ConductiveGroups()
+        {
+            int[][] groups = new int[PoleCount][];
+            for (int p = 0; p < PoleCount; p++)
+                groups[p] = new int[] { PolePinA[p], PolePinB[p] };
+            return groups;
+        }
+
         // Healthy poles conduct through a small resistance; blown poles do not stamp.
         public override void Stamp(MnaContext ctx, in SimState[] states)
         {

@@ -74,6 +74,12 @@ namespace CircuitCore.Io
                 {
                     op.ElementId = v.AsInt(JsonValue.Child(ep, "elementId"));
                 }
+                else if (TargetsElement(op.Kind))
+                {
+                    // Missing element on an element-targeting op used to broadcast to all
+                    // elements (ElementId=-1). Require it explicitly instead.
+                    throw new JsonSchemaException(ep, "operation '" + kindText + "' requires 'element' or 'elementId'");
+                }
 
                 op.Pole = -1;
                 if (ev.TryGet("pole", out v)) op.Pole = v.AsInt(JsonValue.Child(ep, "pole"));
@@ -136,6 +142,27 @@ namespace CircuitCore.Io
                 case OpKind.LineChange: return "LineChange";
                 case OpKind.SetExpected: return "SetExpected";
                 default: throw new ArgumentOutOfRangeException("kind", "unknown OpKind " + kind);
+            }
+        }
+
+        // True for operations that address one element by id. Line/fault operations carry a
+        // line id in the same field and are handled separately.
+        private static bool TargetsElement(OpKind kind)
+        {
+            switch (kind)
+            {
+                case OpKind.SwitchOpen:
+                case OpKind.SwitchClose:
+                case OpKind.ButtonPress:
+                case OpKind.ButtonRelease:
+                case OpKind.LoadTorqueChange:
+                case OpKind.FrReset:
+                case OpKind.SetLux:
+                case OpKind.LimitSwitchSet:
+                case OpKind.SetExpected:
+                    return true;
+                default:
+                    return false;
             }
         }
 

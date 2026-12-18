@@ -70,6 +70,7 @@ namespace CircuitCore.Solver
         private int _maxIterations = 32;
         private double _maxSubstepSec = TimeStepper.HardMaxSubstepSec;
         private IOperationHandler _opHandler;
+        private CircuitCore.Fault.FaultInjector _faultInjector;
 
         // Diagnostics integration (T6): evaluate the default rule table after solves and at
         // snapshots. L1/L2 diagnoses are persisted into the trace timeline (deduplicated by
@@ -163,6 +164,7 @@ namespace CircuitCore.Solver
             }
 
             _eval = new StateEvaluator(net, _states, new DenseLuSolver(), _trace, _maxIterations, _overrides);
+            _faultInjector = new CircuitCore.Fault.FaultInjector(net);
             _stepper = new TimeStepper(_maxSubstepSec);
             _loaded = true;
             _ruleTable = RuleTable.CreateDefault();
@@ -328,6 +330,14 @@ namespace CircuitCore.Solver
                     handled = true;
                     note = "expected " + (op.Key ?? string.Empty) + "=" + op.Value;
                     break;
+            }
+
+            // Fallback: route fault-injection operations to FaultInjector so fuse blows,
+            // contact sticking, short circuits and field drift are actually applied.
+            if (!handled && _faultInjector != null)
+            {
+                handled = _faultInjector.Apply(op, _states);
+                if (handled) note = op.Kind + " applied by FaultInjector";
             }
 
             if (handled) _eval.MarkDirty();
@@ -498,10 +508,16 @@ namespace CircuitCore.Solver
                 double stop = nextEvent < timeSec ? nextEvent : timeSec;
                 if (stop > _time + SimTime.Eps)
                 {
+                    SimState[] beforeStep = (SimState[])_states.Clone();
                     bool changed = _stepper.Advance(_time, stop, _eval.Stateful, _states, _eval.Context);
                     _time = stop;
                     _eval.Context.Time = _time;
-                    if (changed) _eval.MarkDirty();
+                    // Only electrically-relevant changes (speed/contacts/state code) force an
+                    // MNA re-solve; pure heat/timer accumulation does not change the matrix.
+                    bool electrical = false;
+                    for (int i = 0; i < _states.Length && !electrical; i++)
+                        if (TimeStepper.ElectricallyDiffers(in beforeStep[i], in _states[i])) electrical = true;
+                    if (changed && electrical) _eval.MarkDirty();
                     if (nextRefresh <= stop + SimTime.Eps) _eval.MarkDirty();
                     guard++;
                     if (guard > 2000000)
@@ -591,6 +607,22 @@ namespace CircuitCore.Solver
             {
                 _trace.RecordDiagnosis(time, "DIAG_RULE_ERROR", 1, 2, ex.Message, -1);
                 return;
+            }
+
+            // Compare scenario-declared expected states (SetExpected) against reality.
+            // Previously _expected was written but never consumed.
+            foreach (KeyValuePair<int, double> kv in _expected)
+            {
+                int id = kv.Key;
+                if (id < 0 || id >= _states.Length) continue;
+                if (_states[id].StateCode == (int)Math.Round(kv.Value)) continue;
+                Diagnosis d = new Diagnosis();
+                d.Code = "EXPECTATION_MISMATCH";
+                d.Level = Severity.Error;
+                d.Layer = DiagnosisLayer.L3;
+                d.MessageKey = "expected state " + kv.Value + " but actual " + _states[id].StateCode;
+                d.RelatedElements = new[] { id };
+                _diagSink.Add(in d);
             }
 
             Diagnosis[] arr = new Diagnosis[_diagSink.Count];

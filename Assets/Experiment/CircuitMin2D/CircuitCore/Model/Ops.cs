@@ -51,6 +51,8 @@ namespace CircuitCore.Model
         public readonly ElementBase[] Elements;   // indexed by ElementId
         public readonly LineElement[] Lines;
         public readonly JunctionElement[] Junctions;
+        // AC system frequency (Hz). Adjustable per the approved scope; AC only, no DC/0 Hz.
+        public double Frequency = 50.0;
 
         public Netlist(ElementBase[] elements, LineElement[] lines, JunctionElement[] junctions)
         {

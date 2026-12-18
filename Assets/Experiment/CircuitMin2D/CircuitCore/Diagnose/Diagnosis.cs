@@ -534,7 +534,7 @@ namespace CircuitCore.Diagnose
 
         public static bool IsSourceElement(ElementBase e)
         {
-            return e != null && (e.TypeKey == "VoltageSource1P" || e.TypeKey == "VoltageSource3P");
+            return e != null && e.IsVoltageSource();
         }
 
         // Computes KCL (via InvariantChecker) and power balance from the current solution.

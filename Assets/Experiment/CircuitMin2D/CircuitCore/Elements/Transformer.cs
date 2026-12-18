@@ -33,6 +33,16 @@ namespace CircuitCore.Elements
 
         public override int AuxCount() { return 1; }
 
+        // Primary (0,1) and secondary (2,3) are separate galvanic windings: two groups.
+        public override int[][] ConductiveGroups()
+        {
+            return new int[][] { new int[] { 0, 1 }, new int[] { 2, 3 } };
+        }
+
+        // Anchor the isolated secondary at its return (pin 4), leaving the dot (pin 3)
+        // positive by n·Vprimary. Replaces the old 1e-9 S shunt with a deterministic reference.
+        public override int ReferencePin() { return 3; }
+
         public override void Stamp(MnaContext ctx, in SimState[] states)
         {
             int p1 = ctx.RowOf(new PinRef(Id, 0));
@@ -55,14 +65,8 @@ namespace CircuitCore.Elements
             if (p2 >= 0) ctx.A.Add(aux, p2, -Complex.One);
             if (s1 >= 0) ctx.A.Add(aux, s1, new Complex(-n, 0));
             if (s2 >= 0) ctx.A.Add(aux, s2, new Complex(n, 0));
-            // Z[aux] stays zero.
-
-            // The secondary is galvanically isolated: without any reference path its two
-            // terminal rows would be linearly dependent (common-mode floating). A tiny
-            // shunt conductance (1e-9 S) to the MNA reference fixes the common mode only;
-            // differential results are unaffected (leakage error < 1e-8 relative).
-            const double refG = 1e-9;
-            if (s2 >= 0) ctx.StampG(s2, -1, new Complex(refG, 0));
+            // Z[aux] stays zero. The secondary is galvanically isolated: MnaBuilder anchors
+            // exactly one reference net per electrical island, so no artificial shunt is needed.
         }
     }
 }

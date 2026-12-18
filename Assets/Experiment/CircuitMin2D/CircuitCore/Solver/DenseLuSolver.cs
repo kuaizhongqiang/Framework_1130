@@ -16,9 +16,19 @@ namespace CircuitCore.Solver
             if (a.Rows != a.Cols) return false;
             if (_lu == null || _lu.Length != n * n) { _lu = new Complex[n * n]; _piv = new int[n]; }
             _n = n;
+            double maxAbs = 0;
             for (int r = 0; r < n; r++)
-                for (int c = 0; c < n; c++) _lu[r * n + c] = a[r, c];
+                for (int c = 0; c < n; c++)
+                {
+                    Complex v = a[r, c];
+                    _lu[r * n + c] = v;
+                    double m = v.Magnitude;
+                    if (m > maxAbs) maxAbs = m;
+                }
             for (int i = 0; i < n; i++) _piv[i] = i;
+            // Relative singularity threshold: an absolute 1e-15 wrongly flags well-scaled
+            // high-impedance circuits (e.g. control coils) as singular.
+            double tol = (maxAbs > 0 ? maxAbs : 1.0) * 1e-15;
 
             for (int k = 0; k < n; k++)
             {
@@ -30,7 +40,7 @@ namespace CircuitCore.Solver
                     double m = _lu[r * n + k].Magnitude;
                     if (m > best) { best = m; pivRow = r; }
                 }
-                if (best < 1e-15) { _factored = false; return false; } // singular
+                if (best < tol) { _factored = false; return false; } // singular
                 if (pivRow != k)
                 {
                     for (int c = 0; c < n; c++)

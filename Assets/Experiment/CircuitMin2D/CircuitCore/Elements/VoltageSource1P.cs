@@ -10,6 +10,7 @@ namespace CircuitCore.Elements
         public double Amplitude;
         public double PhaseRad;
         public double Rs;
+        public double Frequency = 50.0;
 
         public VoltageSource1P(int id, string name, double amplitude, double phaseRad, double rs = 0)
             : base(id, name, "VoltageSource1P",
@@ -18,9 +19,14 @@ namespace CircuitCore.Elements
             Amplitude = amplitude;
             PhaseRad = phaseRad;
             Rs = rs;
+            Params.SetNumber("Frequency", Frequency);
         }
 
         public override bool NeedsAuxCurrent(int pinA, int pinB) { return true; }
+        public override int[][] ConductiveGroups() { return new int[][] { new int[] { 0, 1 } }; }
+        public override int ReferencePin() { return 1; } // negative terminal
+        public override bool IsVoltageSource() { return true; }
+        // ref disabled
 
         public override void Stamp(MnaContext ctx, in SimState[] states)
         {

@@ -63,6 +63,21 @@ namespace CircuitCore.Solver
             return changed;
         }
 
+        // Returns true only if a state change affects the MNA matrix. Thermal/timer
+        // accumulators evolve continuously but do not change topology or impedance, so
+        // they must not force a re-solve every sub-step.
+        public static bool ElectricallyDiffers(in SimState a, in SimState b)
+        {
+            if (a.Speed != b.Speed) return true;
+            if (a.StateCode != b.StateCode) return true;
+            int la = a.PoleStates != null ? a.PoleStates.Length : 0;
+            int lb = b.PoleStates != null ? b.PoleStates.Length : 0;
+            if (la != lb) return true;
+            for (int i = 0; i < la; i++)
+                if (a.PoleStates[i] != b.PoleStates[i]) return true;
+            return false;
+        }
+
         private static bool ContinuousDiffers(in SimState a, in SimState b)
         {
             if (a.Speed != b.Speed) return true;
