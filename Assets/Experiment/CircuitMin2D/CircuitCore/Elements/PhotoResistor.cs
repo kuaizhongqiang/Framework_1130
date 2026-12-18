@@ -90,6 +90,8 @@ namespace CircuitCore.Elements
             return ResistanceAt(s.AuxScratch);
         }
 
+        public override int[][] ConductiveGroups() { return new int[][] { new int[] { 0, 1 } }; }
+
         public override void Stamp(MnaContext ctx, in SimState[] states)
         {
             SimState s = ElementState.GetState(states, Id);

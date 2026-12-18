@@ -180,6 +180,8 @@ namespace CircuitCore.Io
             {
                 if (p.TryGetNumber("R", out v)) imp.R = v;
                 if (p.TryGetNumber("X", out v)) imp.X = v;
+                if (p.TryGetNumber("L", out v)) imp.L = v;
+                if (p.TryGetNumber("C", out v)) imp.C = v;
                 return;
             }
             VoltageSource1P s1 = e as VoltageSource1P;
@@ -187,6 +189,7 @@ namespace CircuitCore.Io
             {
                 if (p.TryGetNumber("Amplitude", out v)) s1.Amplitude = v;
                 if (p.TryGetNumber("Rs", out v)) s1.Rs = v;
+                if (p.TryGetNumber("Frequency", out v) && v > 0) s1.Frequency = v;
                 if (p.TryGetNumber("PhaseDeg", out v)) s1.PhaseRad = v * Math.PI / 180.0;
                 else if (p.TryGetNumber("PhaseRad", out v)) s1.PhaseRad = v;
                 return;
@@ -287,6 +290,7 @@ namespace CircuitCore.Io
                 if (p.TryGetNumber("ResetThreshold", out v) || p.TryGetNumber("ResetRatio", out v)) fr.ResetThreshold = v;
                 if (p.TryGetNumber("TauCool", out v) || p.TryGetNumber("CoolTauSec", out v)) fr.TauCool = v;
                 if (p.TryGetNumber("HeatRate", out v)) fr.HeatRate = v;
+                if (p.TryGetNumber("SettingMultiplier", out v) && v > 0) fr.SettingMultiplier = v;
                 return;
             }
             InductionMotor motor = e as InductionMotor;

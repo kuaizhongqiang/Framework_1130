@@ -9,6 +9,7 @@ namespace CircuitCore.Model
         public int[] PoleStates;   // per-pole contact state; 0 = open, 1 = closed
         public double TimerSec;    // active timer elapsed/expiry scratch
         public double Thermal;     // I^2 t accumulator (fuse / thermal relay)
+        public double[] ThermalPoles; // per-pole I^2 t accumulator (fuse), snapshot-friendly
         public double Speed;       // motor angular speed (rad/s)
         public double AuxScratch;  // auxiliary (aux-lead timers, phase, etc.)
 
@@ -19,6 +20,7 @@ namespace CircuitCore.Model
             s.PoleStates = null;
             s.TimerSec = 0;
             s.Thermal = 0;
+            s.ThermalPoles = null;
             s.Speed = 0;
             s.AuxScratch = 0;
             return s;
@@ -28,6 +30,7 @@ namespace CircuitCore.Model
         {
             SimState s = this;
             if (PoleStates != null) s.PoleStates = (int[])PoleStates.Clone();
+            if (ThermalPoles != null) s.ThermalPoles = (double[])ThermalPoles.Clone();
             return s;
         }
 

@@ -26,6 +26,9 @@ namespace CircuitCore.Elements
         public int PoleCount = 3;
         public double R = 1e-3;                 // thermal element series resistance (ohm)
         public double RatedCurrent = 10.0;      // I_set (A)
+        // Setting multiplier k: effective pickup is k*I_set. Default 1.0 preserves the
+        // historical demo behaviour; 1.15 is the recommended value for a real thermal relay.
+        public double SettingMultiplier = 1.0;
         public double HeatRate = 0.05;          // Q gain per second at I = I_set
         public double TauCool = 30.0;           // cooling time constant (s)
         public double TripThreshold = 1.0;      // normalized trip level
@@ -60,6 +63,7 @@ namespace CircuitCore.Elements
             Params.SetNumber("ResetThreshold", ResetThreshold);
             Params.SetNumber("TauCool", tauCool);
             Params.SetNumber("HeatRate", heatRate);
+            Params.SetNumber("SettingMultiplier", SettingMultiplier);
             Params.SetNumber("poles", poleCount);
         }
 
@@ -114,6 +118,15 @@ namespace CircuitCore.Elements
             }
         }
 
+        // Each thermal pole (2p, 2p+1) is a stamped branch and its own conductive group;
+        // the 95-96 NC contact is ideal (InternallyJoins), not a matrix branch.
+        public override int[][] ConductiveGroups()
+        {
+            int[][] groups = new int[PoleCount][];
+            for (int p = 0; p < PoleCount; p++) groups[p] = new int[] { 2 * p, 2 * p + 1 };
+            return groups;
+        }
+
         public override bool InternallyJoins(int pinA, int pinB, in SimState[] states)
         {
             int n95 = PoleCount * 2;
@@ -132,7 +145,8 @@ namespace CircuitCore.Elements
             {
                 double v = ctx.VoltageMagnitude(2 * p, 2 * p + 1);
                 double i = v / R;
-                double ratio = i / RatedCurrent;
+                double effectiveSet = RatedCurrent * (SettingMultiplier > 0 ? SettingMultiplier : 1.0);
+                double ratio = i / effectiveSet;
                 double r2 = ratio * ratio;
                 if (r2 > maxRatio2) maxRatio2 = r2;
             }

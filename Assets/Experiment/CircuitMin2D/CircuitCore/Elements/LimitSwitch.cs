@@ -22,6 +22,9 @@ namespace CircuitCore.Elements
 
         private int ReleasedClosed { get { return NormallyClosed ? 1 : 0; } }
 
+        // Ideal contact: no matrix stamp, no conductive group.
+        public override int[][] ConductiveGroups() { return new int[0][]; }
+
         public override bool InternallyJoins(int pinA, int pinB, in SimState[] states)
         {
             if (!((pinA == 0 && pinB == 1) || (pinA == 1 && pinB == 0))) return false;

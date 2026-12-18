@@ -20,6 +20,7 @@ namespace CircuitCore.Solver
         public double Time;
         public MnaSolveResult Solution;
         public Complex[] NetVoltage;
+        public double Frequency = 50.0;
         internal int[][] PinNets;
         internal Dictionary<int, Dictionary<string, double>> Overrides;
 
@@ -45,6 +46,65 @@ namespace CircuitCore.Solver
         public double VoltageMagnitude(int pinA, int pinB)
         {
             return VoltageBetween(pinA, pinB).Magnitude;
+        }
+
+        // Current magnitude through a stamped branch of the current element, recovered from
+        // the MNA solution: I = V(pinA)-V(pinB) / Z. Z is taken from the element's impedance
+        // fields (Impedance R/X, Fuse Resistance, thermal poles, motor windings, coil R/X).
+        // Returns 0 when the branch has no finite impedance or the solve is singular.
+        public double BranchCurrentMagnitude(int pinA, int pinB)
+        {
+            if (Solution != null && Solution.Singular) return 0;
+            if (Net == null || ElementId < 0 || ElementId >= Net.Elements.Length) return 0;
+            ElementBase e = Net.Elements[ElementId];
+            if (e == null) return 0;
+
+            Complex z;
+            if (!TryBranchImpedance(e, pinA, pinB, out z)) return 0;
+            if (z.Magnitude <= 1e-12) return 0;
+            return VoltageBetween(pinA, pinB).Magnitude / z.Magnitude;
+        }
+
+        private bool TryBranchImpedance(ElementBase e, int pinA, int pinB, out Complex z)
+        {
+            z = Complex.Zero;
+            Elements.Impedance imp = e as Elements.Impedance;
+            if (imp != null) { z = new Complex(imp.R, imp.ReactanceAt(Frequency)); return true; }
+            Elements.Fuse fu = e as Elements.Fuse;
+            if (fu != null)
+            {
+                for (int p = 0; p < fu.PoleCount; p++)
+                    if ((pinA == fu.PolePinA[p] && pinB == fu.PolePinB[p]) ||
+                        (pinA == fu.PolePinB[p] && pinB == fu.PolePinA[p]))
+                    { z = new Complex(fu.Resistance, 0); return true; }
+                return false;
+            }
+            Elements.ThermalRelay fr = e as Elements.ThermalRelay;
+            if (fr != null)
+            {
+                for (int p = 0; p < fr.PoleCount; p++)
+                    if ((pinA == 2 * p && pinB == 2 * p + 1) || (pinA == 2 * p + 1 && pinB == 2 * p))
+                    { z = new Complex(fr.R, 0); return true; }
+                return false;
+            }
+            Elements.Contactor c = e as Elements.Contactor;
+            if (c != null)
+            {
+                if ((pinA == c.CoilPinA && pinB == c.CoilPinB) || (pinA == c.CoilPinB && pinB == c.CoilPinA))
+                { z = new Complex(c.CoilR, c.CoilX); return true; }
+                return false;
+            }
+            Elements.TimeRelay kt = e as Elements.TimeRelay;
+            if (kt != null)
+            {
+                if ((pinA == Elements.TimeRelay.PinCoilA1 && pinB == Elements.TimeRelay.PinCoilA2) ||
+                    (pinA == Elements.TimeRelay.PinCoilA2 && pinB == Elements.TimeRelay.PinCoilA1))
+                { z = new Complex(kt.CoilR, kt.CoilX); return true; }
+                return false;
+            }
+            Elements.Lamp lamp = e as Elements.Lamp;
+            if (lamp != null) { z = new Complex(lamp.R, 0); return true; }
+            return false;
         }
 
         public bool TryGetParam(string key, out double value)
@@ -160,7 +220,9 @@ namespace CircuitCore.Solver
                     continue;
                 }
                 _stateful[id] = e as IStatefulElement;
-                if (_stateful[id] == null && IsT3StatefulType(e.TypeKey))
+                if (_stateful[id] == null)
+                    // Any element that is not itself stateful is wrapped by the generic
+                    // adapter. New IStatefulElement types need no engine change at all.
                     _stateful[id] = new T3StateAdapter(e);
                 _periodic[id] = e as IPeriodicElectricalElement;
                 _pinNets[id] = new int[e.PinCount];
@@ -225,6 +287,7 @@ namespace CircuitCore.Solver
             RebuildPinNets();
             _ctx.Solution = _solve;
             _ctx.NetVoltage = _solve.NetVoltage;
+            _ctx.Frequency = _mna.Context != null ? _mna.Context.Frequency : 50.0;
             return true;
         }
 

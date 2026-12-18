@@ -26,6 +26,7 @@ namespace CircuitCore.Elements
             LineVoltage = lineVoltage;
             Frequency = 50;
             Rs = rs;
+            Params.SetNumber("Frequency", Frequency);
         }
 
         public double PhaseAmplitude { get { return LineVoltage / Math.Sqrt(3.0); } }
@@ -37,6 +38,16 @@ namespace CircuitCore.Elements
 
         public override bool NeedsAuxCurrent(int pinA, int pinB) { return true; }
         public override int AuxCount() { return 3; }
+        // Each phase is a Thevenin branch Lk -> internal star N* (pin 3): three groups.
+        public override int[][] ConductiveGroups()
+        {
+            return new int[][]
+            {
+                new int[] { 0, 3 }, new int[] { 1, 3 }, new int[] { 2, 3 }
+            };
+        }
+        public override int ReferencePin() { return 3; } // internal star node
+        public override bool IsVoltageSource() { return true; }
 
         public override void Stamp(MnaContext ctx, in SimState[] states)
         {

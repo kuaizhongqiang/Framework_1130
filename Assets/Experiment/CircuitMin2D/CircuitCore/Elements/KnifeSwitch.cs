@@ -38,6 +38,9 @@ namespace CircuitCore.Elements
             return pins;
         }
 
+        // Closed poles are ideal shorts (InternallyJoins); no matrix stamp, no conductive group.
+        public override int[][] ConductiveGroups() { return new int[0][]; }
+
         public override bool InternallyJoins(int pinA, int pinB, in SimState[] states)
         {
             SimState s = ElementState.GetState(states, Id);

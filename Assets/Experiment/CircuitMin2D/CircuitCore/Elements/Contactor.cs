@@ -156,6 +156,12 @@ namespace CircuitCore.Elements
             ctx.StampG(ctx.RowOf(new PinRef(Id, CoilPinA)), ctx.RowOf(new PinRef(Id, CoilPinB)), y);
         }
 
+        // Only the coil carries a matrix stamp; contacts are ideal joins.
+        public override int[][] ConductiveGroups()
+        {
+            return new int[][] { new int[] { CoilPinA, CoilPinB } };
+        }
+
         public override bool InternallyJoins(int pinA, int pinB, in SimState[] states)
         {
             SimState s = ElementState.GetState(states, Id);

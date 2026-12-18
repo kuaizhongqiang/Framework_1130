@@ -9,9 +9,13 @@ namespace CircuitCore.Elements
     // Phasor-domain synthetic model (the simulator is 50 Hz phasor, not time-domain):
     //   On branch current: i = (Vab - Vf) / Ron  =>  G = 1/Ron plus Norton injection G*Vf into pin 0.
     //   Off branch:        i = Vab / Roff
-    // State rule uses the real part of Vab relative to the phasor reference:
-    //   Off -> On  when Re(Vab) >= Vf
-    //   On  -> Off when Re(Vab) <  Vhold  (Vhold <= Vf gives hysteresis so the state loop converges)
+    // State rule uses the MAGNITUDE of Vab, not Re(Vab): a phasor has no instantaneous
+    // value, so deciding conduction on the real part made behaviour depend on the arbitrary
+    // reference phase (0 deg conducted, +/-120 deg did not). Magnitude is phase-invariant.
+    // This is an approximate symmetric AC switch, not a real diode; true diode/rectifier
+    // behaviour requires a separate DC solve and is out of scope (AC only).
+    //   Off -> On  when |Vab| >= Vf
+    //   On  -> Off when |Vab| <  Vhold  (Vhold <= Vf gives hysteresis so the state loop converges)
     // State lives in SimState.StateCode (0/1) so the event-driven state loop drives it.
     public sealed class PiecewiseLinearElement : ElementBase, IStatefulElement
     {
@@ -46,6 +50,8 @@ namespace CircuitCore.Elements
 
         public bool IsOn(in SimState s) { return s.StateCode == 1; }
 
+        public override int[][] ConductiveGroups() { return new int[][] { new int[] { 0, 1 } }; }
+
         public override void Stamp(MnaContext ctx, in SimState[] states)
         {
             SimState st = ElementState.GetState(states, Id);
@@ -71,7 +77,7 @@ namespace CircuitCore.Elements
         public bool EvaluateInstant(ref SimState st, ElementEvalContext ctx, out string reason)
         {
             reason = null;
-            double vr = ctx.VoltageBetween(0, 1).Re;
+            double vr = ctx.VoltageBetween(0, 1).Magnitude;
             if (st.StateCode == 0)
             {
                 if (vr >= Vf)

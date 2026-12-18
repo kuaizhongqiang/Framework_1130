@@ -13,6 +13,8 @@ namespace CircuitCore.Solver
         private readonly Dictionary<PinRef, int> _termIndex;
         private readonly int[] _netToRow;
         public readonly int NodeRows;
+        // AC frequency for reactance computation on this solve (Hz).
+        public readonly double Frequency;
         private int _auxCount;
         public readonly int Capacity;
 
@@ -20,13 +22,15 @@ namespace CircuitCore.Solver
         public ComplexVector Z;
 
         public MnaContext(Netlist net, NetBuildResult topo, Dictionary<PinRef, int> termIndex,
-                          int[] netToRow, int nodeRows, int auxCapacity)
+                          int[] netToRow, int nodeRows, int auxCapacity, double frequencyHz = 0)
         {
             Net = net;
             Topo = topo;
             _termIndex = termIndex;
             _netToRow = netToRow;
             NodeRows = nodeRows;
+            Frequency = frequencyHz > 0 ? frequencyHz
+                      : (net != null && net.Frequency > 0 ? net.Frequency : 50.0);
             _auxCount = 0;
             Capacity = nodeRows + auxCapacity;
             A = new ComplexMatrix(Capacity, Capacity);

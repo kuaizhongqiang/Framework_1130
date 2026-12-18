@@ -25,6 +25,10 @@ namespace CircuitCore.Elements
         public double CoilX;
         public double DelaySec;
         public double ReleaseDelaySec;
+        // Coil pickup/dropout thresholds, same convention as Contactor (ratio of Un).
+        public double Un = 380.0;
+        public double PullRatio = 0.85;
+        public double DropRatio = 0.2;
 
         public TimeRelay(int id, string name, double delaySec = 5, double coilR = 1000, double coilX = 0,
                          double releaseDelaySec = 0)
@@ -47,6 +51,9 @@ namespace CircuitCore.Elements
             Params.SetNumber("R", coilR);
             Params.SetNumber("X", coilX);
             Params.SetNumber("DelaySec", delaySec);
+            Params.SetNumber("Un", Un);
+            Params.SetNumber("PullRatio", PullRatio);
+            Params.SetNumber("DropRatio", DropRatio);
             Params.SetNumber("ReleaseDelaySec", releaseDelaySec);
         }
 
@@ -65,7 +72,22 @@ namespace CircuitCore.Elements
             ctx.StampG(ctx.RowOf(new PinRef(Id, PinCoilA1)), ctx.RowOf(new PinRef(Id, PinCoilA2)), y);
         }
 
+        // Only the A1-A2 coil carries a matrix stamp; contacts are ideal joins.
+        public override int[][] ConductiveGroups()
+        {
+            return new int[][] { new int[] { PinCoilA1, PinCoilA2 } };
+        }
+
         public bool IsActuated(in SimState s) { return s.StateCode == (int)TimeRelayState.Acted; }
+
+        // Coil energised decision with pickup/dropout hysteresis on the voltage ratio.
+        public bool IsEnergized(double coilVoltageMagnitude, in SimState s)
+        {
+            double ratio = Un > 0 ? coilVoltageMagnitude / Un : 0;
+            bool currentlyOn = s.StateCode == (int)TimeRelayState.Timing ||
+                               s.StateCode == (int)TimeRelayState.Acted;
+            return currentlyOn ? ratio >= DropRatio : ratio >= PullRatio;
+        }
 
         public override bool InternallyJoins(int pinA, int pinB, in SimState[] states)
         {

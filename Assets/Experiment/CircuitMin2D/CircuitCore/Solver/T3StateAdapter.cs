@@ -48,7 +48,7 @@ namespace CircuitCore.Solver
                 case "TimeRelay":
                 {
                     var kt = (TimeRelay)_element;
-                    bool energized = ctx.VoltageMagnitude(TimeRelay.PinCoilA1, TimeRelay.PinCoilA2) > 1.0;
+                    bool energized = kt.IsEnergized(ctx.VoltageMagnitude(TimeRelay.PinCoilA1, TimeRelay.PinCoilA2), in st);
                     TransitionResult r = kt.EvaluateInstant(in st, energized);
                     bool changed = r.Next.StateCode != st.StateCode || PolesChanged(st, r.Next);
                     st = r.Next;
@@ -59,9 +59,35 @@ namespace CircuitCore.Solver
                 case "Lamp":
                 {
                     var lamp = (Lamp)_element;
-                    // Lamp brightness depends on current; current is available via ctx solution
-                    // branch recovery only in later integration; use state untouched here.
-                    return false;
+                    TransitionResult r = lamp.EvaluateInstant(in st, ctx.BranchCurrentMagnitude(0, 1));
+                    bool changed = r.Next.StateCode != st.StateCode;
+                    st = r.Next;
+                    if (changed) reason = "lamp-current";
+                    return changed;
+                }
+                case "Fuse":
+                {
+                    var fuse = (Fuse)_element;
+                    double[] mags = new double[fuse.PoleCount];
+                    for (int p = 0; p < fuse.PoleCount; p++)
+                        mags[p] = ctx.BranchCurrentMagnitude(fuse.PolePinA[p], fuse.PolePinB[p]);
+                    TransitionResult r = fuse.EvaluateInstant(in st, mags);
+                    bool changed = r.Next.StateCode != st.StateCode || PolesChanged(st, r.Next);
+                    st = r.Next;
+                    if (changed) reason = "fuse-current";
+                    return changed;
+                }
+                case "Breaker":
+                {
+                    var br = (Breaker)_element;
+                    double[] mags = new double[br.PoleCount];
+                    for (int p = 0; p < br.PoleCount; p++)
+                        mags[p] = ctx.BranchCurrentMagnitude(br.PolePinA[p], br.PolePinB[p]);
+                    TransitionResult r = br.EvaluateInstant(in st, mags);
+                    bool changed = r.Next.StateCode != st.StateCode || PolesChanged(st, r.Next);
+                    st = r.Next;
+                    if (changed) reason = "breaker-current";
+                    return changed;
                 }
                 default:
                     return false; // passive elements / switches change state only via ops
@@ -116,7 +142,7 @@ namespace CircuitCore.Solver
                 {
                     var kt = (TimeRelay)_element;
                     bool energized = ctx != null &&
-                        ctx.VoltageMagnitude(TimeRelay.PinCoilA1, TimeRelay.PinCoilA2) > 1.0;
+                        kt.IsEnergized(ctx.VoltageMagnitude(TimeRelay.PinCoilA1, TimeRelay.PinCoilA2), in st);
                     double remaining = kt.TimeToNextEvent(in st);
                     if (double.IsPositiveInfinity(remaining)) return false;
                     TransitionResult r = kt.Advance(in st, energized, remaining + 1e-9);
@@ -226,9 +252,19 @@ namespace CircuitCore.Solver
             {
                 case "Contactor":
                 case "Relay":
-                    // Aux NC poles are normally closed (state 1) even at rest; "closed" for
-                    // interlock/overlap assertions means the MAIN contacts are actually pulled in.
+                {
+                    // Interlock/overlap must reflect the MAIN contacts actually closed,
+                    // not the coil command: a welded main pole must be detected even if
+                    // the coil is de-energised (INTERLOCK_VIOLATION by contact state).
+                    Contactor c = _element as Contactor;
+                    if (c != null && st.PoleStates != null)
+                    {
+                        for (int i = 0; i < st.PoleStates.Length && i < c.ContactIsMain.Length; i++)
+                            if (c.ContactIsMain[i] && st.PoleStates[i] == 1) return true;
+                        return false; // this contactor has no main poles (e.g. Relay)
+                    }
                     return st.StateCode == (int)CoilState.Energized || st.StateCode == (int)CoilState.Releasing;
+                }
                 case "KnifeSwitch":
                 case "Breaker":
                     if (st.PoleStates != null)

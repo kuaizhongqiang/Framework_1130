@@ -39,12 +39,9 @@ namespace CircuitCore.Solver
             NetBuildResult topo = nb.Build(in states);
             Dictionary<PinRef, int> idx = nb.BuildTerminalIndex(out int termCount);
 
-            // Determine which nets belong to islands that contain a voltage source.
-            bool[] netHasSourcePath = FindSourcedNets(topo, idx);
-
-            // Reference: for each island, choose the lowest net index in that island as ground.
-            // We group nets by connectivity through all element pin pairs (not only ideal joins).
-            int[] netToRow = AssignRows(topo, idx, netHasSourcePath, out int nodeRows);
+            // Build electrical islands from element-declared conductive groups and choose
+            // exactly one reference net per island. No element type is hard-coded here.
+            int[] netToRow = AssignRows(topo, idx, out int nodeRows);
 
             int auxCap = 0;
             for (int id = 0; id < _net.Elements.Length; id++)
@@ -53,7 +50,20 @@ namespace CircuitCore.Solver
                 if (e != null) auxCap += e.AuxCount();
             }
 
-            MnaContext ctx = new MnaContext(_net, topo, idx, netToRow, nodeRows, auxCap);
+            // Derive the AC frequency from the netlist setting, or from any element that
+            // declares one (sources / motors). AC only; no DC/0 Hz island in this scope.
+            double freq = _net != null && _net.Frequency > 0 ? _net.Frequency : 0;
+            if (freq <= 0)
+            {
+                for (int id = 0; id < _net.Elements.Length && freq <= 0; id++)
+                {
+                    ElementBase e = _net.Elements[id];
+                    if (e == null || e.Params == null) continue;
+                    double f;
+                    if (e.Params.TryGetNumber("Frequency", out f) && f > 0) freq = f;
+                }
+            }
+            MnaContext ctx = new MnaContext(_net, topo, idx, netToRow, nodeRows, auxCap, freq);
             _ctx = ctx;
 
             for (int id = 0; id < _net.Elements.Length; id++)
@@ -100,123 +110,90 @@ namespace CircuitCore.Solver
             return res;
         }
 
-        // A net is "active" if any element stamps a branch (impedance/source/coil/winding)
-        // onto one of its terminals, or it carries a voltage-source terminal. Nets that only
-        // touch open switch contacts (e.g. a contactor's unused main poles) have no stamp and
-        // must be clamped to 0V; giving them a node row creates an all-zero matrix row =>
-        // singularity. This is the key correctness fix for multiport elements.
-        private bool[] FindSourcedNets(NetBuildResult topo, Dictionary<PinRef, int> idx)
+        // Builds electrical islands from element-declared ConductiveGroups, then assigns
+        // exactly one reference net per island. Key rules:
+        //  - A group's pins are joined by this element's Stamp; pins in different groups
+        //    (fuse poles, transformer windings, motor windings, source phases) are isolated.
+        //  - Islands are the union of these stamped groups over the already-merged net set.
+        //  - Each island gets exactly ONE reference net (ground). Choosing one reference per
+        //    island — not one per source — is what makes series sources and shared-conductor
+        //    mixed-voltage circuits solve correctly.
+        //  - An island's reference is its lowest net index unless an element in the island
+        //    declares a preferred ReferencePin; that pin's net then becomes the reference.
+        //  - Nets that carry no stamp at all (pure wires / open contacts) get no row and are
+        //    clamped to 0V, avoiding all-zero matrix rows.
+        private int[] AssignRows(NetBuildResult topo, Dictionary<PinRef, int> idx, out int nodeRows)
         {
             int n = topo.NetCount;
-            // Build islands from STAMPED pin pairs only (not all pins of an element):
-            // a multiport's open contacts are not conducting, and an unconnected stamped
-            // branch (floating coil) must form its own source-free island.
             UnionFind uf = new UnionFind(n);
+
+            // Which nets are touched by at least one real stamp (admittance/source/winding).
+            bool[] stamped = new bool[n];
+            // Preferred reference nets declared by voltage sources; resolved after all unions.
+            List<int> preferredRefNets = new List<int>();
+
             for (int id = 0; id < _net.Elements.Length; id++)
             {
                 ElementBase e = _net.Elements[id];
                 if (e == null) continue;
-                int first = -1;
-                for (int p = 0; p < e.PinCount; p++)
+
+                int[][] groups = e.ConductiveGroups();
+                for (int g = 0; g < groups.Length; g++)
                 {
-                    if (!IsStampedPin(e, p)) continue;
+                    int[] pins = groups[g];
+                    int firstNet = -1;
+                    for (int k = 0; k < pins.Length; k++)
+                    {
+                        int t;
+                        if (pins[k] < 0 || pins[k] >= e.PinCount) continue;
+                        if (!idx.TryGetValue(new PinRef(id, pins[k]), out t)) continue;
+                        int net = topo.TermToNet[t];
+                        stamped[net] = true;
+                        if (firstNet < 0) firstNet = net;
+                        else uf.Union(firstNet, net);
+                    }
+                }
+
+                int refPin = e.ReferencePin();
+                if (refPin >= 0 && refPin < e.PinCount)
+                {
                     int t;
-                    if (!idx.TryGetValue(new PinRef(id, p), out t)) continue;
-                    int net = topo.TermToNet[t];
-                    if (first < 0) first = net; else uf.Union(first, net);
+                    if (idx.TryGetValue(new PinRef(id, refPin), out t))
+                    {
+                        int net = topo.TermToNet[t];
+                        if (stamped[net]) preferredRefNets.Add(net);
+                    }
                 }
             }
-            // Mark islands that contain a voltage-source terminal.
-            bool[] islandHasSource = new bool[n];
-            for (int id = 0; id < _net.Elements.Length; id++)
-            {
-                ElementBase e = _net.Elements[id];
-                if (e == null) continue;
-                if (e.TypeKey != "VoltageSource1P" && e.TypeKey != "VoltageSource3P") continue;
-                for (int p = 0; p < e.PinCount; p++)
-                {
-                    int t;
-                    if (!idx.TryGetValue(new PinRef(id, p), out t)) continue;
-                    islandHasSource[uf.Find(topo.TermToNet[t])] = true;
-                }
-            }
-            bool[] result = new bool[n];
-            for (int net = 0; net < n; net++) result[net] = islandHasSource[uf.Find(net)];
-            return result;
-        }
 
-        // Which terminals of an element carry a matrix stamp (admittance / source / winding).
-        // Open switching poles carry no stamp (they are handled by topology union when closed).
-        private static bool IsStampedPin(ElementBase e, int pin)
-        {
-            switch (e.TypeKey)
+            // Resolve each island's reference net AFTER all unions: a preferred source pin
+            // whose island root changed during union must still be honoured.
+            int[] refNetOfRoot = new int[n];
+            for (int i = 0; i < n; i++) refNetOfRoot[i] = -1;
+            for (int i = 0; i < preferredRefNets.Count; i++)
             {
-                case "KnifeSwitch":
-                case "Breaker":
-                case "PushButton":
-                case "LimitSwitch":
-                case "Line":
-                case "Junction":
-                    return false; // ideal contacts / wires: no matrix stamp
-                case "Contactor":
-                case "Relay":
-                {
-                    // Test doubles may reuse a TypeKey without being a concrete Contactor.
-                    var c = e as Elements.Contactor;
-                    if (c != null) return pin == c.CoilPinA || pin == c.CoilPinB; // coil stamped
-                    return pin < 2; // conservative fallback for stand-ins
-                }
-                case "TimeRelay":
-                    return pin == 0 || pin == 1; // coil A1-A2; delayed contacts are ideal
-                case "ThermalRelay":
-                {
-                    var fr = e as Elements.ThermalRelay;
-                    if (fr != null) return pin < fr.PoleCount * 2; // thermal stamped; NC ideal
-                    return true;
-                }
-                default:
-                    return true; // resistors, impedances, sources, motor, transformer, lamp, etc.
+                int net = preferredRefNets[i];
+                int root = uf.Find(net);
+                if (refNetOfRoot[root] < 0) refNetOfRoot[root] = net;
             }
-        }
-
-        // Assign node rows; nets in no-source islands are clamped to ground (-1).
-        // The reference node of each sourced island is chosen at a VOLTAGE SOURCE terminal,
-        // never at an arbitrary low-index net: a multiport element (contactor/motor) has
-        // internal pin pairs that are NOT conducting, so grouping "all pins of an element"
-        // can falsely merge the source's two terminals and make the chosen ground sit on a
-        // source terminal, yielding a singular matrix. Anchoring ground at a source terminal
-        // is always safe (a Thevenin branch to ground is well-defined).
-        private int[] AssignRows(NetBuildResult topo, Dictionary<PinRef, int> idx, bool[] sourced, out int nodeRows)
-        {
-            // reference net per source id, later mapped to the island it belongs to
-            var sourceRefNets = new List<int>();
-            for (int id = 0; id < _net.Elements.Length; id++)
+            for (int net = 0; net < n; net++)
             {
-                ElementBase e = _net.Elements[id];
-                if (e == null) continue;
-                int refPin = -1;
-                if (e.TypeKey == "VoltageSource1P") refPin = 1;     // negative terminal
-                else if (e.TypeKey == "VoltageSource3P") refPin = 3; // internal star node
-                if (refPin < 0 || refPin >= e.PinCount) continue;
-                int t;
-                if (!idx.TryGetValue(new PinRef(id, refPin), out t)) continue;
-                sourceRefNets.Add(topo.TermToNet[t]);
+                if (!stamped[net]) continue;
+                int root = uf.Find(net);
+                if (refNetOfRoot[root] < 0) refNetOfRoot[root] = net; // lowest stamped net
             }
 
-            // A net is grounded if it is a source reference net, or (legacy fallback) the
-            // lowest sourced net of an island that has no explicit source reference net.
-            var grounded = new bool[topo.NetCount];
-            for (int i = 0; i < sourceRefNets.Count; i++)
+            bool[] grounded = new bool[n];
+            for (int i = 0; i < n; i++)
             {
-                int net = sourceRefNets[i];
-                if (net >= 0 && net < grounded.Length) grounded[net] = true;
+                if (refNetOfRoot[i] >= 0) grounded[refNetOfRoot[i]] = true; // the chosen net
             }
 
-            int[] netToRow = new int[topo.NetCount];
+            int[] netToRow = new int[n];
             nodeRows = 0;
-            for (int net = 0; net < topo.NetCount; net++)
+            for (int net = 0; net < n; net++)
             {
-                if (!sourced[net]) { netToRow[net] = -1; continue; } // no-source island -> 0V
+                if (!stamped[net]) { netToRow[net] = -1; continue; }
                 if (grounded[net]) netToRow[net] = -1;
                 else netToRow[net] = nodeRows++;
             }
