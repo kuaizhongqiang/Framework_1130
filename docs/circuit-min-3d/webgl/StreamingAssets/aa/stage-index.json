@@ -1,0 +1,14 @@
+{
+  "schema": "circuit.stage-index.v1",
+  "entries": [
+    {"address": "circuit3d/g", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "G"},
+    {"address": "circuit3d/qs", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "QS"},
+    {"address": "circuit3d/qf", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "QF"},
+    {"address": "circuit3d/km", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "KM"},
+    {"address": "circuit3d/kt", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "KT"},
+    {"address": "circuit3d/fr", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "FR"},
+    {"address": "circuit3d/fu", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "FU"},
+    {"address": "circuit3d/sb", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "SB"},
+    {"address": "circuit3d/m", "bundle": "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/circuit3d_assets_all_2cc0bed22f91528dfe90bce6c574cd6c.bundle", "asset": "M"}
+  ]
+}

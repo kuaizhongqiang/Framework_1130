@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Circuit3D WebGL Probe</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0a0c11;
+        color: #e6edf5;
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      #probe-canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      #probe-status {
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        margin: 0;
+        padding: 6px 10px;
+        background: rgba(10, 12, 17, 0.78);
+        border: 1px solid #2b3442;
+        border-radius: 6px;
+        font: 12px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+        white-space: pre;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="probe-canvas"></canvas>
+    <pre id="probe-status">loading circuit3d ...</pre>
+    <script type="module">
+      import { startCircuit3dProbe } from '/src/unity/circuit3d-probe.ts';
+
+      const canvas = document.getElementById('probe-canvas');
+      const status = document.getElementById('probe-status');
+      const wantBundle = new URLSearchParams(location.search).get('probe') === 'bundle';
+      const show = (text) => {
+        status.textContent = text;
+      };
+
+      try {
+        const loaded = await startCircuit3dProbe(canvas);
+        show('buildStamp=' + loaded.buildStamp + '\nwaiting for probe ...');
+        const page = window.__circuit3dPage;
+        await page.waitForProbe(120000);
+        if (wantBundle) {
+          const bundle = await page.waitForBundle(60000);
+          show('buildStamp=' + loaded.buildStamp + '\nbundle=' + bundle);
+        } else {
+          show('buildStamp=' + loaded.buildStamp + '\nprobe ready');
+        }
+      } catch (error) {
+        show('error: ' + (error && error.message ? error.message : String(error)));
+      }
+    </script>
+  </body>
+</html>

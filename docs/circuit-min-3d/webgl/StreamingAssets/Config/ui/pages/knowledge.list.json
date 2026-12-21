@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "knowledge.list",
+  "kind": "knowledge",
+  "layout": "doc",
+  "titleKey": "page.knowledge.title",
+  "subtitleKey": "page.knowledge.subtitle",
+  "blocks": [
+    {
+      "id": "blk.hdr",
+      "type": "page-header",
+      "props": {
+        "titleKey": "page.knowledge.title",
+        "subtitleKey": "page.knowledge.subtitle",
+        "back": "menu"
+      }
+    },
+    {
+      "id": "blk.tree",
+      "type": "tree",
+      "props": { "clipId": "demo.knowledge", "itemKeys": ["kb.intro", "kb.tools", "kb.safety"] }
+    },
+    {
+      "id": "blk.gal",
+      "type": "gallery",
+      "props": { "clipId": "demo.knowledge", "imageIds": ["kb.img1", "kb.img2"] }
+    }
+  ]
+}

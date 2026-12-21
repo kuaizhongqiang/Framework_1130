@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "clips": [
+    { "id": "demo.info", "name": "模型展示", "order": 10, "enabled": true },
+    { "id": "crane", "name": "步骤演示", "order": 20, "enabled": true },
+    { "id": "demo.knowledge", "name": "知识阅读", "order": 30, "enabled": true }
+  ]
+}

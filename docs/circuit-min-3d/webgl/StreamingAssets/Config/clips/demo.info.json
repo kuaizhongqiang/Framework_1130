@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "demo.info",
+  "name": "模型展示",
+  "datas": [
+    { "id": "demo.info.d1", "assetsType": "Default", "assetsPath": "model.fuzi" },
+    { "id": "demo.info.d2", "assetsType": "Default", "assetsPath": "model.liandao" },
+    { "id": "demo.info.d3", "assetsType": "Default", "assetsPath": "model.shizhinongju" }
+  ],
+  "tasks": [
+    {
+      "taskType": "info",
+      "data": { "assetIds": ["model.fuzi", "model.liandao", "model.shizhinongju"] }
+    }
+  ]
+}

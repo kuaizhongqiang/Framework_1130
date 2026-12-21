@@ -1,6 +1,6 @@
 // Unity WebGL loader. Absent product is a normal state (absent), never a red screen:
 // build-info 404 -> absent, slow init -> timeout, factory missing -> error.
-import { UNITY_DIR, UNITY_STREAMING_ROOT, resolveUrl, siteBase } from '../data/base';
+import { UNITY_DIR, resolveUrl, siteBase, unityDirOf, unityStreamingRootOf } from '../data/base';
 import { BUILD_INFO_FILE, parseBuildInfo, type BuildInfo } from './buildInfo';
 
 export type UnityLoadFailure = 'absent' | 'timeout' | 'error';
@@ -54,8 +54,8 @@ function withTimeout<T>(task: Promise<T>, ms: number, url: string): Promise<T> {
   });
 }
 
-async function readBuildInfo(base: string, fallbackName: string): Promise<BuildInfo> {
-  const url = resolveUrl(base, `${UNITY_DIR}/${BUILD_INFO_FILE}`);
+async function readBuildInfo(base: string, fallbackName: string, unityDir: string = UNITY_DIR): Promise<BuildInfo> {
+  const url = resolveUrl(base, `${unityDir}/${BUILD_INFO_FILE}`);
   let response: Response;
   try {
     response = await fetch(url, { cache: 'no-cache', headers: { Accept: 'application/json' } });
@@ -98,9 +98,10 @@ export async function loadUnity(options: LoadOptions): Promise<LoadedUnity> {
   const key = options.key ?? DEFAULT_KEY;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const base = siteBase();
-  const info = await readBuildInfo(base, key);
+  const unityDir = unityDirOf(key);
+  const info = await readBuildInfo(base, key, unityDir);
 
-  const dir = `${UNITY_DIR}/${info.buildPath}`;
+  const dir = `${unityDir}/${info.buildPath}`;
   const stamp = info.buildStamp ? `?v=${encodeURIComponent(info.buildStamp)}` : '';
   const loaderUrl = resolveUrl(base, `${dir}/${info.name}.loader.js`) + stamp;
 
@@ -119,7 +120,7 @@ export async function loadUnity(options: LoadOptions): Promise<LoadedUnity> {
     dataUrl: resolveUrl(base, `${dir}/${info.name}.data`) + stamp,
     frameworkUrl: resolveUrl(base, `${dir}/${info.name}.framework.js`) + stamp,
     codeUrl: resolveUrl(base, `${dir}/${info.name}.wasm`) + stamp,
-    streamingAssetsUrl: resolveUrl(base, UNITY_STREAMING_ROOT),
+    streamingAssetsUrl: resolveUrl(base, unityStreamingRootOf(key)),
     companyName: 'Framework_1130',
     productName: 'Framework_1130',
     productVersion: info.buildStamp || '0.0.0',

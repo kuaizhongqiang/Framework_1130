@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "153b183e867abed6",
+  "files": [
+    {
+      "path": "catalog.json",
+      "bytes": 286,
+      "sha256": "d042459c000b8e1db8ae4b1fbe0fc7afedcf43ed18f2a47b2edb89eaef0424e4"
+    },
+    {
+      "path": "clips/crane.json",
+      "bytes": 304,
+      "sha256": "892012fb1ed0d0b503a9e9b9be1d1c25fee360a8e2c1b5ff739ae82ad9896e00"
+    },
+    {
+      "path": "clips/demo.info.json",
+      "bytes": 489,
+      "sha256": "4aa5931171276ce1cf3a1b66f18a60c589a9c1fc0d43fdf8f69dd586262f1722"
+    },
+    {
+      "path": "clips/demo.knowledge.json",
+      "bytes": 195,
+      "sha256": "1bc6e3c3246d7be0c72810d0964a386cca30a40a6d80e867d5f302c5f01cd77f"
+    },
+    {
+      "path": "content/crane.json",
+      "bytes": 3108,
+      "sha256": "6634e031063f42a5df1e5ecad078eb647c5fcc62661371539cad63e3d3f2d2ed"
+    },
+    {
+      "path": "content/demo.info.json",
+      "bytes": 1160,
+      "sha256": "07640f4ec34531fa5e138d12daa4d3cc4b2318af9f5ea2987df09c3a14157581"
+    },
+    {
+      "path": "content/demo.knowledge.json",
+      "bytes": 1067,
+      "sha256": "979b6d9a6c0add1c7ef3207a78fba9cdfe0c14b5a6738334a5e02b92a01f2b46"
+    },
+    {
+      "path": "i18n/zh-CN.json",
+      "bytes": 2958,
+      "sha256": "67c23aa9c2df46f375a71b7e84bfa30a9b6d67ee564dfe09e3ca6196e4847d7c"
+    },
+    {
+      "path": "task-types.json",
+      "bytes": 682,
+      "sha256": "6fa868c249e8b2f9cce75277bbd883f3eb4d2bfa68324b34c1d62c160955c3ce"
+    },
+    {
+      "path": "ui/app.json",
+      "bytes": 889,
+      "sha256": "0d3d939a206002ced0305ca0b8f3ec7696d1fbe21fe6bfc23566757ca6081033"
+    },
+    {
+      "path": "ui/pages/info.models.json",
+      "bytes": 1166,
+      "sha256": "55af10679c31d2ca03c12716143cc0bc6ff6ff01b924afe7e0377d5adb0de788"
+    },
+    {
+      "path": "ui/pages/knowledge.article.json",
+      "bytes": 859,
+      "sha256": "23b66bf37064c33d2c4d0c25096b2f723d9784b60fc2eb28239bddcd065d40cf"
+    },
+    {
+      "path": "ui/pages/knowledge.list.json",
+      "bytes": 699,
+      "sha256": "53efd206ad3151f4cd834366a274eb504e80c3bf2145194199b439262f8f41f0"
+    },
+    {
+      "path": "ui/pages/loading.json",
+      "bytes": 681,
+      "sha256": "e775bb56337148b2fcf2363e7297ed86d6f431cced97ecb49352c83977fc635e"
+    },
+    {
+      "path": "ui/pages/menu.json",
+      "bytes": 1351,
+      "sha256": "61898237823bdf9560dc045f4815ce8d777125d0434eefc9d9bf35c15e919014"
+    },
+    {
+      "path": "ui/pages/start.json",
+      "bytes": 2193,
+      "sha256": "e17374ee57c7e7947ce58ec5ca0e042523c4f0a27ba3a8e048feebfedae20d5f"
+    },
+    {
+      "path": "ui/pages/training.crane.json",
+      "bytes": 921,
+      "sha256": "18d17258ab2e7e403edf4f9497b6979c65196793a3d23e919b8f474a9f9b7d50"
+    },
+    {
+      "path": "ui/pages/welcome.json",
+      "bytes": 834,
+      "sha256": "efb3679ff78b0139c1303815376ae90e14eeae8235d750223592d406279e24de"
+    }
+  ]
+}

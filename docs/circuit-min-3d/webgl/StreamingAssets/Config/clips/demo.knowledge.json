@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "demo.knowledge",
+  "name": "知识阅读",
+  "datas": [],
+  "tasks": [
+    {
+      "taskType": "knowledge",
+      "data": { "articleIds": ["kb.lv"] }
+    }
+  ]
+}

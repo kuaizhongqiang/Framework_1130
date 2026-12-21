@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "loading",
+  "kind": "loading",
+  "layout": "center",
+  "titleKey": "page.loading.title",
+  "blocks": [
+    {
+      "id": "blk.prog",
+      "type": "progress-steps",
+      "props": { "steps": ["data", "ui"] }
+    },
+    {
+      "id": "blk.err",
+      "type": "error-panel",
+      "when": { "status": ["failed"] },
+      "props": { "codeFrom": "session.reason" }
+    },
+    {
+      "id": "blk.back",
+      "type": "action-row",
+      "props": {
+        "actions": [
+          { "id": "menu", "labelKey": "action.backToMenu", "nav": "menu" },
+          { "id": "cover", "labelKey": "action.backToCover", "nav": "start" }
+        ]
+      }
+    }
+  ]
+}
