@@ -108,6 +108,8 @@ namespace Framework.Cli
         {
             while (true)
             {
+                // 3D 事件每 0.5s drain 一次；无 CLI 订阅时 PublishEvent 静默丢弃（不阻塞仿真）。
+                Circuit3dSnapshotAdapter.PumpEvents();
                 EnsureTransport();
                 if (transport == null)
                 {
@@ -164,7 +166,7 @@ namespace Framework.Cli
 
         System.Collections.IEnumerator PushState()
         {
-            string body = "{\"instanceId\":" + CliJson.Quote(instanceId) + ",\"state\":" + SnapshotJson(CliSnapshotRegistry.Capture()) + "}";
+            string body = "{\"instanceId\":" + CliJson.Quote(instanceId) + ",\"state\":" + CliSnapshotJson.Serialize(CliSnapshotRegistry.Capture()) + "}";
             bool ok = false;
             yield return transport.Post("/v1/state", body, result => ok = result.Ok);
             if (!ok) registered = false;
@@ -195,16 +197,6 @@ namespace Framework.Cli
             }
         }
 
-        static string SnapshotJson(CliSnapshot snapshot)
-        {
-            return "{\"phase\":" + CliJson.Quote(snapshot.Phase)
-                   + ",\"playing\":" + (snapshot.Playing ? "true" : "false")
-                   + ",\"clipId\":" + CliJson.Quote(snapshot.ClipId)
-                   + ",\"taskType\":" + CliJson.Quote(snapshot.TaskType)
-                   + ",\"stepId\":" + CliJson.Quote(snapshot.StepId)
-                   + ",\"bridge\":" + (string.IsNullOrEmpty(snapshot.BridgeStatsJson) ? "null" : snapshot.BridgeStatsJson)
-                   + "}";
-        }
     }
 
     /// <summary>主线程投递：PublishEvent 可能由非主线程调用，协程必须在主线程启动。</summary>

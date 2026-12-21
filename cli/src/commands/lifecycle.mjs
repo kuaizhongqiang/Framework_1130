@@ -101,6 +101,7 @@ export function usage() {
       '  cli send <type> [json] [--no-wait]',
       '  cli step next [stepId] | step jump <stepId>',
       '  cli task start <clipId>',
+      '  cli circuit3d operate <elementId> <opKind>',
       '  cli logs [--since N] [--level all|info|warn|error]',
       '  cli events [--since N] [--follow]',
       '  cli scenario run <file.json> [--record out.jsonl]',

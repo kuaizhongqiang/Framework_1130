@@ -187,6 +187,8 @@ function tsType(raw, namedTypes) {
     case 'number':
     case 'float':
       return { type: 'number', optional };
+    case 'unknown':
+      return { type: 'unknown', optional };
     default:
       break;
   }

@@ -76,7 +76,7 @@ CLI 通道复用同一词表：`contracts/bridge.json` 每条消息带 `channel`
 | `boot.ready` | Unity → web | 事实 | 无 | 遮罩不解除，必要条件 |
 | `data.loaded` | Unity → web | 事实 | `{schemaVersion, dataVersion, source, files[{path, sha256}]}` | 无法运行期证明一致（G2-11） |
 | `state.query` | web → Unity | 查询 | 无 | 无快照 |
-| `state.snapshot` | Unity → web | 事实 | `{phase, clipId?, taskType?, stepId?, bridge: stats}` | 页面状态滞后，含桥统计 |
+| `state.snapshot` | Unity → web | 事实 | `{phase, clipId?, taskType?, stepId?, bridge: stats, circuit3d?: snapshot}` | 页面状态滞后，含桥统计与 3D 投影 |
 | `task.request` | Unity → web | 申请 | `{clipId, source}` | 3D 内点选无反应；决策权在页面 |
 | `task.start` | web → Unity | 命令（带 `id`） | `{clipId}` | 任务不启动；以 `command.result` 回执 |
 | `task.entered` / `task.completed` | Unity → web | 事实 | `{clipId, taskType}` | 页面状态滞后；由 EventBus 事件映射导出 |
@@ -99,10 +99,17 @@ CLI 通道复用同一词表：`contracts/bridge.json` 每条消息带 `channel`
 | `command.result` | Unity → web | 回执 | `{id, ok, code, message}` | 无 `id` 的命令不回执，避免孤儿消息 |
 | `loading.start` / `loading.end` | Unity → web | 事实 | `{reason}` | 失败路径也必须发 `end`，不卡遮罩 |
 | `error.report` | Unity → web | 事实 | `{code, message, severity}` | Fatal / Degrade 事件出口 |
+| `circuit3d.operate` | cli → Unity | 命令（带 `id`） | `{id, opKind}` | 3D 元件操作不生效；`command.result` 回 `ok` / `bad_param` / `unknown_element` / `unsupported_operation` / `not_ready` |
+| `circuit3d.element.added` / `circuit3d.element.removed` | Unity → cli | 事实 | `{id, typeKey}` / `{id}` | 3D 拓扑变化不可观测 |
+| `circuit3d.wire.added` / `circuit3d.wire.removed` | Unity → cli | 事实 | `{id, from:{id,pin}, to:{id,pin}}` / `{id}` | 3D 连线变化不可观测 |
+| `circuit3d.element.operated` | Unity → cli | 事实 | `{id, opKind}` | 3D 操作生效不可观测 |
+| `circuit3d.diagnosis.changed` | Unity → cli | 事实 | `{added[], removed[]}` | 3D 诊断变化不可观测（按 code + 关联身份去重，仅变化时发） |
 
 > 2026-12-07 新增的 14 条（`chain.*` / `process.enter` / `hud.*` / `interact.*` / `quiz.*` / `step.jump` / `process.jump`）由步骤系统落地引入：
 > 上行由 `Commen/Bridge/StepBridgeMapper.cs` 从 EventBus 映射，下行注册在同一处；`hud.panel.confirm` / `quiz.submit` / `interact.drop` 的 `channel` 是 `web`（页面专属），
 > `step.jump` / `process.jump` 是 `both`（CLI 也有 handler）。本期无 web 页面，上行只落 `Logs/bridge-<date>.jsonl` 并发一条结构化日志。
+>
+> 2026-12-21 新增的 7 条 3D 电路消息（`circuit3d.operate` + 6 条 `circuit3d.*` 事件）`channel` 为 `cli`（CLI 不支持 WebGL，Q-CLI-05）；载荷类型 `Circuit3dSnapshot` 及其子类型登记在 `contracts/bridge.json` 的 `types`，由 `gen.mjs` 生成到 `web/contracts/index.ts` 与 `CliGen.cs`。`Circuit3dSnapshot` 由 `CircuitView3D.Circuit3DSnapshotBuilder` 单一投影并同步进 `state.snapshot.circuit3d?`（`cli.md` §8）。
 
 ## 7 契约源与代码生成（G3-04）
 

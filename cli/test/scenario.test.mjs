@@ -144,3 +144,61 @@ test('scenario with a bad file exits 2', async () => {
     await service.stop();
   }
 });
+
+test('assert paths support array indexes and nested circuit3d snapshot fields', async () => {
+  const { service, port, baseUrl } = await startService();
+  const state = { running: true, cursor: 0 };
+  const loop = async () => {
+    while (state.running) {
+      try {
+        const response = await fetch(`${baseUrl}/v1/commands?since=${state.cursor}&instance=ed1`, {
+          headers: { 'X-Cli-Token': TOKEN },
+        });
+        state.cursor = Number(response.headers.get('x-cursor') ?? state.cursor);
+        for (const command of decodeNdjson(await response.text())) {
+          if (command.type === 'state.query') {
+            await post(baseUrl, '/v1/result', {
+              id: command.id,
+              ok: true,
+              code: 'ok',
+              message: '',
+              data: {
+                phase: 'idle',
+                playing: true,
+                circuit3d: {
+                  elements: [
+                    { id: 1, stateText: 'Open' },
+                    { id: 11, stateText: 'Running' },
+                  ],
+                  wires: [{ id: 100000 }, { id: 100001 }],
+                },
+              },
+            });
+          } else if (command.type === 'circuit3d.operate') {
+            await post(baseUrl, '/v1/result', { id: command.id, ok: true, code: 'ok', message: '' });
+          }
+        }
+      } catch {
+        // shutting down
+      }
+      await sleep(20);
+    }
+  };
+  loop();
+  const client = new CliClient({ port, token: TOKEN });
+  try {
+    await post(baseUrl, '/v1/instance', { instanceId: 'ed1', kind: 'editor', projectPath: 'F:/P' });
+    const okScript = writeScript([
+      { assert: { path: 'circuit3d.wires.length', equals: 2, source: 'state' } },
+      { assert: { path: 'circuit3d.elements[1].stateText', equals: 'Running', source: 'state' } },
+      { send: 'circuit3d.operate', payload: { id: 1, opKind: 'SwitchClose' }, expectCode: 'ok', timeoutMs: 3000 },
+    ]);
+    assert.equal(await run(client, { json: true, instance: '', timeoutMs: 3000 }, [okScript.file]), EXIT.ok);
+
+    const badScript = writeScript([{ assert: { path: 'circuit3d.elements[1].stateText', equals: 'Stopped', source: 'state' } }]);
+    assert.equal(await run(client, { json: true, instance: '', timeoutMs: 3000 }, [badScript.file]), EXIT.assertion);
+  } finally {
+    state.running = false;
+    await service.stop();
+  }
+});

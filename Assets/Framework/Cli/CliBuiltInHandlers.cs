@@ -22,6 +22,7 @@ namespace Framework.Cli
             RegisterIfMissing(new StepJumpHandler());
             RegisterIfMissing(new ProcessJumpHandler());
             RegisterIfMissing(new TaskStartHandler());
+            RegisterIfMissing(new Circuit3dOperateHandler());
         }
 
         static void RegisterIfMissing(ICliCommandHandler handler)
@@ -42,17 +43,7 @@ namespace Framework.Cli
 
         public CliReply Handle(CliCommand command)
         {
-            CliSnapshot snapshot = CliSnapshotRegistry.Capture();
-            var builder = new StringBuilder();
-            builder.Append('{');
-            builder.Append("\"phase\":").Append(CliJson.Quote(snapshot.Phase));
-            builder.Append(",\"playing\":").Append(snapshot.Playing ? "true" : "false");
-            builder.Append(",\"clipId\":").Append(CliJson.Quote(snapshot.ClipId));
-            builder.Append(",\"taskType\":").Append(CliJson.Quote(snapshot.TaskType));
-            builder.Append(",\"stepId\":").Append(CliJson.Quote(snapshot.StepId));
-            builder.Append(",\"bridge\":").Append(string.IsNullOrEmpty(snapshot.BridgeStatsJson) ? "null" : snapshot.BridgeStatsJson);
-            builder.Append('}');
-            return CliReply.Success(builder.ToString());
+            return CliReply.Success(CliSnapshotJson.Serialize(CliSnapshotRegistry.Capture()));
         }
     }
 
