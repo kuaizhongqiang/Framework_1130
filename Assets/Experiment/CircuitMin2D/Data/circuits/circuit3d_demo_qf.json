@@ -1,0 +1,509 @@
+{
+  "schema": "circuit.netlist.v1",
+  "elements": [
+    {
+      "id": 0,
+      "name": "G",
+      "type": "VoltageSource3P",
+      "params": {
+        "LineVoltage": 380,
+        "Frequency": 50,
+        "Rs": 0.1
+      }
+    },
+    {
+      "id": 1,
+      "name": "QS",
+      "type": "KnifeSwitch",
+      "params": {
+        "poles": 3
+      }
+    },
+    {
+      "id": 2,
+      "name": "FU1",
+      "type": "Fuse",
+      "params": {
+        "poles": 3,
+        "Resistance": 0.001,
+        "I2tLimit": 100000
+      }
+    },
+    {
+      "id": 3,
+      "name": "FU2",
+      "type": "Fuse",
+      "params": {
+        "poles": 2,
+        "Resistance": 0.001,
+        "I2tLimit": 10000
+      }
+    },
+    {
+      "id": 4,
+      "name": "KM1",
+      "type": "Contactor",
+      "params": {
+        "mainPoles": 3,
+        "auxNo": 1,
+        "auxNc": 0,
+        "CoilR": 1000,
+        "CoilX": 0,
+        "Un": 380,
+        "PullTimeMs": 20,
+        "ReleaseTimeMs": 20
+      }
+    },
+    {
+      "id": 5,
+      "name": "KM2",
+      "type": "Contactor",
+      "params": {
+        "mainPoles": 3,
+        "auxNo": 0,
+        "auxNc": 1,
+        "CoilR": 1000,
+        "CoilX": 0,
+        "Un": 380,
+        "PullTimeMs": 20,
+        "ReleaseTimeMs": 20
+      }
+    },
+    {
+      "id": 6,
+      "name": "KM3",
+      "type": "Contactor",
+      "params": {
+        "mainPoles": 3,
+        "auxNo": 1,
+        "auxNc": 1,
+        "CoilR": 1000,
+        "CoilX": 0,
+        "Un": 380,
+        "PullTimeMs": 20,
+        "ReleaseTimeMs": 20
+      }
+    },
+    {
+      "id": 7,
+      "name": "KT",
+      "type": "TimeRelay",
+      "params": {
+        "DelaySec": 5,
+        "CoilR": 1000,
+        "CoilX": 0,
+        "ReleaseDelaySec": 0
+      }
+    },
+    {
+      "id": 8,
+      "name": "FR",
+      "type": "ThermalRelay",
+      "params": {
+        "poles": 3,
+        "SettingCurrent": 10,
+        "TauCool": 120
+      }
+    },
+    {
+      "id": 9,
+      "name": "SB1",
+      "type": "PushButton",
+      "params": {
+        "normallyOpen": false
+      }
+    },
+    {
+      "id": 10,
+      "name": "SB2",
+      "type": "PushButton",
+      "params": {
+        "normallyOpen": true
+      }
+    },
+    {
+      "id": 11,
+      "name": "M",
+      "type": "InductionMotor",
+      "params": {
+        "RatedPower": 4000,
+        "RatedVoltage": 380,
+        "RatedCurrent": 8,
+        "CosPhi": 0.8,
+        "Efficiency": 0.85,
+        "RatedSpeed": 1440,
+        "LoadTorque": 12
+      }
+    },
+    {
+      "id": 12,
+      "name": "QF",
+      "type": "Breaker",
+      "params": {
+        "poles": 3
+      }
+    }
+  ],
+  "lines": [
+    {
+      "id": 100,
+      "a": "G:L1",
+      "b": "QF:1",
+      "wireLabel": ""
+    },
+    {
+      "id": 101,
+      "a": "G:L2",
+      "b": "QF:3",
+      "wireLabel": ""
+    },
+    {
+      "id": 102,
+      "a": "G:L3",
+      "b": "QF:5",
+      "wireLabel": ""
+    },
+    {
+      "id": 110,
+      "a": "QS:2",
+      "b": "FU1:1",
+      "wireLabel": "U1"
+    },
+    {
+      "id": 111,
+      "a": "QS:4",
+      "b": "FU1:3",
+      "wireLabel": "V1"
+    },
+    {
+      "id": 112,
+      "a": "QS:6",
+      "b": "FU1:5",
+      "wireLabel": "W1"
+    },
+    {
+      "id": 120,
+      "a": "FU1:2",
+      "b": "KM1:1",
+      "wireLabel": "U11"
+    },
+    {
+      "id": 121,
+      "a": "FU1:4",
+      "b": "KM1:3",
+      "wireLabel": "V11"
+    },
+    {
+      "id": 122,
+      "a": "FU1:6",
+      "b": "KM1:5",
+      "wireLabel": "W11"
+    },
+    {
+      "id": 130,
+      "a": "KM1:2",
+      "b": "FR:1",
+      "wireLabel": "U12"
+    },
+    {
+      "id": 131,
+      "a": "KM1:4",
+      "b": "FR:3",
+      "wireLabel": "V12"
+    },
+    {
+      "id": 132,
+      "a": "KM1:6",
+      "b": "FR:5",
+      "wireLabel": "W12"
+    },
+    {
+      "id": 140,
+      "a": "FR:2",
+      "b": "M:U1",
+      "wireLabel": "U1"
+    },
+    {
+      "id": 141,
+      "a": "FR:4",
+      "b": "M:V1",
+      "wireLabel": "V1"
+    },
+    {
+      "id": 142,
+      "a": "FR:6",
+      "b": "M:W1",
+      "wireLabel": "W1"
+    },
+    {
+      "id": 150,
+      "a": "M:W2",
+      "b": "KM2:1",
+      "wireLabel": ""
+    },
+    {
+      "id": 151,
+      "a": "M:U2",
+      "b": "KM2:3",
+      "wireLabel": ""
+    },
+    {
+      "id": 152,
+      "a": "M:V2",
+      "b": "KM2:5",
+      "wireLabel": ""
+    },
+    {
+      "id": 160,
+      "a": "KM2:2",
+      "b": "KM2:4",
+      "wireLabel": "STAR-1"
+    },
+    {
+      "id": 161,
+      "a": "KM2:4",
+      "b": "KM2:6",
+      "wireLabel": "STAR-2"
+    },
+    {
+      "id": 170,
+      "a": "M:W2",
+      "b": "KM3:2",
+      "wireLabel": ""
+    },
+    {
+      "id": 171,
+      "a": "M:U2",
+      "b": "KM3:4",
+      "wireLabel": ""
+    },
+    {
+      "id": 172,
+      "a": "M:V2",
+      "b": "KM3:6",
+      "wireLabel": ""
+    },
+    {
+      "id": 180,
+      "a": "KM3:1",
+      "b": "FR:2",
+      "wireLabel": ""
+    },
+    {
+      "id": 181,
+      "a": "KM3:3",
+      "b": "FR:4",
+      "wireLabel": ""
+    },
+    {
+      "id": 182,
+      "a": "KM3:5",
+      "b": "FR:6",
+      "wireLabel": ""
+    },
+    {
+      "id": 200,
+      "a": "FU1:2",
+      "b": "FU2:1",
+      "wireLabel": "L1-CTRL"
+    },
+    {
+      "id": 201,
+      "a": "FU1:4",
+      "b": "FU2:3",
+      "wireLabel": "L2-CTRL"
+    },
+    {
+      "id": 210,
+      "a": "FU2:2",
+      "b": "FR:95",
+      "wireLabel": "1"
+    },
+    {
+      "id": 211,
+      "a": "FR:96",
+      "b": "SB1:1",
+      "wireLabel": "2"
+    },
+    {
+      "id": 212,
+      "a": "SB1:2",
+      "b": "SB2:1",
+      "wireLabel": "3"
+    },
+    {
+      "id": 213,
+      "a": "SB1:2",
+      "b": "KM1:13",
+      "wireLabel": "3"
+    },
+    {
+      "id": 214,
+      "a": "SB2:2",
+      "b": "KM1:A1",
+      "wireLabel": "4"
+    },
+    {
+      "id": 215,
+      "a": "SB2:2",
+      "b": "KM1:14",
+      "wireLabel": "4"
+    },
+    {
+      "id": 216,
+      "a": "SB2:2",
+      "b": "KM3:21",
+      "wireLabel": "4"
+    },
+    {
+      "id": 217,
+      "a": "SB2:2",
+      "b": "KM2:21",
+      "wireLabel": "4"
+    },
+    {
+      "id": 220,
+      "a": "KM3:22",
+      "b": "KT:A1",
+      "wireLabel": "5"
+    },
+    {
+      "id": 221,
+      "a": "KM3:22",
+      "b": "KT:55",
+      "wireLabel": "5"
+    },
+    {
+      "id": 222,
+      "a": "KT:56",
+      "b": "KM2:A1",
+      "wireLabel": "6"
+    },
+    {
+      "id": 230,
+      "a": "KM2:22",
+      "b": "KT:67",
+      "wireLabel": "7"
+    },
+    {
+      "id": 231,
+      "a": "KM2:22",
+      "b": "KM3:13",
+      "wireLabel": "7"
+    },
+    {
+      "id": 232,
+      "a": "KT:68",
+      "b": "KM3:A1",
+      "wireLabel": "8"
+    },
+    {
+      "id": 233,
+      "a": "KM3:14",
+      "b": "KM3:A1",
+      "wireLabel": "8"
+    },
+    {
+      "id": 240,
+      "a": "KM1:A2",
+      "b": "FU2:4",
+      "wireLabel": "0"
+    },
+    {
+      "id": 241,
+      "a": "KM2:A2",
+      "b": "FU2:4",
+      "wireLabel": "0"
+    },
+    {
+      "id": 242,
+      "a": "KT:A2",
+      "b": "FU2:4",
+      "wireLabel": "0"
+    },
+    {
+      "id": 243,
+      "a": "KM3:A2",
+      "b": "FU2:4",
+      "wireLabel": "0"
+    },
+    {
+      "id": 190,
+      "a": "QF:2",
+      "b": "QS:1",
+      "wireLabel": ""
+    },
+    {
+      "id": 191,
+      "a": "QF:4",
+      "b": "QS:3",
+      "wireLabel": ""
+    },
+    {
+      "id": 192,
+      "a": "QF:6",
+      "b": "QS:5",
+      "wireLabel": ""
+    }
+  ],
+  "junctions": [
+    {
+      "id": 300,
+      "name": "J_STAR",
+      "terminals": [
+        "KM2:2",
+        "KM2:4",
+        "KM2:6"
+      ]
+    },
+    {
+      "id": 301,
+      "name": "J_NODE4",
+      "terminals": [
+        "SB2:2",
+        "KM1:A1",
+        "KM1:14",
+        "KM3:21",
+        "KM2:21"
+      ]
+    },
+    {
+      "id": 302,
+      "name": "J_NODE5",
+      "terminals": [
+        "KM3:22",
+        "KT:A1",
+        "KT:55"
+      ]
+    },
+    {
+      "id": 303,
+      "name": "J_NODE7",
+      "terminals": [
+        "KM2:22",
+        "KT:67",
+        "KM3:13"
+      ]
+    },
+    {
+      "id": 304,
+      "name": "J_NODE8",
+      "terminals": [
+        "KT:68",
+        "KM3:14",
+        "KM3:A1"
+      ]
+    },
+    {
+      "id": 305,
+      "name": "J_NODE0",
+      "terminals": [
+        "KM1:A2",
+        "KM2:A2",
+        "KT:A2",
+        "KM3:A2",
+        "FU2:4"
+      ]
+    }
+  ]
+}
