@@ -48,19 +48,19 @@ Framework_1130 是**第五代框架工作区**，不是业务项目。工作副�
 | `com.unity.visualscripting` | `1.9.4` | — |
 | `com.unity.modules.*` | `1.0.0` | 引擎内置模块（含 `assetbundle`、`unitywebrequest`、`jsonserialize` 等） |
 
-**Addressables 未安装**：`com.unity.addressables` 不在 manifest，`AddressableManager` 只是占位，不要假设 AA 可用（Q-04 默认本期不装）。
+**Addressables 已安装并启用（K9，2026-12-21）**：`com.unity.addressables@1.22.4-t1`（团结特供版）已在 `Packages/manifest.json`；`AssetsManager` / `AddressableManager` 的 `AA` 分支接真实加载（Editor / standalone 走 `Addressables.LoadAssetAsync`，WebGL 走 `aa/stage-index.json` + 浏览器 fetch + `AssetBundle.LoadFromMemoryAsync`）。实验目录 `CircuitView3D` 破例引用该门面，CLI 桥接仍走反射（`DECISION.md` `D-20261221-01`）。
 
 ## 3 当前状态（骨架态）
 
 依据 `Research/05-综合分析与改进建议.md` §1（含 `Assets/Framework/` 全部 15 个 `.cs` 的逐文件证据）与 `architecture.md` §2：
 
 - 可运行代码仅限**单例、日志、交互基类与数据模型骨架**：`SingletonBase`（`isInit` / `DelayInit`）、`SingletonGlobalMgr<T>`（线程安全、自动创建、`DontDestroyOnLoad`、退出抑制）、`Log`（唯一日志出口）、`InteractiveBase`（`Owner*` 转发 + 注册）。
-- **7 个管理器空壳**：`DataManager`、`SceneManager`、`AssetsManager`、`AddressableManager`、`ConnectionManager`、`CameraManager`、`InteractiveManager`；`DelayInit` 仅 `yield return null`，均未置 `isInit = true`。
+- **7 个管理器**：`DataManager`、`SceneManager`、`ConnectionManager`、`CameraManager`、`InteractiveManager` 仍为骨架；`AssetsManager` / `AddressableManager` 已接真实加载（`Default` / `AB` / `AA`，K9，2026-12-21）。
 - **`Interfaces/IData.cs` 无实现**：`AssemblyData` / `GetData` / `SaveData` / `ValidateData` 四方法仅有签名。
 - **EventBus 已落盘（2026-12-01 更新）**：`Commen/Events/EventBus.cs`（泛型 + 快照优化）与 `CoreEvent.cs`，命名空间 `Framework.Common.Events`；调研期（2026-11-30）报告记的「无 EventBus」是当时快照。
 - **无 Controller**；步骤机（G1-12）与 EditMode 测试程序集已于 2026-12-07 落盘（见 `design/steps.md`、`architecture.md` §4）。7 个管理器已从 `Commen/` 根移入 `Commen/Managers/`（同一程序集，命名空间不变），`DelayInit` 已置 `isInit`。
 - **场景结构已建立**（2026-12-07）：`01_Setup`（启动）+ `02_MainContent`（内容），两段式启动链；旧 `SampleScene` 已移除，见 `architecture.md` §3.1。
-- **无 WebGL / AssetBundle 出包流程**，无 `BuildTools/` 目录；AA 未安装。数据层只有 `ProjectData → List<ProjectClip> → List<DataStructure>` 容器与硬编码路径常量，无来源抽象与 web 契约。
+- **3D 电路 WebGL 出包 / 发布链已落地（2026-12-21）**：`CircuitMin3D/Build WebGL` → `docs/circuit-min-3d/webgl/`，`web/scripts/publish-unity.mjs --key circuit3d` → `web/public/unity/circuit3d/`，`verify-webgl.mjs` 校验四件哈希 / MIME / Range / 数据对账；AA 已安装并启用（K9，见 `DECISION.md` `D-20261221-01`）。数据层仍只提供容器与来源门面骨架。
 
 结论：三大目标的基础设施尚未落地，与第五代之前的四代相比未携带 EventBus、Controller、步骤机、开集注册与测试体系。
 
@@ -102,11 +102,10 @@ Framework_1130 是**第五代框架工作区**，不是业务项目。工作副�
 | 真实业务资源的打包与迁移 | G2 |
 | CDN 与服务端 | G2 |
 | web 端内容编辑器 | G2 |
-| AA 完整实现（Q-04；仅预留枚举位并显式报「尚未实现」） | G2 |
 | Agent / MCP 服务（编辑器侧能力；CLI 是运行态确定性通道，不等于 MCP 服务） | G3 |
 | 业务消息（`room.*` 一类） | G3 |
 
-说明：`com.coplaydev.unity-mcp` 只是已声明的编辑器 tooling 依赖，不等于本期交付 Agent / MCP 服务。
+说明：`com.coplaydev.unity-mcp` 只是已声明的编辑器 tooling 依赖，不等于本期交付 Agent / MCP 服务。原「不做项：AA 完整实现（Q-04）」已由 2026-12-21 K9 拍板覆盖：Addressables 已安装并接入 `AssetsManager`/`AddressableManager` 门面（`DECISION.md` `D-20261221-01`）。
 
 例外（2026-12-07 拍板，`DECISION.md` `D-20261207-02`）：本期**纳入** CLI 控制通道（`design/cli.md`），仅 Editor（Play）与 Windows standalone，明确不支持 WebGL。它不属于上表「第四代编辑器 / EXE 运维桥」与「Agent / MCP 服务」两项。
 

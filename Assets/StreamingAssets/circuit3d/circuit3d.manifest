@@ -1,0 +1,7 @@
+ManifestFileVersion: 0
+CRC: 1212614273
+AssetBundleManifest:
+  AssetBundleInfos:
+    Info_0:
+      Name: circuit3d_elements
+      Dependencies: {}

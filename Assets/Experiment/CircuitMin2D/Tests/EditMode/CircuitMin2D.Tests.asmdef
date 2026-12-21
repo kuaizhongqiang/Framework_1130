@@ -1,7 +1,7 @@
 {
   "name": "CircuitMin2D.Tests",
   "rootNamespace": "CircuitMin2D.Tests",
-  "references": ["CircuitCore", "WireGeometry", "WireMesh", "CircuitView2D", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["CircuitCore", "WireGeometry", "WireMesh", "CircuitView2D", "CircuitView3D", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

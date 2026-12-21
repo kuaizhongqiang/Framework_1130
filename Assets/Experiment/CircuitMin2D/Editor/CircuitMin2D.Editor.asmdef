@@ -1,0 +1,29 @@
+{
+  "name": "CircuitMin2D.Editor",
+  "rootNamespace": "CircuitMin2D.Editor",
+  "references": [
+    "CircuitView3D",
+    "CircuitView2D",
+    "CircuitCore",
+    "WireGeometry",
+    "WireMesh",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor",
+    "Unity.ResourceManager",
+    "Framework.Commen",
+    "Framework.Models",
+    "UnityEditor.TestRunner",
+    "UnityEngine.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

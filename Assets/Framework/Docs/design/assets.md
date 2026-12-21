@@ -3,14 +3,14 @@
 读者：AI / 人
 类型：契约文档（G2-06 字段与行为真源；只定义规则，不取代需求与纪律）
 权威：本文件定义资源来源分派规则，是 `assetsType` 取值的唯一真源；「做什么、做到什么算完成」在 `../raw-requirement.md`，纪律在 `../../../../AGENTS.md`，本文件不复述两者
-状态：2026-11-30 建立（依据重写版 `../raw-requirement.md:189,211,227` 与 `../Review/01` D-07）；Q-04 / D-07 未裁决，文中按默认值书写并标注
+状态：2026-11-30 建立（依据重写版 `../raw-requirement.md:189,211,227` 与 `../Review/01` D-07）；**2026-12-21 更新：K9 启用 AA（`com.unity.addressables@1.22.4-t1`），Q-04 已裁决，见 `../DECISION.md` `D-20261221-01`**
 依赖：`../raw-requirement.md`（G2-06、C-05、Q-04、S2-1）、`../README.md`（写作约定）、`../Review/01-raw-requirement-deviation.md`（D-07）、`../Research/03` 与 `../Research/04`（取舍依据）、`../../../../AGENTS.md`（纪律）
 
 ## 0 范围与前置
 
-- 本期只做 `Default` + `AB` 的最小闭环；`AA` 预留位但不实现（Q-04 默认值），不发明这三类之外的来源通道。
+- `Default` + `AB` + `AA` 三类均已实现（`AA` 由 2026-12-21 K9 启用，`Default`/`AB` 保留）；不发明这三类之外的来源通道。
 - 契约先于实现（C-06）：`assetsType` 取值、`assetsPath` 语义、门面分派、AB 卸载顺序与在途作废先落本文，`AB` 实现须与本文同批或在其后，不得先实现后补文档。
-- 当前工程状态：`AddressableManager` 是占位、`Addressables` 包未安装、`AssetsManager` 尚未接真实逻辑（事实见 `../architecture.md` §2 / `../pitfalls.md` §5）。本文写的是目标契约，不是现状描述。
+- 当前工程状态（2026-12-21）：`com.unity.addressables@1.22.4-t1` 已安装；`AddressableManager` 不再是占位，`AssetsManager` 的 `Default` / `AB` / `AA` 分支接真实加载（`AA`：Editor/standalone 走 `Addressables.LoadAssetAsync`，WebGL 走 `aa/stage-index.json` + 浏览器 fetch jslib + `AssetBundle.LoadFromMemoryAsync`）；实验目录 `CircuitView3D` 破例引用该门面、不自建 AA 加载器（K9 破例边界见 `../DECISION.md` `D-20261221-01`）。
 
 ## 1 `assetsType` 取值与标识形态
 
@@ -20,14 +20,14 @@
 |---|---|---|
 | `Default` | `Resources.Load` / 序列化直引用，不过包管理系统 | 实现，唯一立即可用 |
 | `AB` | `StreamingAssets` 的传统 AssetBundle，`UnityWebRequestAssetBundle` 手动管理生命周期 | 实现（最小闭环） |
-| `AA` | `Addressables` 地址，支持远程热更 / 依赖管理 / 引用计数 | **预留、未实现**（Q-04）；调用显式报「尚未实现」 |
+| `AA` | `Addressables` 地址，支持远程热更 / 依赖管理 / 引用计数；WebGL 经 `aa/stage-index.json` + fetch + `AssetBundle.LoadFromMemoryAsync` 绕开 `UnityWebRequest` | **实现（K9，2026-12-21 启用）**；失败时由调用方按门面回退 `AB`（如 `ElementBundleLoader`） |
 
 ### 1.2 标识形态（C-05 + D-07，待裁决）
 
 - 按 D-07 的处置建议（`../Review/01` §2 D-07，**未裁决**）：以字符串常量类 `AssetTypeId`（`Default` / `AB` / `AA`）定义取值并配注册表；`AssetsType` 枚举只作历史兼容，**不新引入枚举**。
 - 理由：C-05 要求资源类型标识为稳定字符串（常量类 + 目录 / 注册表）；现有 `DataStructure.assetsType` 已是 string（D-07 核实 `Models/ProjectModels.cs:27`）。
 - 开集纪律：取值只追加、不插入、不改序；未知标识显式报错（级别按 C-05 / G1-04 分级），**不静默降级**成 `Default`。
-- `AA` 的「预留位」是字符串常量与分派表中的一个登记项，其分支只输出「尚未实现」错误，不构造任何 Addressables 调用。
+- `AA` 在 `AssetTypeId` 与分派表中是已登记并已实现的来源（K9）；`AssetsManager` 的 `AA` 分支调用 `AddressableManager` 的真实加载，不再回「尚未实现」。未知标识仍显式报错，不静默降级成 `Default`。
 
 ## 2 `DataStructure.assetsPath` 语义（G1 术语 + G2-06）
 
@@ -49,8 +49,8 @@ AssetsManager ── 按 DataStructure.assetsType 分派 ──► Default | AB 
 - 业务代码只经 `AssetsManager` 取资源，不出现路径拼接、`File.*`、`UnityWebRequest` 细节（G2 完成定义）。
 - 分派表以 `AssetTypeId` 常量为键，三种来源各对应一个 Provider / 分支；新增一类资源走 §6，不改门面。
 - **缓存键统一为资源 id**：三种来源共用一份 per-id 资源缓存，不因来源不同而分成三份；`AB` 另有一层 `bundleName → AssetBundle` 缓存（bundle 层按名字，其余一律按 id）。
-- 未实现类型（`AA`）与未知 id 都**显式报「尚未实现」/ 约定级别错误**，不静默返回空、不伪装成功（G2-06 + C-05）。
-- `AddressableManager` 保持占位：本期不安装 Addressables 包，它不承接任何真实加载；`AA` 分支的错误由 `AssetsManager` 门面统一报出，二者不是两条独立入口。
+- 未知类型与未知 id 都**显式报约定级别错误**，不静默返回空、不伪装成功（G2-06 + C-05）；`AA` 已实现（K9），不再是「尚未实现」占位。
+- `AddressableManager` 是 `AA` 分支的实现：Editor / standalone 调 `Addressables.LoadAssetAsync`（`Assets/Framework/Commen/Managers/AddressableManager.cs`）；WebGL 调 `aa/stage-index.json` + `Assets/Plugins/Circuit3DFetch.jslib` + `AssetBundle.LoadFromMemoryAsync`（`ExpandAddressableId()` 展开 `{UnityEngine.AddressableAssets.Addressables.RuntimePath}`、`ToSitePath()` 转站点相对路径；禁调 `insecureHttpOption`）。由 `AssetsManager` 门面统一调用，二者不是两条独立入口；卸载按 handle 释放并清 per-id 缓存。
 
 ### 3.2 门面职责边界
 
@@ -63,9 +63,9 @@ AssetsManager ── 按 DataStructure.assetsType 分派 ──► Default | AB 
 |---|---|---|---|---|
 | `Default` | `id` → `Resources.Load` / 序列化直引路径 | per-id 资源缓存；无 bundle 层 | 只清 per-id 缓存与实例 / 对象池，无 bundle 可卸 | 实现 |
 | `AB` | `bundleName:assetPath`（assetPath 末段小写） | 资源按 `id` 缓存 + bundle 按 `bundleName` 缓存 | 严格三步：池 → 缓存 → bundle；同批次先作废在途 token | 实现（最小闭环） |
-| `AA` | Addressables `address` | 预留：设计上仍按 id 统一缓存 + handle 表 | 预留：未实现，不产生卸载动作；分支报「尚未实现」 | **未实现**（Q-04） |
+| `AA` | Addressables `address`；WebGL 由 `aa/stage-index.json` 映射到单 bundle | per-id 资源缓存 + Addressables handle 表 | 释放 handle、清 per-id 缓存；`AB` 回退由调用方门面编排 | 实现（K9） |
 
-- `AA` 行的「设计上」仅为占位说明，不构成已实现能力；实现前须先裁决 Q-04 并补本文。
+- WebGL 加载顺序：`AssetsManager` 门面 `AA` 分支 → `AddressableManager` 读 `aa/stage-index.json`（catalog 占位符展开）→ 浏览器 `fetch` 取 bundle 字节 → `AssetBundle.LoadFromMemoryAsync` → `LoadAssetAsync` 取 prefab；任一步失败返回错误由调用方回退 `AB`（`ElementBundleLoader` 仅经门面，不自建 Addressables 调用）。
 
 ## 5 AB 生命周期契约（G2-06；先写本文再实现）
 
@@ -114,7 +114,7 @@ AssetsManager ── 按 DataStructure.assetsType 分派 ──► Default | AB 
 | 判据 | 需求出处 | 对应 S 场景 / 口径 |
 |---|---|---|
 | 样例中 1 个 `Default` 资源与 1 个 `AB` 资源经 `AssetsManager` **同一接口**取到 | G2-06 验收句 | 与 S2-1「仅改配置切换来源、业务代码零改动」同构：资源侧同样由统一门面入口，调用方不感知来源 |
-| 调用未实现的 `AA` → 明确 Error（「尚未实现」） | G2-06 验收句；C-05 未知标识显式报错 | 对齐 S2-4 的「只改一端 / 漂移必须 FAIL」精神：未实现分支不得静默返回空或伪装成功 |
+| `AA` 经门面加载成功（Editor / WebGL）；未知 id / 未登记类型 → 明确 Error | G2-06 验收句（2026-12-21 K9 覆盖）；C-05 未知标识显式报错 | 对齐 S2-4 的「只改一端 / 漂移必须 FAIL」精神：失败分支不得静默返回空或伪装成功 |
 | AB 卸载三步顺序与在途作废可在实现中被复核 | G2-06「写进设计文档后再实现」 | 本文 §5 即前置契约；实现后的负例是「二次进入同一资源」不得 `MissingReferenceException` |
 
 - 需求未为 G2-06 单列专用 S 编号场景；上表 S2-1 / S2-4 仅作同构参照，**不新增 S 编号**（避免发明需求）。本条验收以 G2-06 验收句为准。
@@ -133,5 +133,5 @@ AssetsManager ── 按 DataStructure.assetsType 分派 ──► Default | AB 
 
 | 编号 | 待决 | 默认值（本文口径） | 影响 |
 |---|---|---|---|
-| Q-04 | 是否安装 Addressables；资源包范围 | 本期不装 AA；实现 `Default` + `AB` 最小闭环，`AA` 仅预留标识位并显式报「尚未实现」 | G2-06；§1 状态、§4 `AA` 行、§7 第二行 |
+| Q-04 | 是否安装 Addressables；资源包范围 | **已裁决（2026-12-21 K9）**：安装 `com.unity.addressables@1.22.4-t1` 并启用 `AA`（实验目录破例引用门面）；`Default`/`AB` 保留 | G2-06；§1 状态、§4 `AA` 行、§7 第二行（`../DECISION.md` `D-20261221-01`） |
 | D-07 | 资源类型标识：稳定字符串 vs 枚举（`../Review/01` §2） | 字符串常量类 `AssetTypeId`（Default / AB / AA）+ 注册表；`AssetsType` 枚举仅历史兼容，不新引入 | C-05；§1.2 标识形态；裁决后回写需求与设计文档 |

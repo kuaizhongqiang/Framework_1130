@@ -1,0 +1,2731 @@
+{
+  "schema": "circuit.elements3d.v2",
+  "note": "Mesh parts and local transforms are copied from the museum source prefabs (including bolts/screws/shims) so each prefab matches the real apparatus. Terminal anchors are calibrated from the assembled mesh bounds by Circuit3DElementPrefabBuilder and written back as localPosition.",
+  "entries": [
+    {
+      "prefabKey": "G",
+      "typeKey": "VoltageSource3P",
+      "elementNames": [
+        "G"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/G.prefab",
+      "prefabAddress": "circuit3d/g",
+      "aaAddress": "circuit3d/g",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "g",
+      "useAA": true,
+      "scale": 1.2,
+      "parts": [],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "L1",
+          "anchor": "top:0/3",
+          "localPosition": {
+            "x": -0.255999953,
+            "y": 0.914999962,
+            "z": -8.940697e-8
+          }
+        },
+        {
+          "pin": 1,
+          "name": "L2",
+          "anchor": "top:1/3",
+          "localPosition": {
+            "x": 5.96046448e-8,
+            "y": 0.914999962,
+            "z": -8.940697e-8
+          }
+        },
+        {
+          "pin": 2,
+          "name": "L3",
+          "anchor": "top:2/3",
+          "localPosition": {
+            "x": 0.256000072,
+            "y": 0.914999962,
+            "z": -8.940697e-8
+          }
+        },
+        {
+          "pin": 3,
+          "name": "N*",
+          "anchor": "bottom:1/2",
+          "localPosition": {
+            "x": 0.256000072,
+            "y": -0.914999962,
+            "z": -8.940697e-8
+          }
+        }
+      ],
+      "params": {
+        "LineVoltage": 380,
+        "Frequency": 50,
+        "Rs": 0.1
+      },
+      "bounds": {
+        "center": {
+          "x": 5.96046448e-8,
+          "y": 0,
+          "z": -8.940697e-8
+        },
+        "size": {
+          "x": 0.8000001,
+          "y": 1.8,
+          "z": 0.800000131
+        }
+      }
+    },
+    {
+      "prefabKey": "QS",
+      "typeKey": "KnifeSwitch",
+      "elementNames": [
+        "QS"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/QS.prefab",
+      "prefabAddress": "circuit3d/qs",
+      "aaAddress": "circuit3d/qs",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "qs",
+      "useAA": true,
+      "scale": 1,
+      "parts": [
+        {
+          "mesh": "YQJ_QS_05",
+          "parent": -1,
+          "pos": {
+            "x": 0,
+            "y": -0.0719,
+            "z": 0
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3.8,
+            "y": 3.8,
+            "z": 3.8
+          }
+        },
+        {
+          "mesh": "YQJ_QS_05_1",
+          "parent": 0,
+          "pos": {
+            "x": 0,
+            "y": 0.014431716,
+            "z": 0.011400968
+          },
+          "rot": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          }
+        }
+      ],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "1",
+          "anchor": "top:0/3",
+          "localPosition": {
+            "x": -0.07660801,
+            "y": 0.2730471,
+            "z": 0
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 1,
+          "name": "2",
+          "anchor": "bottom:0/3",
+          "localPosition": {
+            "x": -0.07660801,
+            "y": -0.219436869,
+            "z": 0
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 2,
+          "name": "3",
+          "anchor": "top:1/3",
+          "localPosition": {
+            "x": 0,
+            "y": 0.2730471,
+            "z": 0
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 3,
+          "name": "4",
+          "anchor": "bottom:1/3",
+          "localPosition": {
+            "x": 0,
+            "y": -0.219436869,
+            "z": 0
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 4,
+          "name": "5",
+          "anchor": "top:2/3",
+          "localPosition": {
+            "x": 0.07660801,
+            "y": 0.2730471,
+            "z": 0
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 5,
+          "name": "6",
+          "anchor": "bottom:2/3",
+          "localPosition": {
+            "x": 0.07660801,
+            "y": -0.219436869,
+            "z": 0
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      ],
+      "params": {
+        "poles": 3
+      },
+      "bounds": {
+        "center": {
+          "x": 0,
+          "y": 0.0268051177,
+          "z": 0
+        },
+        "size": {
+          "x": 0.239400029,
+          "y": 0.462483972,
+          "z": 0.479054
+        }
+      }
+    },
+    {
+      "prefabKey": "QF",
+      "typeKey": "Breaker",
+      "elementNames": [
+        "QF"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/QF.prefab",
+      "prefabAddress": "circuit3d/qf",
+      "aaAddress": "circuit3d/qf",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "qf",
+      "useAA": true,
+      "scale": 1,
+      "parts": [
+        {
+          "mesh": "YQJ_QF_11",
+          "parent": -1,
+          "pos": {
+            "x": 0,
+            "y": 0.094,
+            "z": 0
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        }
+      ],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "1",
+          "anchor": "top:0/3",
+          "localPosition": {
+            "x": -0.1335159,
+            "y": 0.339608431,
+            "z": 0.03542176
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 1,
+          "name": "2",
+          "anchor": "bottom:0/3",
+          "localPosition": {
+            "x": -0.1335159,
+            "y": -0.263152063,
+            "z": 0.03542176
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 2,
+          "name": "3",
+          "anchor": "top:1/3",
+          "localPosition": {
+            "x": -7.4505806e-8,
+            "y": 0.339608431,
+            "z": 0.03542176
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 3,
+          "name": "4",
+          "anchor": "bottom:1/3",
+          "localPosition": {
+            "x": -7.4505806e-8,
+            "y": -0.263152063,
+            "z": 0.03542176
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 4,
+          "name": "5",
+          "anchor": "top:2/3",
+          "localPosition": {
+            "x": 0.133515745,
+            "y": 0.339608431,
+            "z": 0.03542176
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 5,
+          "name": "6",
+          "anchor": "bottom:2/3",
+          "localPosition": {
+            "x": 0.133515745,
+            "y": -0.263152063,
+            "z": 0.03542176
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      ],
+      "params": {
+        "poles": 3,
+        "RatedCurrent": 16,
+        "InstantTripMultiple": 10
+      },
+      "bounds": {
+        "center": {
+          "x": -7.4505806e-8,
+          "y": 0.038228184,
+          "z": 0.03542176
+        },
+        "size": {
+          "x": 0.417236954,
+          "y": 0.5727605,
+          "z": 0.457892716
+        }
+      }
+    },
+    {
+      "prefabKey": "KM",
+      "typeKey": "Contactor",
+      "elementNames": [
+        "KM1",
+        "KM2",
+        "KM3"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/KM.prefab",
+      "prefabAddress": "circuit3d/km",
+      "aaAddress": "circuit3d/km",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "km",
+      "useAA": true,
+      "scale": 1,
+      "parts": [
+        {
+          "mesh": "YQJ_KM_36",
+          "parent": -1,
+          "pos": {
+            "x": 0,
+            "y": 0.0271,
+            "z": 0
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 5.4,
+            "y": 5.3999996,
+            "z": 5.3999996
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.1249,
+            "y": 0.1494,
+            "z": -0.2691
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.217,
+            "y": 0.1388,
+            "z": -0.0417
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2165,
+            "y": 0.1388,
+            "z": -0.0417
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2165,
+            "y": 0.0112,
+            "z": -0.1075
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.2161,
+            "y": 0.0112,
+            "z": -0.1075
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2165,
+            "y": 0.0112,
+            "z": 0.1057
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.2161,
+            "y": 0.0112,
+            "z": 0.1057
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.217,
+            "y": 0.1388,
+            "z": 0.0425
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.21649998,
+            "y": 0.1388,
+            "z": 0.0425
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.1249,
+            "y": 0.1494,
+            "z": 0.2618
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.1188,
+            "y": -0.059,
+            "z": -0.2691
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.0011,
+            "y": 0.1494,
+            "z": -0.2691
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.0011,
+            "y": 0.1494,
+            "z": 0.2618
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.1249,
+            "y": 0.1494,
+            "z": -0.2691
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.1249,
+            "y": 0.1494,
+            "z": 0.2618
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.1188,
+            "y": -0.058999997,
+            "z": -0.2691
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        }
+      ],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "1",
+          "anchor": "top:0/3",
+          "localPosition": {
+            "x": -0.162432,
+            "y": 0.337032735,
+            "z": -0.000300079584
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 1,
+          "name": "2",
+          "anchor": "bottom:0/3",
+          "localPosition": {
+            "x": -0.162432,
+            "y": -0.2809319,
+            "z": -0.000300079584
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 2,
+          "name": "3",
+          "anchor": "top:1/3",
+          "localPosition": {
+            "x": 0,
+            "y": 0.337032735,
+            "z": -0.000300079584
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 3,
+          "name": "4",
+          "anchor": "bottom:1/3",
+          "localPosition": {
+            "x": 0,
+            "y": -0.2809319,
+            "z": -0.000300079584
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 4,
+          "name": "5",
+          "anchor": "top:2/3",
+          "localPosition": {
+            "x": 0.162432,
+            "y": 0.337032735,
+            "z": -0.000300079584
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 5,
+          "name": "6",
+          "anchor": "bottom:2/3",
+          "localPosition": {
+            "x": 0.162432,
+            "y": -0.2809319,
+            "z": -0.000300079584
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 6,
+          "name": "13",
+          "anchor": "front:0/3:0/2",
+          "localPosition": {
+            "x": -0.17766,
+            "y": 0.204439819,
+            "z": 0.313294768
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 7,
+          "name": "14",
+          "anchor": "front:0/3:1/2",
+          "localPosition": {
+            "x": 0.17766,
+            "y": 0.204439819,
+            "z": 0.313294768
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 8,
+          "name": "21",
+          "anchor": "front:1/3:0/2",
+          "localPosition": {
+            "x": -0.17766,
+            "y": 0.0280504227,
+            "z": 0.313294768
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 9,
+          "name": "22",
+          "anchor": "front:1/3:1/2",
+          "localPosition": {
+            "x": 0.17766,
+            "y": 0.0280504227,
+            "z": 0.313294768
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 10,
+          "name": "A1",
+          "anchor": "front:2/3:0/2",
+          "localPosition": {
+            "x": -0.17766,
+            "y": -0.148338974,
+            "z": 0.313294768
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 11,
+          "name": "A2",
+          "anchor": "front:2/3:1/2",
+          "localPosition": {
+            "x": 0.17766,
+            "y": -0.148338974,
+            "z": 0.313294768
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      ],
+      "params": {
+        "mainPoles": 3,
+        "auxNo": 1,
+        "auxNc": 1,
+        "CoilR": 1000,
+        "CoilX": 0,
+        "Un": 380,
+        "PullTimeMs": 20,
+        "ReleaseTimeMs": 20
+      },
+      "bounds": {
+        "center": {
+          "x": 0,
+          "y": 0.0280504227,
+          "z": -0.000300079584
+        },
+        "size": {
+          "x": 0.5076,
+          "y": 0.587964654,
+          "z": 0.5971897
+        }
+      }
+    },
+    {
+      "prefabKey": "KT",
+      "typeKey": "TimeRelay",
+      "elementNames": [
+        "KT"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/KT.prefab",
+      "prefabAddress": "circuit3d/kt",
+      "aaAddress": "circuit3d/kt",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "kt",
+      "useAA": true,
+      "scale": 1,
+      "parts": [
+        {
+          "mesh": "YQJ_KT_41",
+          "parent": -1,
+          "pos": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3.5,
+            "y": 3.5,
+            "z": 3.5
+          }
+        },
+        {
+          "mesh": "Bolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2263,
+            "y": -0.128,
+            "z": -0.1139
+          },
+          "rot": {
+            "x": 0,
+            "y": -0.7071068,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 7,
+            "y": 7,
+            "z": 7
+          }
+        },
+        {
+          "mesh": "Bolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2263,
+            "y": 0.1,
+            "z": -0.1139
+          },
+          "rot": {
+            "x": 0,
+            "y": -0.7071068,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 7,
+            "y": 7,
+            "z": 7
+          }
+        },
+        {
+          "mesh": "Bolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2263,
+            "y": -0.128,
+            "z": 0.11451
+          },
+          "rot": {
+            "x": 0,
+            "y": -0.7071068,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 7,
+            "y": 7,
+            "z": 7
+          }
+        },
+        {
+          "mesh": "Bolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2263,
+            "y": 0.10000001,
+            "z": 0.11451
+          },
+          "rot": {
+            "x": 0,
+            "y": -0.7071068,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 7,
+            "y": 7,
+            "z": 7
+          }
+        },
+        {
+          "mesh": "Bolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.1488,
+            "y": 0.1593,
+            "z": -0.0003
+          },
+          "rot": {
+            "x": 0,
+            "y": -0.7071068,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 4,
+            "y": 4,
+            "z": 4
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.1652,
+            "y": 0.18396,
+            "z": 0.1154
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.0807,
+            "y": 0.15707001,
+            "z": 0.1154
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.1652,
+            "y": 0.184,
+            "z": -0.114999995
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.08070001,
+            "y": 0.15711,
+            "z": -0.114999995
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.1172,
+            "y": -0.1911,
+            "z": -0.0938
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 4,
+            "y": 4,
+            "z": 4
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.205,
+            "y": 0.01,
+            "z": -0.0899
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 4,
+            "y": 4,
+            "z": 4
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.205,
+            "y": 0.01,
+            "z": 0.088
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 4,
+            "y": 4,
+            "z": 4
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.16149999,
+            "y": -0.18212,
+            "z": -0.1191
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 4,
+            "y": 4,
+            "z": 4
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.2381,
+            "y": -0.128,
+            "z": -0.1139
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": -0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.2381,
+            "y": 0.10000001,
+            "z": -0.1139
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": -0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.2381,
+            "y": -0.128,
+            "z": 0.11405
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": -0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.2381,
+            "y": 0.10000001,
+            "z": 0.11405
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": -0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.1172,
+            "y": -0.1911,
+            "z": 0.0949
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 4,
+            "y": 4,
+            "z": 4
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.1615,
+            "y": -0.18212,
+            "z": 0.1195
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 4,
+            "y": 4,
+            "z": 4
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.1962,
+            "y": 0.18396,
+            "z": 0.1154
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.2579,
+            "y": 0.1686,
+            "z": 0.0628
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.2579,
+            "y": 0.1686,
+            "z": -0.0545
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.1579,
+            "y": 0.1127,
+            "z": -0.0478
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.1579,
+            "y": 0.1127,
+            "z": 0.051
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.0344,
+            "y": 0.15707001,
+            "z": 0.1154
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.1962,
+            "y": 0.184,
+            "z": -0.115
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.0344,
+            "y": 0.15711,
+            "z": -0.115
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.0784,
+            "y": 0.1841,
+            "z": 0.0446
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.1616,
+            "y": 0.2033,
+            "z": 0.0446
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.0384,
+            "y": 0.1841,
+            "z": -0.0232
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.1995,
+            "y": 0.2033,
+            "z": -0.0232
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        }
+      ],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "A1",
+          "anchor": "front:2/3:0/2",
+          "localPosition": {
+            "x": -0.208736539,
+            "y": -0.1242128,
+            "z": 0.16593267
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 1,
+          "name": "A2",
+          "anchor": "front:2/3:1/2",
+          "localPosition": {
+            "x": 0.208737373,
+            "y": -0.1242128,
+            "z": 0.16593267
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 2,
+          "name": "55",
+          "anchor": "front:0/3:0/4",
+          "localPosition": {
+            "x": -0.208736539,
+            "y": 0.1258249,
+            "z": 0.16593267
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 3,
+          "name": "56",
+          "anchor": "front:0/3:1/4",
+          "localPosition": {
+            "x": -0.0695785657,
+            "y": 0.1258249,
+            "z": 0.16593267
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 4,
+          "name": "67",
+          "anchor": "front:0/3:2/4",
+          "localPosition": {
+            "x": 0.0695794,
+            "y": 0.1258249,
+            "z": 0.16593267
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 5,
+          "name": "68",
+          "anchor": "front:0/3:3/4",
+          "localPosition": {
+            "x": 0.208737373,
+            "y": 0.1258249,
+            "z": 0.16593267
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      ],
+      "params": {
+        "DelaySec": 5,
+        "CoilR": 1000,
+        "CoilX": 0,
+        "ReleaseDelaySec": 0
+      },
+      "bounds": {
+        "center": {
+          "x": 4.172325e-7,
+          "y": 0.0008060485,
+          "z": 0
+        },
+        "size": {
+          "x": 0.5963913,
+          "y": 0.41672948,
+          "z": 0.301865339
+        }
+      }
+    },
+    {
+      "prefabKey": "FR",
+      "typeKey": "ThermalRelay",
+      "elementNames": [
+        "FR"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/FR.prefab",
+      "prefabAddress": "circuit3d/fr",
+      "aaAddress": "circuit3d/fr",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "fr",
+      "useAA": true,
+      "scale": 1,
+      "parts": [
+        {
+          "mesh": "YQJ_FR_39",
+          "parent": -1,
+          "pos": {
+            "x": 0,
+            "y": 0.042,
+            "z": 0
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3.4,
+            "y": 3.4000003,
+            "z": 3.4000003
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.0226,
+            "y": 0.1566,
+            "z": 0.0724
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 6.5,
+            "y": 6.5,
+            "z": 6.5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.0226,
+            "y": 0.283,
+            "z": -0.095699996
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 6.5,
+            "y": 6.5,
+            "z": 6.5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.0884,
+            "y": 0.1566,
+            "z": 0.0724
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 6.5,
+            "y": 6.5,
+            "z": 6.5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.0884,
+            "y": 0.283,
+            "z": -0.0957
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 6.5,
+            "y": 6.5,
+            "z": 6.5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2005,
+            "y": 0.1566,
+            "z": 0.0724
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 6.5,
+            "y": 6.5,
+            "z": 6.5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": 0.2005,
+            "y": 0.283,
+            "z": -0.095699996
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 6.5,
+            "y": 6.5,
+            "z": 6.5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.1246,
+            "y": 0.112,
+            "z": 0.0683
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.2065,
+            "y": 0.112,
+            "z": 0.0683
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 4.5,
+            "y": 4.5,
+            "z": 4.5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.2131,
+            "y": -0.2151,
+            "z": 0.0683
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 4.5,
+            "y": 4.5,
+            "z": 4.5
+          }
+        },
+        {
+          "mesh": "NewBolt",
+          "parent": -1,
+          "pos": {
+            "x": -0.1243,
+            "y": -0.2151,
+            "z": 0.0683
+          },
+          "rot": {
+            "x": -0.5,
+            "y": 0.5,
+            "z": 0.5,
+            "w": 0.5
+          },
+          "scale": {
+            "x": 4.5,
+            "y": 4.5,
+            "z": 4.5
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.022499993,
+            "y": 0.045413136,
+            "z": 0.038481317
+          },
+          "rot": {
+            "x": -1.4901159e-8,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 8,
+            "y": 8,
+            "z": 8
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.087000005,
+            "y": 0.045413136,
+            "z": 0.038481317
+          },
+          "rot": {
+            "x": -1.4901159e-8,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 8,
+            "y": 8,
+            "z": 8
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.2021,
+            "y": 0.045413136,
+            "z": 0.038481317
+          },
+          "rot": {
+            "x": -1.4901159e-8,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 8,
+            "y": 8,
+            "z": 8
+          }
+        },
+        {
+          "mesh": "Shim2",
+          "parent": -1,
+          "pos": {
+            "x": -0.0225,
+            "y": 0.0428,
+            "z": 0.0352
+          },
+          "rot": {
+            "x": -1.4901159e-8,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 8,
+            "y": 8,
+            "z": 8
+          }
+        },
+        {
+          "mesh": "Shim2",
+          "parent": -1,
+          "pos": {
+            "x": 0.087,
+            "y": 0.0428,
+            "z": 0.0352
+          },
+          "rot": {
+            "x": -1.4901159e-8,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 8,
+            "y": 8,
+            "z": 8
+          }
+        },
+        {
+          "mesh": "Shim2",
+          "parent": -1,
+          "pos": {
+            "x": 0.20209998,
+            "y": 0.0428,
+            "z": 0.0352
+          },
+          "rot": {
+            "x": -1.4901159e-8,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 8,
+            "y": 8,
+            "z": 8
+          }
+        }
+      ],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "1",
+          "anchor": "top:0/3",
+          "localPosition": {
+            "x": -0.169709161,
+            "y": 0.373713672,
+            "z": 1.63912773e-7
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 1,
+          "name": "2",
+          "anchor": "bottom:0/3",
+          "localPosition": {
+            "x": -0.169709161,
+            "y": -0.289713681,
+            "z": 1.63912773e-7
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 2,
+          "name": "3",
+          "anchor": "top:1/3",
+          "localPosition": {
+            "x": -0.000778049231,
+            "y": 0.373713672,
+            "z": 1.63912773e-7
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 3,
+          "name": "4",
+          "anchor": "bottom:1/3",
+          "localPosition": {
+            "x": -0.000778049231,
+            "y": -0.289713681,
+            "z": 1.63912773e-7
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 4,
+          "name": "5",
+          "anchor": "top:2/3",
+          "localPosition": {
+            "x": 0.168153062,
+            "y": 0.373713672,
+            "z": 1.63912773e-7
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 5,
+          "name": "6",
+          "anchor": "bottom:2/3",
+          "localPosition": {
+            "x": 0.168153062,
+            "y": -0.289713681,
+            "z": 1.63912773e-7
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 6,
+          "name": "95",
+          "anchor": "front:2/3:0/2",
+          "localPosition": {
+            "x": -0.185546458,
+            "y": -0.148028225,
+            "z": 0.1936324
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 7,
+          "name": "96",
+          "anchor": "front:2/3:1/2",
+          "localPosition": {
+            "x": 0.183990359,
+            "y": -0.148028225,
+            "z": 0.1936324
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      ],
+      "params": {
+        "poles": 3,
+        "SettingCurrent": 10,
+        "TauCool": 120
+      },
+      "bounds": {
+        "center": {
+          "x": -0.000778049231,
+          "y": 0.0419999957,
+          "z": 1.63912773e-7
+        },
+        "size": {
+          "x": 0.527909756,
+          "y": 0.6334274,
+          "z": 0.357264459
+        }
+      }
+    },
+    {
+      "prefabKey": "FU",
+      "typeKey": "Fuse",
+      "elementNames": [
+        "FU1",
+        "FU2"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/FU.prefab",
+      "prefabAddress": "circuit3d/fu",
+      "aaAddress": "circuit3d/fu",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "fu",
+      "useAA": true,
+      "scale": 1,
+      "parts": [
+        {
+          "mesh": "YQJ_FU_02",
+          "parent": -1,
+          "pos": {
+            "x": 0,
+            "y": 0.0332,
+            "z": 0
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 4.5,
+            "y": 4.5,
+            "z": 4.5
+          }
+        }
+      ],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "1",
+          "anchor": "top:0/3",
+          "localPosition": {
+            "x": -0.09263441,
+            "y": 0.3462639,
+            "z": 0.00112637877
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 1,
+          "name": "2",
+          "anchor": "bottom:0/3",
+          "localPosition": {
+            "x": -0.09263441,
+            "y": -0.279863834,
+            "z": 0.00112637877
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 2,
+          "name": "3",
+          "anchor": "top:1/3",
+          "localPosition": {
+            "x": 0,
+            "y": 0.3462639,
+            "z": 0.00112637877
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 3,
+          "name": "4",
+          "anchor": "bottom:1/3",
+          "localPosition": {
+            "x": 0,
+            "y": -0.279863834,
+            "z": 0.00112637877
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 4,
+          "name": "5",
+          "anchor": "top:2/3",
+          "localPosition": {
+            "x": 0.09263441,
+            "y": 0.3462639,
+            "z": 0.00112637877
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 5,
+          "name": "6",
+          "anchor": "bottom:2/3",
+          "localPosition": {
+            "x": 0.09263441,
+            "y": -0.279863834,
+            "z": 0.00112637877
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      ],
+      "params": {
+        "poles": 3,
+        "Resistance": 0.001,
+        "I2tLimit": 100000
+      },
+      "bounds": {
+        "center": {
+          "x": 0,
+          "y": 0.0332000256,
+          "z": 0.00112637877
+        },
+        "size": {
+          "x": 0.289482534,
+          "y": 0.596127748,
+          "z": 0.2917354
+        }
+      }
+    },
+    {
+      "prefabKey": "SB",
+      "typeKey": "PushButton",
+      "elementNames": [
+        "SB1",
+        "SB2"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/SB.prefab",
+      "prefabAddress": "circuit3d/sb",
+      "aaAddress": "circuit3d/sb",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "sb",
+      "useAA": true,
+      "scale": 1,
+      "parts": [
+        {
+          "mesh": "YQJ_SB_17",
+          "parent": -1,
+          "pos": {
+            "x": 0,
+            "y": 0.028,
+            "z": 0
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 5,
+            "y": 5,
+            "z": 5
+          }
+        }
+      ],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "1",
+          "anchor": "front:1/1:0/2",
+          "localPosition": {
+            "x": -0.0974196,
+            "y": 0.0279999971,
+            "z": 0.154170915
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 1,
+          "name": "2",
+          "anchor": "front:1/1:1/2",
+          "localPosition": {
+            "x": 0.0974196,
+            "y": 0.0279999971,
+            "z": 0.154170915
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      ],
+      "params": {
+        "normallyOpen": true
+      },
+      "bounds": {
+        "center": {
+          "x": 0,
+          "y": 0.0279999971,
+          "z": 0
+        },
+        "size": {
+          "x": 0.2783417,
+          "y": 0.599504948,
+          "z": 0.27834183
+        }
+      }
+    },
+    {
+      "prefabKey": "M",
+      "typeKey": "InductionMotor",
+      "elementNames": [
+        "M"
+      ],
+      "prefabPath": "Assets/Experiment/CircuitMin2D/Prefabs/M.prefab",
+      "prefabAddress": "circuit3d/m",
+      "aaAddress": "circuit3d/m",
+      "abBundleName": "circuit3d_elements",
+      "abAssetName": "m",
+      "useAA": true,
+      "scale": 1,
+      "parts": [
+        {
+          "mesh": "YQJ_PowerMotor_07",
+          "parent": -1,
+          "pos": {
+            "x": 0,
+            "y": 0,
+            "z": 0.0054
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 2.5,
+            "y": 2.4999998,
+            "z": 2.4999998
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": -0.064080015,
+            "y": 0.23817013,
+            "z": 0.1342
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Screw",
+          "parent": -1,
+          "pos": {
+            "x": 0.0642,
+            "y": 0.2382,
+            "z": -0.0231
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 3,
+            "y": 3,
+            "z": 3
+          }
+        },
+        {
+          "mesh": "Shim",
+          "parent": -1,
+          "pos": {
+            "x": -0.064,
+            "y": 0.2371,
+            "z": 0.1342
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 2.2,
+            "y": 2.2,
+            "z": 2.2
+          }
+        },
+        {
+          "mesh": "Shim",
+          "parent": -1,
+          "pos": {
+            "x": 0.06428001,
+            "y": 0.23712987,
+            "z": -0.023100004
+          },
+          "rot": {
+            "x": -0.7071068,
+            "y": 0,
+            "z": 0,
+            "w": 0.7071068
+          },
+          "scale": {
+            "x": 2.2,
+            "y": 2.2,
+            "z": 2.2
+          }
+        }
+      ],
+      "stateVisual": "stateVisual",
+      "terminals": [
+        {
+          "pin": 0,
+          "name": "U1",
+          "anchor": "top:0/3",
+          "localPosition": {
+            "x": -0.103856094,
+            "y": 0.2739778,
+            "z": 0.00191104412
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 1,
+          "name": "V1",
+          "anchor": "top:1/3",
+          "localPosition": {
+            "x": 0,
+            "y": 0.2739778,
+            "z": 0.00191104412
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 2,
+          "name": "W1",
+          "anchor": "top:2/3",
+          "localPosition": {
+            "x": 0.103856094,
+            "y": 0.2739778,
+            "z": 0.00191104412
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 3,
+          "name": "U2",
+          "anchor": "bottom:0/3",
+          "localPosition": {
+            "x": -0.103856094,
+            "y": -0.177096382,
+            "z": 0.00191104412
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 4,
+          "name": "V2",
+          "anchor": "bottom:1/3",
+          "localPosition": {
+            "x": 0,
+            "y": -0.177096382,
+            "z": 0.00191104412
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        },
+        {
+          "pin": 5,
+          "name": "W2",
+          "anchor": "bottom:2/3",
+          "localPosition": {
+            "x": 0.103856094,
+            "y": -0.177096382,
+            "z": 0.00191104412
+          },
+          "localRotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          }
+        }
+      ],
+      "params": {
+        "RatedPower": 4000,
+        "RatedVoltage": 380,
+        "RatedCurrent": 8,
+        "CosPhi": 0.8,
+        "Efficiency": 0.85,
+        "RatedSpeed": 1440,
+        "LoadTorque": 12
+      },
+      "bounds": {
+        "center": {
+          "x": 0,
+          "y": 0.04844071,
+          "z": 0.00191104412
+        },
+        "size": {
+          "x": 0.3245503,
+          "y": 0.421074182,
+          "z": 0.639446735
+        }
+      }
+    }
+  ]
+}

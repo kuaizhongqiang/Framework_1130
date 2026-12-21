@@ -14,7 +14,7 @@ web（页面 / 状态页，[待确认 Q-07 目录]，本期无业务 UI）
    ▼
 Unity 运行时（团结 WebGL，目标）
    ├─ 数据层：DataManager + IDataSource → 加载 / 校验 / 装配 → TaskParams
-   ├─ 资源层：AssetsManager → Default | AB | AA（AA 预留未实现）
+   ├─ 资源层：AssetsManager → Default | AB | AA（AA 已启用，K9）
    ├─ 任务层：任务类型目录 + ITaskHandler 注册表 + 步骤机（Prepare→Waiting→Complete）
    ├─ 事件层：EventBus<T>（进程内状态流转，一类型一总线）
    └─ 桥层：ConnectionManager + BridgeEmit.jslib + handler 注册表 + 事件→桥白名单
@@ -22,7 +22,7 @@ Unity 运行时（团结 WebGL，目标）
 
 - **状态权威**：本期以日志与 web 状态页作为可观测面（Q-01 默认「本期不做业务 UI」）；web 与 Unity 的字段口径由 `design/data-schema.md` 与 `design/data-source.md` 约束，一致性由 manifest + sha256 对账判定（G2-07/G2-08/G2-11）。
 - **产生者不回推**：跨端消息按 kind（事实/期望值/申请/命令/回执/查询）区分，回执只由 `command.result` 承担，避免两端回声（`design/bridge.md` §5）。
-- [注意] 拓扑是**目标**；当前工程只有单例/日志/交互基类，数据、桥、资源均为占位（`Research/05` §1）。
+- [注意] 拓扑是**目标**；当前工程数据层、桥层仍为占位（`Research/05` §1）；资源层 `AssetsManager`/`AddressableManager` 已接 `Default`/`AB`/`AA` 真实加载（2026-12-21 K9，`DECISION.md` `D-20261221-01`）。
 
 ## 2 程序集分层与依赖方向
 
@@ -32,7 +32,7 @@ Unity 运行时（团结 WebGL，目标）
 |---|---|---|---|---|
 | `Framework.Utils` | `Utils/` | `Framework.Utils` | 无 | `Log` 唯一日志出口 |
 | `Framework.ServeBase` | `ServeBase/` | `Framework.ServeBase` | Utils | `SingletonBase`（生命周期）+ `SingletonGlobalMgr<T>`（实例管理） |
-| `Framework.Commen` | `Commen/`（`Managers/` + `Events/` + `Steps/` + `Constants/`） | `Framework.Common`（`Events/` 内为 `Framework.Common.Events`，`Steps/` 内为 `Framework.Common.Steps`） | ServeBase、Objects、Utils、Models | 7 个管理器（2026-12-01 已从根移到 `Commen/Managers/`，仍空壳）：Data / Scene / Assets / Addressable / Connection / Camera / Interactive；`Events/` 下 `EventBus<T>` + `CoreEvent` + `StepEvents`；`Steps/` 为步骤机（2026-12-07 落地）；`Managers/StepDirector.cs` 是**场景级静态单例**，不计入这 7 个 |
+| `Framework.Commen` | `Commen/`（`Managers/` + `Events/` + `Steps/` + `Constants/` + `Cli/` + `Bridge/`） | `Framework.Common`（`Events/` 内为 `Framework.Common.Events`，`Steps/` 内为 `Framework.Common.Steps`） | ServeBase、Objects、Utils、Models、Interfaces、CircuitNet、Unity.Cinemachine、Unity.InputSystem、Unity.Addressables、Unity.ResourceManager | 7 个管理器（`AssetsManager`/`AddressableManager` 已接 `Default`/`AB`/`AA` 真实加载，K9 2026-12-21；其余为骨架）：Data / Scene / Assets / Addressable / Connection / Camera / Interactive；`Events/` 下 `EventBus<T>` + `CoreEvent` + `StepEvents`；`Steps/` 为步骤机（2026-12-07 落地）；`Managers/StepDirector.cs` 是**场景级静态单例**，不计入这 7 个；`Cli/` 为命令注册表与处理器接口（Q-CLI-06） |
 | `Framework.Interfaces` | `Interfaces/` | `Framework.Interfaces` | 无 | `IData` / `IObj`（无实现） |
 | `Framework.Models` | `Models/` | `Framework.Models` | 无 | `ProjectData → ProjectClip → DataStructure`、`PathConfig` / `SceneStructure` |
 | `Framework.Objects` | `Objects/` | `Framework.Objects` | Interfaces | `InteractiveBase`（`Owner*` 转发 + 注册） |
@@ -85,7 +85,7 @@ Unity 运行时（团结 WebGL，目标）
 
 - `IData` 四方法（现签名保留，`design/data-source.md` §2）：`AssemblyData` / `GetData` / `SaveData` / `ValidateData`；错误信息由新增 `ValidationReport` 承载（形态待裁决 D-04）。
 - 来源链：`IDataSource` 异步读文本，至少 `StreamingAssetsSource` 与 `HttpSource`；远端失败回退本地同版本并告警；纯 http WebGL 被拒时启用 `BrowserFetchSource`（Q-05）。业务代码不见路径 / `File.*` / `UnityWebRequest`（G2-04）。
-- 资源门面：`AssetsManager` 按 `assetsType` 分派 `Default` / `AB` / `AA`（AA 预留未实现，Q-04）；缓存键统一为资源 id（`design/assets.md`）。
+- 资源门面：`AssetsManager` 按 `assetsType` 分派 `Default` / `AB` / `AA`；`AA` 已由 K9（2026-12-21）接真：Editor/standalone 走 `Addressables.LoadAssetAsync`，WebGL 走 `aa/stage-index.json` + 浏览器 fetch jslib（`Assets/Plugins/Circuit3DFetch.jslib`）+ `AssetBundle.LoadFromMemoryAsync`，均经 `AddressableManager`/`AssetsManager` 门面；缓存键统一为资源 id（`design/assets.md`）。实验程序集 `CircuitView3D` 破例引用该门面（K9 边界：仅 AA 加载能力；CLI 桥接仍反射，见 `DECISION.md` `D-20261221-01`）。
 - 单一真源：数据只在 `StreamingAssets/Config/`；web 同 URL 空间零镜像；WebGL 产物内副本是构建产物；manifest + sha256 对账（G2-07/G2-08/G2-11）。
 - WebGL 约束（C-07）：运行时禁同步 IO；编辑器代码 `#if UNITY_EDITOR` 隔离；`Resources/` 只放必须常驻的极少配置，不当绕道出口。
 
@@ -115,7 +115,7 @@ Unity 运行时（团结 WebGL，目标）
 | 数据加载/校验/装配 | `IData` 接口无实现 | `DataManager` + `IDataSource` | G1-07 / G2-01~03 |
 | 任务开集 | 无 | `task-types.json` + handler 注册表 | G1-04/10 |
 | 步骤机 | `Commen/Steps/` 已落地：三阶段 + 开集条件 + 单点校验 + EditMode 测试 22 项；桥 / UI / 动画未接 | 后接 G3 的 `step.*` 桥映射与任务层 `stepped` 形态 | G1-12 |
-| 资源分派 | `AssetsManager` 空壳 | Default + AB（AA 预留） | G2-06 |
+| 资源分派 | `AssetsManager`/`AddressableManager` 已接 `Default`/`AB`/`AA`（AA WebGL 走 stage-index + fetch）；`CircuitView3D` 破例引用门面 | 已覆盖 G2-06（缺口关闭，K9） | G2-06 + `D-20261221-01` |
 | 桥 | `ConnectionManager` 空壳 | 三通道 + 注册表 | G3-01~13 |
 | 测试 | `Framework.Tests.EditMode` 已建（步骤机 22 项） | 补 CLI FakeTransport 契约测试 | C-08 |
 | CLI 控制通道 | 无 | `Framework.Cli`（传输）+ `Commen`（命令注册表）+ `cli/`（Node 服务端） | `DECISION.md` `D-20261207-02`（新增口径，不属 G1/G2/G3） |
@@ -128,7 +128,7 @@ gap 的完整证据见 `Research/05` §1。
 - 历代演进与剥离边界：`Research/01` §1/§5（J1~J3）。
 - 参考范式：`Research/02`（数据 / 步骤）、`Research/03`（桥 / 数据来源）。
 - 步骤机契约：`design/steps.md`（三阶段 / 打断 / 跳转 / 事件 / 条件开集），代码 `Commen/Steps/`。
-- 未决：Q-01（UI 归属）、Q-02（是否出 WebGL 包）、Q-04（是否装 AA）、Q-07（web/tools/contracts 目录与通道）、D-03（真源双主）、D-04（`ValidationReport` 形态）。全部标「待裁决」，不自行拍板。
+- 未决：Q-01（UI 归属）、Q-02（是否出 WebGL 包）、Q-07（web/tools/contracts 目录与通道）、D-03（真源双主）、D-04（`ValidationReport` 形态）。全部标「待裁决」，不自行拍板。Q-04（是否装 AA）已于 2026-12-21 由 `D-20261221-01`（K9）裁决：安装 `com.unity.addressables@1.22.4-t1` 并启用 AA 门面。
 
 ## 附录 A 网页的 stage provider（2026-12-09 增补）
 

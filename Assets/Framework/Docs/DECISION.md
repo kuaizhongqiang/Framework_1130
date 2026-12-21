@@ -175,3 +175,12 @@
 - 口径 5（延后项）：Unity 侧 `DataManager.Validate` 与 EditMode 断言不在本轮落地，延后到 Unity 消费 `content.models[]` / `videos[]` 的批次；本轮只落地构建期脚本与 web 运行期校验两层，不得声称四层一致。
 - 出处：负责人 2026-12-09 两轮答复（Q-UI-01 / 05 / 08）与「fbx 放 Assets、glb 放 web」的指正；GitHub PR #63~#70，Plastic `cs:48`~`cs:60`。
 - 影响：`design/ui-schema.md`（新建）、`design/data-schema.md` §2/§4.7/§6/§7/§8、`design/step-demo.md` §6、`architecture.md` §1/§6、`acceptance.md`、`design/data-source.md` §6、`overview.md` §5、`structure.md` §6、`web/README.md`（新建）。
+
+## D-20261221-01 电路 3D 拓展：启用 AA（K9）+ 资产入库（K8）+ CLI 3D 契约
+
+- 口径 1（K9 主线 AA）：`com.unity.addressables@1.22.4-t1` 已在 `Packages/manifest.json`；`Framework.Commen` 的 `AssetsManager` AA 分支与 `AddressableManager` 接真实加载——Editor/standalone 走 `Addressables.LoadAssetAsync`，WebGL 走 `aa/stage-index.json` + `Assets/Plugins/Circuit3DFetch.jslib` + `AssetBundle.LoadFromMemoryAsync`（`ExpandAddressableId()` 展开 RuntimePath 占位符、`ToSitePath()` 站点相对路径，禁调 `insecureHttpOption`）；`Default`/`AB` 分支保留。
+- 口径 2（K9 破例边界）：仅限 AA 加载能力——`CircuitView3D.asmdef` 可引用 `Framework.Commen`/`Framework.Models` 并调用 `AssetsManager`/`AddressableManager` 门面，不自建 AA 加载器（`ElementBundleLoader` 只传地址与接收 prefab，失败回退 AB）；CLI 桥接仍按 K3 用反射（`Framework.Cli` 不引用 `CircuitView3D`，也不把 `Framework.Cli` 写进 `CircuitView3D.asmdef`）。
+- 口径 3（CLI 3D 契约）：`contracts/bridge.json` 新增 `circuit3d.operate`（downstream，channel=cli）与 6 条 `circuit3d.*` 上行事件（element.added/removed、wire.added/removed、element.operated、diagnosis.changed），`state.snapshot` 增可选 `circuit3d`（`Circuit3dSnapshot` 及子类型登记在 `types`），错误码增 `unknown_element`/`unsupported_operation`；`CliSnapshotRegistry` 改为组合来源（`StepDirectorSnapshotSource` + 反射适配器 `Circuit3dSnapshotAdapter`），`state.query` 与 `state.snapshot` 共用 `CliSnapshotJson.Serialize`；`Assets/link.xml` + `[Preserve]` 保留反射目标；CLI 端子命令 `cli circuit3d operate <elementId> <opKind>`，场景脚本 `cli/scenarios/editor-3d-smoke.json`。
+- 口径 4（K8 资产入库）：源 fbx + 派生 prefab + AA/AB/WebGL 产物全部入库，不新增忽略规则（保留既有 `cli/`、`AddressableAssetsData/*.bin`、`BuildTools/` 等忽略）；WebGL 产物目录 `docs/circuit-min-3d/webgl/`（目录名不含 Build 字样），发布副本 `web/public/unity/circuit3d/` 按既有忽略规则不入库；GitHub 单文件 >100MB 拒、>50MB 警告——当前最大 `StreamingAssets/cli/framework-cli.exe` 约 89MB、`webgl.wasm` 约 32MB、`webgl.data` 约 12MB，未触 100MB 线，暂不引入 LFS。
+- 出处：`docs/plans/2026-12-21-circuit-3d-implementation.md`（r3.2，2026-12-21 负责人四轮拍板 K1~K9）。
+- 影响：`overview.md` §2/§3/§5、`architecture.md` §1/§2/§5/§8/§9、`pitfalls.md` §5、`design/assets.md`、`design/cli.md` §2/§6/§7/§8/§9/§11/§13、`design/bridge.md` §6、`raw-requirement.md`（Q-04 / G2-06）。
