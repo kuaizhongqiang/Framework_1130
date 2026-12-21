@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Circuit3D
+  m_EditorClassIdentifier: 
+  m_GroupName: Circuit3D
+  m_Data:
+    m_SerializedData: []
+  m_GUID: 9919f6c5bc7c60b4cb0d7aedc0ec6258
+  m_SerializeEntries:
+  - m_GUID: 23278fa4fd659ea4e82ee3f4b7f39142
+    m_Address: circuit3d/m
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 41b06289b1bdc2048860671b8acdaaa1
+    m_Address: circuit3d/fu
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 56c2df9b4424cfe4fb8d9d698fe5e47d
+    m_Address: circuit3d/qs
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 64fd069f002bb994392a4de5417400b0
+    m_Address: circuit3d/g
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 67005fa99e0097e489e573b641f574a0
+    m_Address: circuit3d/sb
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 87c91e77d4468654e8e10d9813d9c4cf
+    m_Address: circuit3d/fr
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a03f0d09f87ce3b4da382c7cce6b5e8b
+    m_Address: circuit3d/km
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c08da0542b2478e4e9e30dd9c4a58ce9
+    m_Address: circuit3d/qf
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ce35c6eed697d2146a2286296556626e
+    m_Address: circuit3d/kt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - circuit3d
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: be44a16b30ba7284f882249bdfa8efb3, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 5dcb08fefbcb8234cb8ef240e188dd59, type: 2}
+    - {fileID: 11400000, guid: 16a20648b17e99a468ab9bd0a7ab9849, type: 2}

@@ -24,7 +24,7 @@
 
 ## 5 模块现状与占位
 
-`Framework.Runtime` / `Framework.Components` 目前只有 asmdef，放在 `Assets/Framework/` 根下的新脚本会落进 `Framework.Runtime`，先确认再放。`AddressableManager` 是占位，`Packages/manifest.json` **尚未安装** Addressables 包，不要假设 AA 可用。`DataManager` 等管理器的 `DelayInit` 为空实现，接入真实逻辑时才补生命周期。完整 gap 见 `Research/05` §1。
+`Framework.Runtime` / `Framework.Components` 目前只有 asmdef，放在 `Assets/Framework/` 根下的新脚本会落进 `Framework.Runtime`，先确认再放。2026-12-21 起 `com.unity.addressables@1.22.4-t1` 已安装（K9），`AssetsManager` / `AddressableManager` 已接 `Default` / `AB` / `AA` 真实加载（AA WebGL 走 `aa/stage-index.json` + 浏览器 fetch jslib + `AssetBundle.LoadFromMemoryAsync`）；实验程序集 `CircuitView3D` 破例引用门面但不得自建 AA 加载器，CLI 桥接仍走反射（`DECISION.md` `D-20261221-01`）。`DataManager` 等其余管理器的 `DelayInit` 仍为空实现，接入真实逻辑时才补生命周期。完整 gap 见 `Research/05` §1。
 
 ## 6 目录与命名空间不一致
 

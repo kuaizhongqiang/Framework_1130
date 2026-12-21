@@ -169,8 +169,8 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 
 **范围**
 
-- 做：数据来源抽象与来源链、资源来源门面（`Default` + `AB`，`AA` 预留，见 Q-04）、单一真源与分发、manifest 与版本戳、字段契约比对、web 数据加载器与最小状态页、运行期哈希对账。
-- 不做：真实业务资源的打包与迁移；CDN 与服务端；web 端内容编辑器；`AA` 的完整实现（未拍板前）。
+- 做：数据来源抽象与来源链、资源来源门面（`Default` + `AB` + `AA`；`AA` 已由 2026-12-21 K9 启用，见 Q-04）、单一真源与分发、manifest 与版本戳、字段契约比对、web 数据加载器与最小状态页、运行期哈希对账。
+- 不做：真实业务资源的打包与迁移；CDN 与服务端；web 端内容编辑器（原「`AA` 的完整实现（未拍板前）」已由 2026-12-21 K9 覆盖并移出不做项）。
 
 **来源与资源链路（示意）**
 
@@ -208,7 +208,7 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | G2-03 | 来源链与回退（配置驱动）：来源顺序写在独立配置文件（放 `StreamingAssets/` 根，不放会被分发清理的数据目录）；远端失败回退本地内置同版本数据并告警；当前来源、版本、回退次数可查询 | 断开 HTTP → 自动回退，日志含 `[WARN]` 回退记录；版本不一致 → 拒绝并 `[ERROR]` |
 | G2-04 | 禁同步 IO：运行时读取不得用 `File.ReadAll*` / `Directory.*` 读 StreamingAssets 内容，一律异步；编辑器专用工具须 `#if UNITY_EDITOR` | 门禁扫描通过；WebGL 样例包中数据加载成功 |
 | G2-05 | 写入通路：`SaveData` 按平台定义落点（PC / Editor 与 WebGL 分别说明），失败返回 `false` 并 `Log.Warning` / `Log.Error`，不静默；写出统一 UTF-8 无 BOM，读取容忍 BOM。本期写什么数据（进度、成绩等）见 Q-11 | 含中文数据写读往返，逐字节一致；人为制造写失败 → 返回 `false` 且有日志 |
-| G2-06 | 资源来源门面：`AssetsManager` 按 `assetsType` 分派 `Default` / `AB` / `AA`；缓存键统一为资源 id；`assetsPath` 存 id / 相对地址；未实现的类型显式报「尚未实现」；AB 名末段小写；卸载顺序（池 → 缓存 → bundle）与在途加载作废（token）写进设计文档后再实现 AB | 样例中 1 个 `Default` 资源与 1 个 `AB` 资源经同一接口取到；调用未实现的 `AA` → 明确 Error |
+| G2-06 | 资源来源门面：`AssetsManager` 按 `assetsType` 分派 `Default` / `AB` / `AA`；缓存键统一为资源 id；`assetsPath` 存 id / 相对地址；未知类型 / id 显式报错；AB 名末段小写；卸载顺序（池 → 缓存 → bundle）与在途加载作废（token）写进设计文档后再实现 AB。**[2026-12-21 K9 更新]** `AA` 已实现（经门面：Editor/standalone 走 `Addressables.LoadAssetAsync`，WebGL 走 `aa/stage-index.json` + fetch jslib + `AssetBundle.LoadFromMemoryAsync`），不再回「尚未实现」 | 样例中 1 个 `Default` 资源与 1 个 `AB` 资源经同一接口取到；`AA` 经门面加载成功（K9）；未知 id / 未登记类型 → 明确 Error |
 | G2-07 | 单一真源、零镜像：数据只在一处存在（默认 `StreamingAssets/Config/`）；web 开发期经同一 URL 前缀映射到该目录，发布时拷贝同名目录到站点根；WebGL 产物里的 `StreamingAssets` 副本是构建产物，不是第二真源；仓库中不得出现手工维护的第二份副本 | 门禁：`web/` 下无手工维护的数据副本；发布产物与源目录逐文件 sha256 对账通过 |
 | G2-08 | manifest 与版本戳：生成 `manifest.json`（文件清单、大小、sha256、`schemaVersion`、`dataVersion`），不手写；两端加载前先读 manifest；出包 / 发布前必须写入版本戳，数据 URL 带 `?v=<dataVersion>`，避免旧缓存 | 改一个数据文件而不更新戳 → 发布门禁 FAIL；两侧 `schemaVersion` 不一致 → FAIL |
 | G2-09 | 字段口径一致：字段真源与两端实现的形态见 Q-09（默认：契约文件为真源，生成 TS 类型，C# 模型手写并由门禁比对字段集合）；字段名两端逐字一致（camelCase） | 在 C# 模型里把一个字段改名而不同步 → 契约门禁 FAIL |
@@ -221,7 +221,7 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 
 | 类别 | 内容 | 建议落点 |
 |---|---|---|
-| 接口与实现 | `IDataSource` 及其实现；`DataManager` 的来源链；`AssetsManager`（`Default` / `AB`）；`AddressableManager` 保持占位并显式报「尚未实现」 | `Framework.Interfaces` / `Framework.Common` |
+| 接口与实现 | `IDataSource` 及其实现；`DataManager` 的来源链；`AssetsManager`（`Default` / `AB` / `AA`）；`AddressableManager` 为 `AA` 分支实现（K9：Editor/standalone 走 Addressables，WebGL 走 stage-index + fetch jslib + `AssetBundle.LoadFromMemoryAsync`；由门面统一调用） | `Framework.Interfaces` / `Framework.Common` |
 | 工具 | manifest 生成与对账脚本；发布脚本（拷贝数据目录、写版本戳、校验两侧一致）；契约比对脚本 | `tools/` [待确认 Q-07] |
 | web | 数据加载器、类型（生成物）、最小状态页（展示任务目录、任务详情、哈希对账结果） | `web/` [待确认 Q-07] |
 | 文档 | `design/data-source.md`（来源链、版本戳、回退规则、写入落点）、`design/assets.md`（三链、缓存键、卸载顺序） | `Assets/Framework/Docs/design/` |
@@ -347,7 +347,7 @@ StreamingAssets/Config/              与 PathConfig.ConfigPath 对应；目录�
 | Q-01 | 交付形态与 UI 归属：Unity 内出界面 / web-only UI / 混合 | 本期不做业务 UI；以日志与 web 状态页作为可观测面；桥协议设计成不依赖 UI 归属 | 条件类型开集、面板方案、`task.request` 一类消息是否需要 |
 | Q-02 | 本期是否出 WebGL 包 | 出（最小样例包），否则 G3 无法端到端验证 | G3-12、G3-13、S3-2 |
 | Q-03 | 任务模型：「类型 → 代码类」还是「数据 → 通用解释器」；内置形态清单 | 混合：框架内置少量通用形态 + 可选 handler；初版形态为 `static`（静态展示）、`browse`（列表选择展示）、`stepped`（步骤驱动）、`quiz`（题库判定） | G1-10、G1-11 |
-| Q-04 | 是否安装 Addressables；资源包范围 | 本期不装 AA；实现 `Default` + `AB`（最小闭环），`AA` 仅预留枚举位并显式报「尚未实现」 | G2-06 |
+| Q-04 | 是否安装 Addressables；资源包范围 | **已裁决（2026-12-21 K9）**：安装 `com.unity.addressables@1.22.4-t1` 并启用 `AA`（经 `AssetsManager`/`AddressableManager` 门面；实验目录 `CircuitView3D` 破例引用门面，CLI 桥接仍反射）；`Default`/`AB` 保留。见 `DECISION.md` `D-20261221-01` | G2-06 |
 | Q-05 | 部署环境是纯 http 还是 https | 先按普通 `UnityWebRequest` 实现；首次 WebGL 出包即按判据顺序验证，若被拒则启用 `BrowserFetchSource` | G2-02、G3-13 |
 | Q-06 | JSON 库：Newtonsoft 或 `JsonUtility` | 先核对 `Packages/manifest.json` 现状再定；载荷以原始 JSON 交给 handler 解析 | G1-07、G3-03 |
 | Q-07 | web 技术栈与目录；版本控制通道 | TypeScript + Vite，放 `web/`；脚本放 `tools/`（Node）；契约放 `contracts/`，均在 `Assets/` 之外，走 GitHub 通道；Plastic 是否忽略这些目录待确认 | G2 / G3 全部 web 与工具交付物 |

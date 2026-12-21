@@ -7,8 +7,11 @@
         "Framework.Utils",
         "Framework.Models",
         "Framework.Interfaces",
+        "CircuitNet",
         "Unity.Cinemachine",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

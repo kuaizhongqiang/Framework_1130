@@ -50,6 +50,18 @@
 /Assets/Art/Models/work/
 /BuildTools/
 
+# K8: 3D circuit WebGL artifacts under docs/circuit-min-3d/webgl are tracked;
+# the rest of docs/ stays scratch (plans, reviews, evidence).
+!/docs/
+/docs/*
+!/docs/circuit-min-3d/
+/docs/circuit-min-3d/*
+!/docs/circuit-min-3d/webgl/
+
+# Addressables content state cache stays ignored on both channels (ignore.conf has the same rule).
+/Assets/AddressableAssetsData/*/*.bin
+/Assets/AddressableAssetsData/*/*.bin.meta
+
 # 运行时 AI 助手：源码进 GitHub；依赖、产物、资产构建目录不进（会话与 config 在仓库外）
 /assistant/node_modules/
 /assistant/dist/

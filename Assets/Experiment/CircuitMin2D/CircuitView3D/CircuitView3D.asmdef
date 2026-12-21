@@ -1,0 +1,22 @@
+{
+  "name": "CircuitView3D",
+  "rootNamespace": "CircuitView3D",
+  "references": [
+    "CircuitCore",
+    "WireGeometry",
+    "WireMesh",
+    "Unity.InputSystem",
+    "Framework.ServeBase",
+    "Framework.Commen",
+    "Framework.Models"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
