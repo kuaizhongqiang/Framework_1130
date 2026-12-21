@@ -10,4 +10,13 @@
     <type fullname="Framework.Common.Managers.ConnectionManager" preserve="all" />
     <type fullname="Framework.Common.Managers.StepDirector" preserve="all" />
   </assembly>
+  <!-- 3D 电路 CLI 反射适配器（框架 Framework.Cli → CircuitView3D.Circuit3DController）按名字调用，防裁剪。 -->
+  <assembly fullname="CircuitView3D">
+    <type fullname="CircuitView3D.Circuit3DController" preserve="all" />
+    <type fullname="CircuitView3D.CircuitSessionHost" preserve="all" />
+    <type fullname="CircuitView3D.Circuit3DSnapshotBuilder" preserve="all" />
+    <type fullname="CircuitView3D.Circuit3DEventBus" preserve="all" />
+    <type fullname="CircuitView3D.ElementOpService" preserve="all" />
+    <type fullname="CircuitView3D.ElementOpResult" preserve="all" />
+  </assembly>
 </linker>

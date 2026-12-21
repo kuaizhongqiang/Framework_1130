@@ -35,7 +35,7 @@
 
 - **服务端是权威**：持有队列、结果、事件、实例表；外部与 Unity 都只跟它说话。
 - **Unity 是客户端**：0.5s 拉命令、变更即上报状态 + 5s 心跳；不监听端口（Editor / standalone 均如此）。
-- 服务端由 Unity 拉起（`--port auto --parent-pid <pid>`），也可人工 `cli server` 起。
+- 服务端由外部 `cli server --port auto` 启动（Editor Play **不拉起**，见 §4）；standalone 随包 EXE 由 `CliServiceLauncher` 拉起。
 
 ## 3 端点（HTTP / NDJSON）
 
@@ -102,6 +102,7 @@
 | `step.jump` | `{process, step}` | command | control | 0 基双下标；越界回 `unknown_process` / `unknown_step`，**不钳制** | both |
 | `process.jump` | `{process}` | command | control | 落在该进程第一步；越界回 `unknown_process` | both |
 | `task.start` | `{clipId}` | command | control | 未接任务层回 `not_ready` | both |
+| `circuit3d.operate` | `{id, opKind}` | command | control | 3D 元件操作：`id` 不存在回 `unknown_element`，`opKind` 非法回 `bad_param`，元件不支持该操作回 `unsupported_operation`，未就绪回 `not_ready`；端子命令 `cli circuit3d operate <elementId> <opKind>` | cli |
 
 - 预留命名空间（只回 `unknown_command` + did-you-mean，不实现）：`asset.*` `scene.*` `camera.*` `input.*` `build.*` `scenario.*` `replay.*`。
 - 同义 type 不并存：无 `bridge.stat`（并进 `state.snapshot.bridge`）、无 `cli.hello`（并进 `bridge.hello`）。
@@ -120,6 +121,10 @@
 | `command.result` | result | `{id, ok, code, message}` | 带 id 的命令执行完 |
 | `error.report` | fact | `{code, message, severity}` | Fatal / Degrade |
 | `loading.start` / `loading.end` | fact | `{reason}` | 装载开始 / 结束（失败路径也必须发 end） |
+| `circuit3d.element.added` / `circuit3d.element.removed` | fact | `{id, typeKey}` / `{id}` | 3D 拓扑增删（`Circuit3DEventBus` 0.5s drain） |
+| `circuit3d.wire.added` / `circuit3d.wire.removed` | fact | `{id, from:{id,pin}, to:{id,pin}}` / `{id}` | 3D 连线增删 |
+| `circuit3d.element.operated` | fact | `{id, opKind}` | 3D 元件操作生效 |
+| `circuit3d.diagnosis.changed` | fact | `{added[], removed[]}` | 3D 诊断前后 diff（按 code + 关联身份去重，仅变化时发） |
 
 ## 8 快照字段（`state.snapshot.payload` / `GET /v1/state`）
 
@@ -130,12 +135,13 @@
 | `playing` | bool | Editor 是否处于 Play（standalone 恒 true） |
 | `clipId` / `taskType` / `stepId` | string? | 当前任务与步骤；未运行为 `null`，不用空串冒充 |
 | `bridge` | BridgeTransportStats | `{sent, dropped, unattached, malformed, unknown}` |
+| `circuit3d` | Circuit3dSnapshot? | 3D 电路单一投影（HUD 与 CLI 共用 `Circuit3DSnapshotBuilder`）：`{time, elements[{id, typeKey, stateText, terminals[{pin, connected}]}], wires[{id, label, from:{id,pin}, to:{id,pin}}], readings{netVoltages[{net, magnitude, phaseDeg}], motorLineCurrents[{motorId, phase, magnitude}], diagnoses[{code, layer, level, relatedElements, relatedPins, relatedLines, relatedNets, messageKey, params}]}}`；无 3D 控制器 / 未就绪为 `null`；字段类型见 `contracts/bridge.json` 的 `Circuit3dSnapshot`。`state.query` 与 `state.snapshot` 共用同一序列化 |
 
 只增不改：追加字段不升 `v`；消费方忽略未知字段。
 
 ## 9 错误码（稳定字符串码，进 `contracts/bridge.json` 的枚举）
 
-`ok` / `unknown_command` / `missing_param` / `bad_param` / `not_ready` / `duplicate_editor` / `step_mismatch` / `unknown_step` / `permission_denied` / `pending` / `timeout` / `overflow` / `exception`。
+`ok` / `unknown_command` / `missing_param` / `bad_param` / `not_ready` / `unknown_element` / `unsupported_operation` / `duplicate_editor` / `step_mismatch` / `unknown_step` / `permission_denied` / `pending` / `timeout` / `overflow` / `exception`。
 
 - `pending` 与 `timeout` 分开：`pending` = 已入队未执行（可继续等、可同 id 重试）；`timeout` = 等待超时。
 - `message` 一律 ASCII 英文短句；不引入 i18n。
@@ -155,7 +161,8 @@
   - `{ "sleep": ms }`。
 - `--record <file.jsonl>`：把命令与事件按序落盘（每行一条）；`cli replay <file.jsonl>` 按原序重发命令。
 - 断言失败给「期望 / 实际」，退出码 5；默认首个失败即停（`--stop-on-failure` 语义固定为真）。
-- 样例：`cli/scenarios/editor-smoke.json`（只依赖 `state` / `log` / `not_ready`，不依赖 G1/G2 接线）。
+- 样例：`cli/scenarios/editor-smoke.json`（只依赖 `state` / `log` / `not_ready`，不依赖 G1/G2 接线）；`cli/scenarios/editor-3d-smoke.json`（3D 场景 Editor Play：12 元件 / 47 线、QS + SB2 双操作、`sleep 6000` 后断言 `circuit3d.elements[11].stateText == "Running"`；路径支持 `elements[11]` 下标）。
+- CLI 服务端在 Editor Play 场景由外部先起 `cli server --port auto`（§4），脚本内不带 `bridge.hello`。
 
 ## 12 分期与状态（判据 = 命令 + 期望输出 + exit code）
 
@@ -177,6 +184,8 @@
 4. CLI 端：加 1 个子命令（`cli/src/commands/*.mjs`）。
 5. 同批更新本文 §6 / §7 表与 `bridge.json`。
 6. 跑门禁 `node .github/scripts/check-cli.mjs`（契约 / TS 生成物 / C# 常量 / handler 四方比对）+ `cd cli && node --test`。
+
+示例（2026-12-21，3D 电路桥接）：`circuit3d.operate` 按本节落地——契约加 `circuit3d.operate` + 6 条上行事件 + `state.snapshot.circuit3d?`；`CliGen.cs`/`cli.gen.mjs`/`web/contracts/index.ts` 由 `gen.mjs` 生成；Unity 侧 `Circuit3dOperateHandler` 经反射调用 `CircuitView3D.Circuit3DController.Operate`（`Framework.Cli` 不引用 `CircuitView3D`，K3）；CLI 端子命令 `cli circuit3d operate <elementId> <opKind>`。3D `place/wire/remove` 本期不新增端子命令，后续如需自动发送走通用 `cli send <type> <json>` 路径。
 
 禁止：新增第二套信封、在传输层写业务分支、在 `Framework.Cli` 里另开注册表（G3 落地时会二次搬家）。
 

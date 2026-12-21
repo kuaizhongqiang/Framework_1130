@@ -13,6 +13,24 @@ export const BRIDGE_NAMES = {
 
 export interface BridgeTransportStats { sent: number; dropped: number; unattached: number; malformed: number; unknown: number; }
 
+export interface Circuit3dEndpoint { id: number; pin: string; }
+
+export interface Circuit3dTerminal { pin: string; connected: boolean; }
+
+export interface Circuit3dElement { id: number; typeKey: string; stateText: string; terminals: Circuit3dTerminal[]; }
+
+export interface Circuit3dWire { id: number; label: string; from: Circuit3dEndpoint; to: Circuit3dEndpoint; }
+
+export interface Circuit3dNetVoltage { net: number; magnitude: number; phaseDeg: number; }
+
+export interface Circuit3dMotorLineCurrent { motorId: number; phase: number; magnitude: number; }
+
+export interface Circuit3dDiagnosis { code: string; layer: string; level: string; relatedElements: number[]; relatedPins: number[]; relatedLines: number[]; relatedNets: number[]; messageKey: string; params: unknown[]; }
+
+export interface Circuit3dReadings { netVoltages: Circuit3dNetVoltage[]; motorLineCurrents: Circuit3dMotorLineCurrent[]; diagnoses: Circuit3dDiagnosis[]; }
+
+export interface Circuit3dSnapshot { time: number; elements: Circuit3dElement[]; wires: Circuit3dWire[]; readings: Circuit3dReadings; }
+
 export const UPSTREAM_TYPES = ['bridge.hello', 'boot.ready', 'data.loaded', 'state.snapshot', 'task.request', 'task.entered', 'task.completed', 'step.enter', 'step.complete', 'command.result', 'loading.start', 'loading.end', 'error.report', 'chain.started', 'chain.completed', 'process.enter', 'hud.panel.show', 'hud.drag.start', 'interact.drop.result', 'quiz.show', 'quiz.result'] as const;
 export const DOWNSTREAM_TYPES = ['bridge.hello', 'state.query', 'task.start', 'step.next', 'app.pause', 'hud.panel.confirm', 'interact.drop', 'quiz.submit', 'step.jump', 'process.jump'] as const;
 
@@ -24,7 +42,7 @@ export interface UpstreamPayloads {
   'bridge.hello': { protocol: number; buildId: string; capabilities: string[]; };
   'boot.ready': Record<string, never>;
   'data.loaded': { schemaVersion: number; dataVersion: string; source: string; files: { path: string; sha256: string; }[]; };
-  'state.snapshot': { phase: string; playing: boolean; clipId?: string; taskType?: string; stepId?: string; bridge: BridgeTransportStats; };
+  'state.snapshot': { phase: string; playing: boolean; clipId?: string; taskType?: string; stepId?: string; bridge: BridgeTransportStats; circuit3d?: Circuit3dSnapshot; };
   'task.request': { clipId: string; source: string; };
   'task.entered': { clipId: string; taskType: string; };
   'task.completed': { clipId: string; taskType: string; };
@@ -62,7 +80,7 @@ export const PAYLOAD_FIELDS: Record<string, PayloadFields> = {
   'upstream:bridge.hello': { required: ["protocol","buildId","capabilities"], optional: [] },
   'upstream:boot.ready': { required: [], optional: [] },
   'upstream:data.loaded': { required: ["schemaVersion","dataVersion","source","files"], optional: [] },
-  'upstream:state.snapshot': { required: ["phase","playing","bridge"], optional: ["clipId","taskType","stepId"] },
+  'upstream:state.snapshot': { required: ["phase","playing","bridge"], optional: ["clipId","taskType","stepId","circuit3d"] },
   'upstream:task.request': { required: ["clipId","source"], optional: [] },
   'upstream:task.entered': { required: ["clipId","taskType"], optional: [] },
   'upstream:task.completed': { required: ["clipId","taskType"], optional: [] },
@@ -98,6 +116,8 @@ export const ERROR_CODES = [
   'missing_param',
   'bad_param',
   'not_ready',
+  'unknown_element',
+  'unsupported_operation',
   'duplicate_editor',
   'step_mismatch',
   'unknown_step',

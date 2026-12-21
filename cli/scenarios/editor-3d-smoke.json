@@ -1,0 +1,13 @@
+{
+  "name": "editor-3d-smoke",
+  "actions": [
+    { "send": "state.query", "expectCode": "ok", "timeoutMs": 3000 },
+    { "assert": { "path": "circuit3d.elements.length", "equals": 12, "source": "state" } },
+    { "assert": { "path": "circuit3d.wires.length", "equals": 47, "source": "state" } },
+    { "send": "circuit3d.operate", "payload": {"id": 1, "opKind": "SwitchClose"}, "expectCode": "ok", "timeoutMs": 3000 },
+    { "send": "circuit3d.operate", "payload": {"id": 10, "opKind": "ButtonPress"}, "expectCode": "ok", "timeoutMs": 3000 },
+    { "sleep": 6000 },
+    { "send": "state.query", "expectCode": "ok", "timeoutMs": 3000 },
+    { "assert": { "path": "circuit3d.elements[11].stateText", "equals": "Running", "source": "state" } }
+  ]
+}

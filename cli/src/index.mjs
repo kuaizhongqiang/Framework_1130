@@ -9,6 +9,7 @@ import * as inspect from './commands/inspect.mjs';
 import * as control from './commands/control.mjs';
 import * as lifecycle from './commands/lifecycle.mjs';
 import * as scenario from './commands/scenario.mjs';
+import * as circuit3d from './commands/circuit3d.mjs';
 
 const VALUE_FLAGS = new Set(['--host', '--port', '--token', '--instance', '--timeout', '--since', '--level', '--parent-pid', '--record']);
 const BOOL_FLAGS = new Set(['--json', '--no-wait', '--follow', '--no-portfile']);
@@ -131,6 +132,12 @@ async function main(argv) {
       return control.processJump(client, options, rest.slice(2));
     case 'task':
       return control.task(client, options, rest.slice(1));
+    case 'circuit3d': {
+      const action = rest[1] ?? '';
+      if (action === 'operate') return circuit3d.operate(client, options, rest.slice(2));
+      warn('circuit3d requires: operate <elementId> <opKind>');
+      return EXIT.usage;
+    }
     case 'scenario': {
       const action = rest[1] ?? 'run';
       if (action === 'run') return scenario.run(client, options, rest.slice(2));

@@ -14,6 +14,7 @@ export const COMMANDS = {
   'log.query': {"kind":"query","permission":"read","requiresId":true,"resultType":"command.result","channel":"cli"},
   'step.jump': {"kind":"command","permission":"control","requiresId":true,"resultType":"command.result","channel":"both"},
   'process.jump': {"kind":"command","permission":"control","requiresId":true,"resultType":"command.result","channel":"both"},
+  'circuit3d.operate': {"kind":"command","permission":"control","requiresId":true,"resultType":"command.result","channel":"cli"},
 };
 
 /** Messages Unity sends up to the CLI. */
@@ -39,6 +40,12 @@ export const EVENTS = {
   'interact.drop.result': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
   'quiz.show': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
   'quiz.result': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"both"},
+  'circuit3d.element.added': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"cli"},
+  'circuit3d.element.removed': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"cli"},
+  'circuit3d.wire.added': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"cli"},
+  'circuit3d.wire.removed': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"cli"},
+  'circuit3d.element.operated': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"cli"},
+  'circuit3d.diagnosis.changed': {"kind":"fact","permission":"read","requiresId":false,"resultType":"","channel":"cli"},
 };
 
 export const ERROR_CODES = [
@@ -47,6 +54,8 @@ export const ERROR_CODES = [
   'missing_param',
   'bad_param',
   'not_ready',
+  'unknown_element',
+  'unsupported_operation',
   'duplicate_editor',
   'step_mismatch',
   'unknown_step',

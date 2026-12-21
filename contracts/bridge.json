@@ -114,7 +114,8 @@
         "clipId": "string?",
         "taskType": "string?",
         "stepId": "string?",
-        "bridge": "BridgeTransportStats"
+        "bridge": "BridgeTransportStats",
+        "circuit3d": "Circuit3dSnapshot?"
       },
       "frequencyLimit": "on demand / state change",
       "producer": "Unity",
@@ -501,6 +502,100 @@
       "requiresId": true,
       "resultType": "command.result",
       "validation": "jumps to the first step of that process; out of range is rejected with unknown_process"
+    },
+    {
+      "type": "circuit3d.operate",
+      "dir": "downstream",
+      "kind": "command",
+      "channel": "cli",
+      "payload": { "id": "int", "opKind": "string" },
+      "frequencyLimit": "on user action",
+      "producer": "cli",
+      "consumer": "Unity (Circuit3DController via Framework.Cli reflection)",
+      "onLost": "3D element operation does not happen",
+      "sinceVersion": 1,
+      "permission": "control",
+      "requiresId": true,
+      "resultType": "command.result",
+      "validation": "id is an existing element id; opKind is one of SwitchClose|SwitchOpen|ButtonPress|ButtonRelease|FrReset and must be supported by that element type; not in Play or session not loaded -> not_ready"
+    },
+    {
+      "type": "circuit3d.element.added",
+      "dir": "upstream",
+      "kind": "fact",
+      "channel": "cli",
+      "payload": { "id": "int", "typeKey": "string" },
+      "frequencyLimit": "on topology change",
+      "producer": "Unity (Circuit3DController)",
+      "consumer": "cli",
+      "onLost": "3D element addition not observable",
+      "sinceVersion": 1,
+      "permission": "read"
+    },
+    {
+      "type": "circuit3d.element.removed",
+      "dir": "upstream",
+      "kind": "fact",
+      "channel": "cli",
+      "payload": { "id": "int" },
+      "frequencyLimit": "on topology change",
+      "producer": "Unity (Circuit3DController)",
+      "consumer": "cli",
+      "onLost": "3D element removal not observable",
+      "sinceVersion": 1,
+      "permission": "read"
+    },
+    {
+      "type": "circuit3d.wire.added",
+      "dir": "upstream",
+      "kind": "fact",
+      "channel": "cli",
+      "payload": { "id": "int", "from": "{id:int,pin:int}", "to": "{id:int,pin:int}" },
+      "frequencyLimit": "on topology change",
+      "producer": "Unity (Circuit3DController)",
+      "consumer": "cli",
+      "onLost": "3D wire addition not observable",
+      "sinceVersion": 1,
+      "permission": "read"
+    },
+    {
+      "type": "circuit3d.wire.removed",
+      "dir": "upstream",
+      "kind": "fact",
+      "channel": "cli",
+      "payload": { "id": "int" },
+      "frequencyLimit": "on topology change",
+      "producer": "Unity (Circuit3DController)",
+      "consumer": "cli",
+      "onLost": "3D wire removal not observable",
+      "sinceVersion": 1,
+      "permission": "read"
+    },
+    {
+      "type": "circuit3d.element.operated",
+      "dir": "upstream",
+      "kind": "fact",
+      "channel": "cli",
+      "payload": { "id": "int", "opKind": "string" },
+      "frequencyLimit": "on user action",
+      "producer": "Unity (Circuit3DController)",
+      "consumer": "cli",
+      "onLost": "3D operation result not observable",
+      "sinceVersion": 1,
+      "permission": "read"
+    },
+    {
+      "type": "circuit3d.diagnosis.changed",
+      "dir": "upstream",
+      "kind": "fact",
+      "channel": "cli",
+      "payload": { "added": "array<Circuit3dDiagnosis>", "removed": "array<Circuit3dDiagnosis>" },
+      "frequencyLimit": "on change only (deduped by code + related identities)",
+      "producer": "Unity (Circuit3DController diff of Circuit3DSnapshotBuilder)",
+      "consumer": "cli",
+      "onLost": "3D diagnosis change not observable",
+      "sinceVersion": 1,
+      "permission": "read"
     }
   ],
   "errorCodes": [
@@ -509,6 +604,8 @@
     "missing_param",
     "bad_param",
     "not_ready",
+    "unknown_element",
+    "unsupported_operation",
     "duplicate_editor",
     "step_mismatch",
     "unknown_step",
@@ -541,6 +638,58 @@
       "unattached": "int",
       "malformed": "int",
       "unknown": "int"
+    },
+    "Circuit3dEndpoint": {
+      "id": "int",
+      "pin": "string"
+    },
+    "Circuit3dTerminal": {
+      "pin": "string",
+      "connected": "bool"
+    },
+    "Circuit3dElement": {
+      "id": "int",
+      "typeKey": "string",
+      "stateText": "string",
+      "terminals": "array<Circuit3dTerminal>"
+    },
+    "Circuit3dWire": {
+      "id": "int",
+      "label": "string",
+      "from": "Circuit3dEndpoint",
+      "to": "Circuit3dEndpoint"
+    },
+    "Circuit3dNetVoltage": {
+      "net": "int",
+      "magnitude": "float",
+      "phaseDeg": "float"
+    },
+    "Circuit3dMotorLineCurrent": {
+      "motorId": "int",
+      "phase": "int",
+      "magnitude": "float"
+    },
+    "Circuit3dDiagnosis": {
+      "code": "string",
+      "layer": "string",
+      "level": "string",
+      "relatedElements": "int[]",
+      "relatedPins": "int[]",
+      "relatedLines": "int[]",
+      "relatedNets": "int[]",
+      "messageKey": "string",
+      "params": "array<unknown>"
+    },
+    "Circuit3dReadings": {
+      "netVoltages": "array<Circuit3dNetVoltage>",
+      "motorLineCurrents": "array<Circuit3dMotorLineCurrent>",
+      "diagnoses": "array<Circuit3dDiagnosis>"
+    },
+    "Circuit3dSnapshot": {
+      "time": "float",
+      "elements": "array<Circuit3dElement>",
+      "wires": "array<Circuit3dWire>",
+      "readings": "Circuit3dReadings"
     }
   },
   "stats": ["sent", "dropped", "unattached", "malformed", "unknown"],

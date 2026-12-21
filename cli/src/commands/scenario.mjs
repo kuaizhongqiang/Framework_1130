@@ -27,7 +27,15 @@ function pick(target, path) {
   let cursor = target;
   for (const key of String(path).split('.')) {
     if (cursor === null || cursor === undefined) return undefined;
-    cursor = cursor[key];
+    const match = /^([^[\]]+)((?:\[\d+\])*)$/.exec(key);
+    if (!match) return undefined;
+    cursor = cursor[match[1]];
+    const indexes = match[2].match(/\d+/g);
+    if (!indexes) continue;
+    for (const index of indexes) {
+      if (cursor === null || cursor === undefined) return undefined;
+      cursor = cursor[Number(index)];
+    }
   }
   return cursor;
 }

@@ -20,6 +20,7 @@ namespace Framework.Cli
         static void RegisterSnapshotSource()
         {
             CliSnapshotRegistry.Register(new StepDirectorSnapshotSource());
+            CliSnapshotRegistry.Register(new Circuit3dSnapshotAdapter());
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

@@ -22,6 +22,7 @@ namespace Framework.Cli
             public const string LogQuery = "log.query";
             public const string StepJump = "step.jump";
             public const string ProcessJump = "process.jump";
+            public const string Circuit3dOperate = "circuit3d.operate";
         }
 
         /// <summary>Events Unity may send up to the CLI.</summary>
@@ -48,6 +49,12 @@ namespace Framework.Cli
             public const string InteractDropResult = "interact.drop.result";
             public const string QuizShow = "quiz.show";
             public const string QuizResult = "quiz.result";
+            public const string Circuit3dElementAdded = "circuit3d.element.added";
+            public const string Circuit3dElementRemoved = "circuit3d.element.removed";
+            public const string Circuit3dWireAdded = "circuit3d.wire.added";
+            public const string Circuit3dWireRemoved = "circuit3d.wire.removed";
+            public const string Circuit3dElementOperated = "circuit3d.element.operated";
+            public const string Circuit3dDiagnosisChanged = "circuit3d.diagnosis.changed";
         }
 
         /// <summary>Stable string error codes (Q-CLI-03).</summary>
@@ -58,6 +65,8 @@ namespace Framework.Cli
             public const string MissingParam = "missing_param";
             public const string BadParam = "bad_param";
             public const string NotReady = "not_ready";
+            public const string UnknownElement = "unknown_element";
+            public const string UnsupportedOperation = "unsupported_operation";
             public const string DuplicateEditor = "duplicate_editor";
             public const string StepMismatch = "step_mismatch";
             public const string UnknownStep = "unknown_step";
