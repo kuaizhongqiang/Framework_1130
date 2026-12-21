@@ -5,6 +5,17 @@ export const UNITY_KEY = 'framework';
 export const UNITY_DIR = `unity/${UNITY_KEY}`;
 export const UNITY_STREAMING_ROOT = `${UNITY_DIR}/StreamingAssets`;
 export const CONFIG_DIR = `${UNITY_STREAMING_ROOT}/Config`;
+export const CIRCUIT3D_KEY = 'circuit3d';
+
+/** Directory of a published Unity WebGL build keyed like `unity/<key>`; `framework` keeps the historical path. */
+export function unityDirOf(key: string): string {
+  return `unity/${key}`;
+}
+
+/** StreamingAssets URL prefix of a published Unity build; `unity/<key>/StreamingAssets`. */
+export function unityStreamingRootOf(key: string): string {
+  return `${unityDirOf(key)}/StreamingAssets`;
+}
 
 /** Join a site-relative path onto a base URL (relative publish root, never a hardcoded '/'). */
 export function resolveUrl(base: string, relativePath: string): string {

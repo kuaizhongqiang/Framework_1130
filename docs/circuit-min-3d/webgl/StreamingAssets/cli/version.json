@@ -1,0 +1,10 @@
+{
+  "name": "framework-cli",
+  "version": "0.1.0",
+  "entry": "framework-cli.exe",
+  "sha256": "2b08a247a5923e86b5cc986cf1ecf01956782ca6e668780646f10c220458411d",
+  "builtAt": "2026-12-07T04:08:02.374Z",
+  "protocol": 1,
+  "node": "v24.19.0",
+  "note": "Unsigned. Windows SmartScreen and some antivirus products may warn on first run; verify sha256 before allowing it."
+}

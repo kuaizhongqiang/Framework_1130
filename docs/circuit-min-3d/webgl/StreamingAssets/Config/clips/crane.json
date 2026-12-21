@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "crane",
+  "name": "步骤演示",
+  "datas": [
+    { "id": "crane.d1", "assetsType": "Default", "assetsPath": "clip.crane.prefab" }
+  ],
+  "tasks": [
+    {
+      "taskType": "training",
+      "data": { "clipId": "crane", "processCount": 3, "totalSteps": 15 }
+    }
+  ]
+}

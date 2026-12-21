@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "framework.ui.app",
+  "titleKey": "app.title",
+  "titleEn": "FRAMEWORK 1130",
+  "locale": { "default": "zh-CN", "fallback": "zh-CN" },
+  "theme": { "default": "dark", "allowToggle": true },
+  "nav": [
+    { "id": "nav.info", "labelKey": "nav.info", "pageId": "info.models" },
+    { "id": "nav.training", "labelKey": "nav.training", "pageId": "training.crane" },
+    { "id": "nav.knowledge", "labelKey": "nav.knowledge", "pageId": "knowledge.list" }
+  ],
+  "flow": {
+    "entry": "welcome",
+    "entrySecond": "start",
+    "home": "menu",
+    "afterLoading": "menu"
+  },
+  "loading": {
+    "steps": ["data", "ui"],
+    "preload": [],
+    "minVisibleMs": 450,
+    "timeoutMs": 20000
+  },
+  "stage": {
+    "providers": ["three", "unity", "none"],
+    "environmentUrl": "env/studio-white-umbrella.hdr"
+  },
+  "features": { "assistant": true, "bridge": true }
+}
